@@ -8,17 +8,36 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import Pagination from '@/components/shared/Pagination';
 import { adminApi } from '@/lib/api';
 import toast from 'react-hot-toast';
 
 export default function AdminPatientsPage() {
   const [patients, setPatients] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
 
-  useEffect(() => { adminApi.getPatients().then((res) => setPatients(res.data.patients)).catch(console.error).finally(() => setLoading(false)); }, []);
+  const loadPatients = (pageNum = page) => {
+    setLoading(true);
+    adminApi.getPatients({ page: pageNum, limit: 20 })
+      .then((res) => {
+        setPatients(res.data.patients || []);
+        setPagination(res.data.pagination || { page: 1, pages: 1, total: 0 });
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { loadPatients(1); }, []);
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+    loadPatients(newPage);
+  };
 
   const toggleStatus = async (id: string) => {
-    try { await adminApi.toggleUserStatus(id); toast.success('تم تحديث حالة المستخدم'); const res = await adminApi.getPatients(); setPatients(res.data.patients); }
+    try { await adminApi.toggleUserStatus(id); toast.success('تم تحديث حالة المستخدم'); loadPatients(); }
     catch (error) { console.error(error); }
   };
 
@@ -43,6 +62,13 @@ export default function AdminPatientsPage() {
                 </Button>
               </CardContent></Card>
             ))}
+            <Pagination
+              page={pagination.page}
+              pages={pagination.pages}
+              total={pagination.total}
+              label="مريض"
+              onChange={handlePageChange}
+            />
           </div>
         )}
       </div>

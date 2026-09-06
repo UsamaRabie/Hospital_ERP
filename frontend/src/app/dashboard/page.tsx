@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, User, FileText, Star, ArrowLeft, Users, DollarSign, TrendingUp, Activity } from 'lucide-react';
+import { Calendar, Clock, User, FileText, Star, ArrowLeft, CheckCircle } from 'lucide-react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { StatCard } from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,118 +11,38 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAppSelector } from '@/hooks/redux';
-import { appointmentApi, doctorApi } from '@/lib/api';
-import { formatArabicDate, formatTime12h, formatPrice, translateStatus, getStatusColor } from '@/lib/utils';
-import { IAppointment, DoctorStats } from '@/types';
+import { appointmentApi } from '@/lib/api';
+import { formatArabicDate, formatTime12h, translateStatus, getStatusColor } from '@/lib/utils';
+import { IAppointment } from '@/types';
 import Link from 'next/link';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
+/* ERP: patient-only home. Staff/doctor/admin roles have dedicated dashboards. */
 export default function DashboardPage() {
   const { user } = useAppSelector((state) => state.auth);
   const router = useRouter();
   const [appointments, setAppointments] = useState<IAppointment[]>([]);
-  const [stats, setStats] = useState<DoctorStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) { router.push('/login'); return; }
-    if (user.role === 'admin') { router.push('/admin/dashboard'); return; }
-    loadDashboard();
+    const staffRoles = ['admin', 'hospital_admin', 'super_admin', 'receptionist', 'nurse', 'accountant', 'doctor', 'staff'];
+    if (staffRoles.includes(user.role)) {
+      import('@/components/shared/DashboardLayout').then(({ getRoleHome }) => {
+        router.push(getRoleHome(user.role));
+      });
+      return;
+    }
+    appointmentApi.getMyAppointments({ limit: '50' })
+      .then((res) => setAppointments(res.data.appointments || []))
+      .catch((error) => console.error(error))
+      .finally(() => setLoading(false));
   }, [user]);
 
-  const loadDashboard = async () => {
-    try {
-      if (user?.role === 'doctor') {
-        const [statsRes, apptRes] = await Promise.all([
-          doctorApi.getStats(),
-          doctorApi.getAppointments({ limit: '10', status: 'confirmed' }),
-        ]);
-        setStats(statsRes.data.stats);
-        setAppointments(apptRes.data.appointments || []);
-      } else {
-        const res = await appointmentApi.getMyAppointments({ limit: '50' });
-        setAppointments(res.data.appointments || []);
-      }
-    } catch (error) { console.error(error); }
-    finally { setLoading(false); }
-  };
-
-  if (!user) return <DashboardLayout><div /></DashboardLayout>;
-
-  if (user.role === 'doctor') {
-    const monthlyData = stats?.monthlyAppointments.map((m) => ({
-      name: ['يناير', 'فبراير', 'مارس', 'إبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][m._id - 1],
-      مواعيد: m.count,
-      أرباح: m.revenue,
-    })) || [];
-
-    return (
-      <DashboardLayout allowedRoles={['doctor']}>
-        <div className="space-y-8">
-          <div><h1 className="text-3xl font-bold">لوحة التحكم</h1><p className="text-muted-foreground mt-1">مرحباً بك في لوحة تحكم الطبيب</p></div>
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-32 rounded-xl" />)}</div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard title="إجمالي المواعيد" value={stats?.totalAppointments || 0} icon={<Calendar className="h-6 w-6" />} className="border-r-4 border-blue-500" />
-                <StatCard title="المرضى" value={stats?.totalPatients || 0} icon={<Users className="h-6 w-6" />} className="border-r-4 border-green-500" />
-                <StatCard title="المواعيد اليوم" value={stats?.todayAppointments || 0} icon={<Clock className="h-6 w-6" />} className="border-r-4 border-yellow-500" />
-                <StatCard title="إجمالي الأرباح" value={formatPrice(stats?.totalRevenue || 0)} icon={<DollarSign className="h-6 w-6" />} className="border-r-4 border-purple-500" />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard title={`مرضى هذا الشهر (${stats?.thisMonth?.totalPatients || 0})`} value={stats?.thisMonth?.completed || 0} description={`${(stats?.thisMonth?.revenueGrowth || 0) >= 0 ? '+' : ''}${stats?.thisMonth?.revenueGrowth?.toFixed(1) || 0}% عن الشهر الماضي`} icon={<TrendingUp className="h-6 w-6" />} className="border-r-4 border-cyan-500" />
-                <StatCard title="مرضى جدد" value={stats?.thisMonth?.newPatients || 0} icon={<User className="h-6 w-6" />} className="border-r-4 border-emerald-500" />
-                <StatCard title="مرضى عائدون" value={stats?.thisMonth?.returningPatients || 0} icon={<Users className="h-6 w-6" />} className="border-r-4 border-orange-500" />
-                <StatCard title="أرباح هذا الشهر" value={formatPrice(stats?.thisMonth?.revenue || 0)} icon={<DollarSign className="h-6 w-6" />} className="border-r-4 border-pink-500" />
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <Card className="lg:col-span-2">
-                  <CardHeader><CardTitle>إحصائيات المواعيد الشهرية</CardTitle></CardHeader>
-                  <CardContent>
-                    <div className="h-80">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={monthlyData}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="name" /><YAxis />
-                          <Tooltip />
-                          <Bar dataKey="مواعيد" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader><CardTitle>المواعيد القادمة</CardTitle></CardHeader>
-                  <CardContent className="space-y-3">
-                    {appointments.length === 0 ? (
-                      <div className="text-center py-8 text-muted-foreground text-sm"><Calendar className="h-8 w-8 mx-auto mb-2 opacity-50" />لا توجد مواعيد قادمة</div>
-                    ) : (
-                      appointments.slice(0, 5).map((appt) => {
-                        const patient = appt.patient as any;
-                        return (
-                          <div key={appt._id} className="flex items-center gap-3 p-3 rounded-lg border text-sm">
-                            <div className="flex-1 min-w-0">
-                              <p className="font-medium truncate">{patient?.user?.name || 'مريض'}</p>
-                              <p className="text-xs text-muted-foreground">{formatArabicDate(appt.date)} - {formatTime12h(appt.startTime)}</p>
-                            </div>
-                            <Badge className={getStatusColor(appt.status)}>{translateStatus(appt.status)}</Badge>
-                          </div>
-                        );
-                      })
-                    )}
-                    <Link href="/appointments"><Button variant="outline" className="w-full mt-2" size="sm">عرض الكل</Button></Link>
-                  </CardContent>
-                </Card>
-              </div>
-            </>
-          )}
-        </div>
-      </DashboardLayout>
-    );
+  if (!user || ['doctor', 'staff', ...['admin', 'hospital_admin', 'super_admin', 'receptionist', 'nurse', 'accountant']].includes(user.role)) {
+    return <DashboardLayout allowedRoles={['patient']}><div /></DashboardLayout>;
   }
 
-  const upcomingAppointments = appointments.filter((a) => a.status === 'confirmed' || a.status === 'pending').slice(0, 5);
+  const upcomingAppointments = appointments.filter((a) => a.status === 'confirmed' || a.status === 'pending' || a.status === 'checked_in' || a.status === 'in_consultation').slice(0, 5);
   const statsData = {
     upcoming: appointments.filter((a) => a.status === 'confirmed').length,
     completed: appointments.filter((a) => a.status === 'completed').length,
@@ -133,9 +53,28 @@ export default function DashboardPage() {
   return (
     <DashboardLayout allowedRoles={['patient']}>
       <div className="space-y-8">
-        <div><h1 className="text-3xl font-bold">لوحة التحكم</h1><p className="text-muted-foreground mt-1">مرحباً بك في منصة Doctors Zone</p></div>
+        <div><h1 className="text-3xl font-bold">لوحة التحكم</h1><p className="text-muted-foreground mt-1">مرحباً بك في منصة Doctor Zone</p></div>
+
+        {(() => {
+          if (user?.phone) return null;
+          return (
+            <Card className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30">
+              <CardContent className="p-3 flex items-center gap-3">
+                <CheckCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <p className="text-sm text-blue-700 dark:text-blue-300 flex-1">
+                  أكمل بياناتك للحصول على أفضل تجربة. يرجى إضافة رقم الهاتف في الملف الشخصي.
+                </p>
+                <Link href="/profile">
+                  <Button variant="outline" size="sm" className="border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 shrink-0">
+                    إكمال
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          );
+        })()}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard title="المواعيد القادمة" value={statsData.upcoming} icon={<Calendar className="h-6 w-6" />} className="border-r-4 border-blue-500" />
+          <StatCard title="المواعيد المؤكدة" value={statsData.upcoming} icon={<Calendar className="h-6 w-6" />} className="border-r-4 border-blue-500" />
           <StatCard title="في الانتظار" value={statsData.pending} icon={<Clock className="h-6 w-6" />} className="border-r-4 border-yellow-500" />
           <StatCard title="مكتملة" value={statsData.completed} icon={<FileText className="h-6 w-6" />} className="border-r-4 border-green-500" />
           <StatCard title="ملغية" value={statsData.cancelled} icon={<Star className="h-6 w-6" />} className="border-r-4 border-red-500" />
@@ -182,7 +121,7 @@ export default function DashboardPage() {
             <CardContent className="space-y-3">
               <Link href="/doctors"><Button className="w-full justify-start" variant="outline"><User className="h-4 w-4 ml-2" /> ابحث عن طبيب</Button></Link>
               <Link href="/appointments"><Button className="w-full justify-start" variant="outline"><Calendar className="h-4 w-4 ml-2" /> مواعيدي</Button></Link>
-              <Link href="/favorites"><Button className="w-full justify-start" variant="outline"><Star className="h-4 w-4 ml-2" /> الأطباء المفضلون</Button></Link>
+              <Link href="/prescriptions"><Button className="w-full justify-start" variant="outline"><FileText className="h-4 w-4 ml-2" /> وصفاتي الطبية</Button></Link>
               <Link href="/profile"><Button className="w-full justify-start" variant="outline"><User className="h-4 w-4 ml-2" /> الملف الشخصي</Button></Link>
             </CardContent>
           </Card>

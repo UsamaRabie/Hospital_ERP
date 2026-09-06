@@ -9,7 +9,7 @@ export function Footer() {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <span className="text-3xl">🩺</span>
-              <span className="text-xl font-bold gradient-primary bg-clip-text text-transparent">Doctors Zone</span>
+              <span className="text-xl font-bold text-primary">Doctors Zone</span>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed">
               منصة Doctors Zone لحجز المواعيد الطبية أونلاين. نوفر لك أفضل الأطباء في جميع التخصصات مع سهولة الحجز والدفع.

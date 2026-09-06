@@ -12,11 +12,11 @@ import { useState, useEffect } from 'react';
 function AboutContent() {
   return (
     <>
-      <section className="gradient-primary text-white py-20 md:py-28">
+      <section className="bg-primary text-white py-20 md:py-28">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">عن Doctors Zone</h1>
-          <p className="text-blue-100 text-lg md:text-xl mb-8">منصتك المتكاملة لحجز المواعيد الطبية أونلاين في مصر</p>
-          <Link href="/register" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-base font-medium transition-all duration-200 h-11 px-8 bg-white text-primary hover:bg-blue-50 shadow-sm">
+          <p className="text-white/70 text-lg md:text-xl mb-8">منصتك المتكاملة لحجز المواعيد الطبية أونلاين في مصر</p>
+          <Link href="/register" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-base font-medium transition-all duration-200 h-11 px-8 bg-white text-primary hover:bg-white/90 shadow-sm">
             إنشاء حساب جديد
           </Link>
         </div>
@@ -101,7 +101,7 @@ function AboutContent() {
           <h2 className="text-2xl font-bold mb-6">تواصل مع المطور</h2>
           <p className="text-muted-foreground mb-8">تم تطوير هذه المنصة بواسطة</p>
           <div className="flex flex-col items-center gap-4">
-            <div className="h-20 w-20 rounded-full gradient-primary flex items-center justify-center text-white text-3xl font-bold">U</div>
+            <div className="h-20 w-20 rounded-full bg-primary flex items-center justify-center text-white text-3xl font-bold">U</div>
             <h3 className="text-xl font-bold">أسامة ربيع</h3>
             <p className="text-muted-foreground">مطور Full Stack</p>
             <div className="flex items-center gap-4">
@@ -148,7 +148,7 @@ export default function AboutPage() {
         <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-4 md:px-6">
           <Link href="/" className="flex items-center gap-2">
             <span className="text-3xl">🩺</span>
-            <span className="text-xl font-bold gradient-primary bg-clip-text text-transparent">Doctors Zone</span>
+            <span className="text-xl font-bold text-primary">Doctors Zone</span>
           </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             <Link href="/" className="text-muted-foreground hover:text-primary transition-colors">الرئيسية</Link>

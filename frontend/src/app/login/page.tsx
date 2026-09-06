@@ -17,9 +17,25 @@ declare global {
   interface Window { google?: any; }
 }
 
+function getHomeRedirect(role?: string): string {
+  switch (role) {
+    case 'hospital_admin':
+    case 'super_admin':
+      return '/admin/dashboard';
+    case 'accountant':
+      return '/accountant/dashboard';
+    case 'receptionist':
+    case 'nurse':
+      return '/reception/dashboard';
+    case 'doctor':
+      return '/doctor/dashboard';
+    default:
+      return '/dashboard';
+  }
+}
+
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState<'patient' | 'doctor'>('patient');
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { token, loading } = useAppSelector((state) => state.auth);
@@ -31,8 +47,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (token) {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
-      if (user.role === 'admin') router.push('/admin/dashboard');
-      else router.push('/dashboard');
+      router.push(getHomeRedirect(user.role));
     }
   }, [token, router]);
 
@@ -53,14 +68,13 @@ export default function LoginPage() {
       }
     };
     document.body.appendChild(script);
-  }, [role]);
+  }, []);
 
   const handleGoogleResponse = async (response: any) => {
     try {
-      const result = await dispatch(googleAuth({ credential: response.credential, role })).unwrap();
+      const result = await dispatch(googleAuth({ credential: response.credential })).unwrap();
       toast.success('تم تسجيل الدخول بنجاح');
-      if (result.user?.role === 'admin') router.push('/admin/dashboard');
-      else router.push('/dashboard');
+      router.push(getHomeRedirect(result.user?.role));
     } catch (error: any) { toast.error(error || 'فشل تسجيل الدخول عبر Google'); }
   };
 
@@ -68,8 +82,7 @@ export default function LoginPage() {
     try {
       const result = await dispatch(login(data)).unwrap();
       toast.success('تم تسجيل الدخول بنجاح');
-      if (result.user?.role === 'admin') router.push('/admin/dashboard');
-      else router.push('/dashboard');
+      router.push(getHomeRedirect(result.user?.role));
     } catch (error: any) { toast.error(error || 'فشل تسجيل الدخول'); }
   };
 
@@ -79,18 +92,14 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-8">
           <div className="text-center">
             <div className="flex justify-center mb-4">
-              <div className="p-3 rounded-2xl gradient-primary"><Stethoscope className="h-10 w-10 text-white" /></div>
+              <div className="p-3 rounded-2xl bg-primary"><Stethoscope className="h-10 w-10 text-white" /></div>
             </div>
             <h1 className="text-3xl font-bold">تسجيل الدخول</h1>
             <p className="text-muted-foreground mt-2">مرحباً بعودتك! يرجى تسجيل الدخول إلى حسابك</p>
           </div>
-          <div className="flex bg-muted rounded-xl p-1">
-            <button onClick={() => setRole('patient')} className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all ${role === 'patient' ? 'bg-white dark:bg-gray-800 shadow-sm' : 'text-muted-foreground'}`}>مريض</button>
-            <button onClick={() => setRole('doctor')} className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all ${role === 'doctor' ? 'bg-white dark:bg-gray-800 shadow-sm' : 'text-muted-foreground'}`}>طبيب</button>
-          </div>
           <div id="google-signin-button" className="flex justify-center" />
           <div className="relative">
-            <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
+            <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border/60" /></div>
             <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-2 text-muted-foreground">أو</span></div>
           </div>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -115,16 +124,16 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-      <div className="hidden lg:flex flex-1 gradient-primary items-center justify-center p-8 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
+      <div className="hidden lg:flex flex-1 bg-navy items-center justify-center p-8 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-5">
           <div className="absolute top-10 left-10 text-8xl">🩺</div>
           <div className="absolute bottom-10 right-10 text-8xl">🏥</div>
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl">❤️</div>
         </div>
         <div className="text-center text-white relative z-10">
-          <h2 className="text-4xl font-bold mb-4">Doctors Zone</h2>
-          <p className="text-xl text-blue-100">منصة حجوزات الأطباء</p>
-          <p className="text-blue-200 mt-2 max-w-md">احجز موعدك مع أفضل الأطباء بسهولة وفي أي وقت</p>
+          <h2 className="text-4xl font-bold mb-4">Doctor Zone ERP</h2>
+          <p className="text-xl text-white/70">نظام إدارة المستشفى المتكامل</p>
+          <p className="text-white/50 mt-2 max-w-md">احجز موعدك، تابع كشوفاتك، وأدر مستشفى الكل من مكان واحد</p>
         </div>
       </div>
     </div>

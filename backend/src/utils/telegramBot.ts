@@ -4,8 +4,9 @@ import Appointment from '../models/Appointment';
 import Doctor from '../models/Doctor';
 import Patient from '../models/Patient';
 import Notification from '../models/Notification';
-import { formatArabicDate } from './helpers';
+import { formatArabicDate, formatTime12h } from './helpers';
 import { emitNotification } from './socket';
+import { logger } from './logger';
 
 const TELEGRAM_API = 'https://api.telegram.org/bot';
 
@@ -16,13 +17,13 @@ let pollingRunning = false;
 
 const api = async (method: string, data?: any) => {
   const url = `${TELEGRAM_API}${botToken}/${method}`;
-  console.log(`[TG API] → ${method}`);
+  logger.info(`[TG API] -> ${method}`);
   try {
     const res = await axios.post(url, data);
-    console.log(`[TG API] ✓ ${method} - OK`);
+    logger.info(`[TG API] ok ${method}`);
     return res;
   } catch (err: any) {
-    console.error(`[TG API] ✗ ${method} - ERROR:`, err.response?.data?.description || err.message);
+    logger.error(`[TG API] ${method} failed`, { reason: err.response?.data?.description || err.message });
     throw err;
   }
 };
@@ -43,7 +44,7 @@ export const generateTelegramLinkToken = (userId: string): string => {
   for (let i = 0; i < 10; i++) token += chars.charAt(Math.floor(Math.random() * chars.length));
 
   telegramLinkTokens.set(token, { userId, expiresAt: Date.now() + 10 * 60 * 1000 });
-  console.log(`[TG LINK] Generated short token: ${token} for userId: ${userId}`);
+  logger.info(`[TG LINK] token generated for userId=${userId}`);
   return token;
 };
 
@@ -59,7 +60,7 @@ export const verifyTelegramLinkToken = (token: string): { userId: string } | nul
 };
 
 export const sendTelegramMessage = async (chatId: number, text: string, replyMarkup?: any): Promise<boolean> => {
-  console.log(`[TG SEND] Sending to chatId=${chatId}, text length=${text.length}`);
+  logger.info(`[TG SEND] to chatId=${chatId} length=${text.length}`);
   try {
     const payload: any = {
       chat_id: chatId,
@@ -70,17 +71,17 @@ export const sendTelegramMessage = async (chatId: number, text: string, replyMar
       payload.reply_markup = replyMarkup;
     }
     await api('sendMessage', payload);
-    console.log(`[TG SEND] ✓ Message sent successfully to chatId=${chatId}`);
+    logger.info(`[TG SEND] delivered to chatId=${chatId}`);
     return true;
   } catch (error: any) {
-    console.error(`[TG SEND] ✗ Failed to send to chatId=${chatId}:`, error.response?.data?.description || error.message);
+    logger.error(`[TG SEND] failed chatId=${chatId}`, { reason: error.response?.data?.description || error.message });
     return false;
   }
 };
 
 export const sendAppointmentBookedMessage = async (chatId: number, appointment: any, doctorName: string, patientName: string): Promise<void> => {
   const formattedDate = formatArabicDate(new Date(appointment.date));
-  const timeStr = `${appointment.startTime} - ${appointment.endTime}`;
+  const timeStr = `${formatTime12h(appointment.startTime)} - ${formatTime12h(appointment.endTime)}`;
 
   const text = [
     `✅ <b>تم حجز موعد جديد</b>`,
@@ -89,7 +90,7 @@ export const sendAppointmentBookedMessage = async (chatId: number, appointment: 
     `👤 <b>المريض:</b> ${patientName}`,
     `📅 <b>التاريخ:</b> ${formattedDate}`,
     `🕐 <b>الوقت:</b> ${timeStr}`,
-    `🔢 <b>رقم ال排队:</b> ${appointment.queueNumber || '—'}`,
+    `🔢 <b>رقم الدور:</b> ${appointment.queueNumber || '—'}`,
     `💰 <b>التكلفة:</b> ${appointment.amount} ر.س`,
     appointment.reason ? `📝 <b>السبب:</b> ${appointment.reason}` : '',
   ].filter(Boolean).join('\n');
@@ -111,11 +112,11 @@ export const sendAppointmentBookedMessage = async (chatId: number, appointment: 
 export const sendQueueUpdateMessage = async (chatId: number, queueNumber: number, doctorName: string, date: Date): Promise<void> => {
   const formattedDate = formatArabicDate(date);
   const text = [
-    `🔢 <b>تحديث رقم ال排队</b>`,
+    `📌 <b>تحديث رقم الدور</b>`,
     ``,
     `👨‍⚕️ <b>الطبيب:</b> د. ${doctorName}`,
     `📅 <b>التاريخ:</b> ${formattedDate}`,
-    `📌 <b>دورك الحالي:</b> رقم ${queueNumber}`,
+    `🔢 <b>دورك الحالي:</b> رقم ${queueNumber}`,
   ].join('\n');
 
   await sendTelegramMessage(chatId, text);
@@ -152,9 +153,9 @@ export const sendAppointmentCompletedMessage = async (chatId: number, doctorName
 
 export const initializeBot = async () => {
   botToken = process.env.TELEGRAM_BOT_TOKEN || '';
-  console.log(`[TG INIT] TELEGRAM_BOT_TOKEN present: ${!!process.env.TELEGRAM_BOT_TOKEN}, length: ${botToken.length}`);
+  logger.info(`[TG INIT] token present: ${!!process.env.TELEGRAM_BOT_TOKEN}`);
   if (!botToken) {
-    console.warn('⚠️  TELEGRAM_BOT_TOKEN not set. Telegram bot disabled.');
+    logger.warn('[TG INIT] TELEGRAM_BOT_TOKEN not set — bot disabled');
     return;
   }
 
@@ -162,9 +163,9 @@ export const initializeBot = async () => {
     const res = await api('getMe');
     const data = res.data as any;
     botUsername = data.result.username;
-    console.log(`[TG INIT] ✓ Bot started successfully: @${botUsername} (id: ${data.result.id})`);
+    logger.info(`[TG INIT] bot online @${botUsername}`);
   } catch (err: any) {
-    console.error('[TG INIT] ✗ Failed to get bot info:', err.response?.data?.description || err.message);
+    logger.error('[TG INIT] getMe failed', { reason: err.response?.data?.description || err.message });
     return;
   }
 
@@ -189,22 +190,22 @@ const pollUpdates = async () => {
 
     const updates = (res.data as any).result;
     if (updates.length > 0) {
-      console.log(`[TG POLL] Received ${updates.length} update(s)`);
+      logger.info(`[TG POLL] received ${updates.length} update(s)`);
     }
     for (const update of updates) {
       pollingOffset = update.update_id + 1;
 
       if (update.message) {
-        console.log(`[TG MSG] From: ${update.message.from?.username || update.message.from?.first_name} (${update.message.from?.id}), text: "${update.message.text || ''}"`);
+        logger.info(`[TG MSG] from=${update.message.from?.id}`);
         await handleMessage(update.message);
       }
       if (update.callback_query) {
-        console.log(`[TG CB] From: ${update.callback_query.from?.username}, data: "${update.callback_query.data}"`);
+        logger.info(`[TG CB] from=${update.callback_query.from?.id} data=${update.callback_query.data}`);
         await handleCallbackQuery(update.callback_query);
       }
     }
   } catch (error: any) {
-    console.error('[TG POLL] Polling error:', error.response?.data?.description || error.message);
+    logger.error('[TG POLL] polling error', { reason: error.response?.data?.description || error.message });
     await new Promise((r) => setTimeout(r, 3000));
   }
 
@@ -361,7 +362,7 @@ const handleCallbackQuery = async (callbackQuery: any) => {
       ``,
       `👨‍⚕️ الطبيب: د. ${doctorName}`,
       `📅 التاريخ: ${formattedDate}`,
-      `🕐 الوقت: ${appointment.startTime} - ${appointment.endTime}`,
+      `🕐 الوقت: ${formatTime12h(appointment.startTime)} - ${formatTime12h(appointment.endTime)}`,
       ``,
       `هل أنت متأكد من الإلغاء؟`,
     ].join('\n');
@@ -433,29 +434,12 @@ const handleCallbackQuery = async (callbackQuery: any) => {
     appointment.cancellationReason = 'تم الإلغاء عبر Telegram';
     await appointment.save();
 
-    const doctor = await Doctor.findById(appointment.doctor);
-    if (doctor) {
-      const workingDay = doctor.workingHours.find(
-        (wd) => wd.day.toLowerCase() === new Date(appointment.date).toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase()
-      );
-      if (workingDay) {
-        const slot = workingDay.slots.find(
-          (s) => s.date.toDateString() === new Date(appointment.date).toDateString() && s.startTime === appointment.startTime
-        );
-        if (slot) {
-          slot.isBooked = false;
-          doctor.markModified('workingHours');
-          await doctor.save();
-        }
-      }
-    }
-
     const remaining = await Appointment.find({
       doctor: appointment.doctor,
       date: appointment.date,
       status: { $nin: ['cancelled', 'completed'] },
       _id: { $ne: appointment._id },
-    }).sort({ startTime: 1 }).populate({ path: 'patient', populate: { path: 'user', select: '_id' } });
+    }).sort({ startTime: 1 }).populate({ path: 'patient', populate: { path: 'user', select: '_id telegramChatId' } });
 
     for (let i = 0; i < remaining.length; i++) {
       remaining[i].queueNumber = i + 1;
@@ -466,12 +450,9 @@ const handleCallbackQuery = async (callbackQuery: any) => {
     const doctorName = (doctorPopulated?.user as any)?.name || '';
 
     for (const apt of remaining) {
-      const p = apt.patient as any;
-      if (p?.user?._id) {
-        const patientUser = await User.findById(p.user._id);
-        if (patientUser?.telegramChatId && apt.queueNumber) {
-          sendQueueUpdateMessage(patientUser.telegramChatId, apt.queueNumber, doctorName, new Date(apt.date));
-        }
+      const p = (apt.patient as any)?.user;
+      if (p?._id && p.telegramChatId && apt.queueNumber) {
+        sendQueueUpdateMessage(p.telegramChatId, apt.queueNumber, doctorName, new Date(apt.date));
       }
     }
 
@@ -496,7 +477,7 @@ const handleCallbackQuery = async (callbackQuery: any) => {
         ``,
         `👨‍⚕️ الطبيب: د. ${doctorName}`,
         `📅 التاريخ: ${formattedDate}`,
-        `🕐 الوقت: ${appointment.startTime} - ${appointment.endTime}`,
+        `🕐 الوقت: ${formatTime12h(appointment.startTime)} - ${formatTime12h(appointment.endTime)}`,
       ].join('\n'),
       parse_mode: 'HTML',
     });

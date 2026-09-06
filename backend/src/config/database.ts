@@ -1,23 +1,35 @@
 import mongoose from 'mongoose';
-import Review from '../models/Review';
+import { config } from './env';
+import { logger } from '../utils/logger';
 
 const connectDB = async (): Promise<void> => {
   try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI || '');
-    console.log(`MongoDB Connected: ${conn.connection.host}`);
+    mongoose.set('strictQuery', true);
 
-    // Drop the old unique index on `appointment` in reviews collection
-    try {
-      await conn.connection.db!.collection('reviews').dropIndex('appointment_1');
-      console.log('Dropped old unique index on reviews.appointment');
-    } catch {
-      // Index may not exist; that's fine
-    }
+    /* Production connection pool settings:
+       - bounded pool sized for a modular monolith behind 2-4 app instances
+       - fail fast when the primary is unreachable
+       - keep sockets alive to avoid reconnect storms */
+    const conn = await mongoose.connect(config.mongoUri, {
+      maxPoolSize: 50,
+      minPoolSize: 5,
+      serverSelectionTimeoutMS: 10_000,
+      socketTimeoutMS: 45_000,
+      connectTimeoutMS: 10_000,
+      heartbeatFrequencyMS: 10_000,
+      retryWrites: true,
+    });
 
-    // Sync all Review model indexes with schema
-    await Review.syncIndexes();
+    logger.info(`MongoDB Connected: ${conn.connection.host}`);
+
+    mongoose.connection.on('error', (err) => {
+      logger.error(`MongoDB runtime error: ${err.message}`);
+    });
+    mongoose.connection.on('disconnected', () => {
+      logger.error('MongoDB disconnected — driver will attempt automatic reconnection');
+    });
   } catch (error) {
-    console.error(`Error: ${error}`);
+    logger.error(`Database connection failed: ${error instanceof Error ? error.message : error}`);
     process.exit(1);
   }
 };

@@ -56,7 +56,8 @@ export function Header() {
     switch (user.role) {
       case 'doctor': return '/dashboard';
       case 'patient': return '/dashboard';
-      case 'admin': return '/admin/dashboard';
+      case 'hospital_admin':
+      case 'super_admin': return '/admin/dashboard';
       default: return '/login';
     }
   };
@@ -75,38 +76,40 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex h-16 items-center justify-between px-4 md:px-6">
         <div className="flex items-center gap-3">
-          <button className="lg:hidden p-2 hover:bg-muted rounded-lg" onClick={() => dispatch(toggleSidebar())}>
+          <button className="lg:hidden p-2 hover:bg-muted rounded-lg transition-colors" onClick={() => dispatch(toggleSidebar())}>
             <Menu className="h-5 w-5" />
           </button>
-          <Link href={getDashboardLink()} className="flex items-center gap-2">
-            <span className="text-2xl">🩺</span>
-            <span className="text-xl font-bold gradient-primary bg-clip-text text-transparent hidden sm:inline">
+          <Link href={getDashboardLink()} className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
+              <span className="text-white text-sm font-bold">DZ</span>
+            </div>
+            <span className="text-lg font-bold text-primary hidden sm:inline">
               Doctors Zone
             </span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <div className="relative" ref={panelRef}>
             <button
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative p-2 hover:bg-muted rounded-lg"
+              className="relative p-2 hover:bg-muted rounded-lg transition-colors"
             >
-              <Bell className="h-5 w-5" />
+              <Bell className="h-5 w-5 text-muted-foreground" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center animate-bounce-in">
+                <span className="absolute -top-0.5 -right-0.5 bg-destructive text-white text-[10px] rounded-full h-4 w-4 flex items-center justify-center font-medium">
                   {unreadCount}
                 </span>
               )}
             </button>
 
             {showNotifications && (
-              <div className="absolute left-0 mt-2 w-80 sm:w-96 bg-background border rounded-xl shadow-lg z-50 animate-scale-in max-h-[70vh] flex flex-col">
-                <div className="flex items-center justify-between px-4 py-3 border-b">
-                  <h3 className="font-bold text-sm">الإشعارات</h3>
+              <div className="absolute left-0 mt-2 w-80 sm:w-96 bg-background border border-border/60 rounded-xl shadow-lg z-50 animate-scale-in max-h-[70vh] flex flex-col">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
+                  <h3 className="font-semibold text-sm">الإشعارات</h3>
                   {unreadCount > 0 && (
                     <button onClick={() => dispatch(markAllAsRead())} className="text-xs text-primary hover:underline flex items-center gap-1">
                       <CheckCheck className="h-3 w-3" />تحديد الكل كمقروء
@@ -117,7 +120,7 @@ export function Header() {
                 <div className="flex-1 overflow-y-auto">
                   {notifications.length === 0 ? (
                     <div className="py-12 text-center text-muted-foreground">
-                      <Bell className="h-8 w-8 mx-auto mb-2 opacity-40" />
+                      <Bell className="h-8 w-8 mx-auto mb-2 opacity-30" />
                       <p className="text-sm">لا توجد إشعارات</p>
                     </div>
                   ) : (
@@ -135,20 +138,20 @@ export function Header() {
                               else if (n.type === 'review') router.push('/reviews');
                             }
                           }}
-                          className={`w-full text-right px-4 py-3 hover:bg-muted/50 transition-colors flex gap-3 border-b last:border-0 ${!n.isRead ? 'bg-primary/5' : ''}`}
+                          className={`w-full text-right px-4 py-3 hover:bg-muted/40 transition-colors flex gap-3 border-b border-border/40 last:border-0 ${!n.isRead ? 'bg-primary/[0.03]' : ''}`}
                         >
                           <div className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${n.isRead ? 'bg-muted' : 'bg-primary/10'}`}>
                             <Icon className={`h-4 w-4 ${n.isRead ? 'text-muted-foreground' : 'text-primary'}`} />
                           </div>
                           <div className="flex-1 min-w-0 text-right">
                             <div className="flex items-center gap-2">
-                              <p className={`text-sm ${n.isRead ? 'text-muted-foreground' : 'font-semibold'} truncate`}>{n.title}</p>
+                              <p className={`text-sm ${n.isRead ? 'text-muted-foreground' : 'font-medium'} truncate`}>{n.title}</p>
                               <span className={`text-[10px] px-1.5 py-0.5 rounded-full shrink-0 ${n.isRead ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary'}`}>{typeLabel[n.type]}</span>
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.message}</p>
-                            <p className="text-[10px] text-muted-foreground/60 mt-1">{formatArabicDate(n.createdAt)}</p>
+                            <p className="text-[10px] text-muted-foreground/50 mt-1">{formatArabicDate(n.createdAt)}</p>
                           </div>
-                          {!n.isRead && <span className="h-2 w-2 rounded-full bg-primary shrink-0 mt-2" />}
+                          {!n.isRead && <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0 mt-2" />}
                         </button>
                       );
                     })
@@ -156,7 +159,7 @@ export function Header() {
                 </div>
 
                 {notifications.length > 0 && (
-                  <div className="px-4 py-2 border-t text-center">
+                  <div className="px-4 py-2.5 border-t border-border/60 text-center">
                     <button onClick={() => { setShowNotifications(false); router.push('/notifications'); }} className="text-xs text-primary hover:underline">
                       عرض كل الإشعارات
                     </button>
@@ -166,27 +169,33 @@ export function Header() {
             )}
           </div>
 
-          <button onClick={() => { document.documentElement.classList.toggle('dark'); localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); }} className="p-2 hover:bg-muted rounded-lg relative">
-            <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:rotate-90 dark:scale-0" />
-            <Moon className="absolute inset-0 h-5 w-5 m-auto rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+          <button
+            onClick={() => {
+              document.documentElement.classList.toggle('dark');
+              localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+            }}
+            className="p-2 hover:bg-muted rounded-lg transition-colors"
+          >
+            <Sun className="h-5 w-5 text-muted-foreground rotate-0 scale-100 transition-all dark:rotate-90 dark:scale-0" />
+            <Moon className="absolute inset-0 h-5 w-5 m-auto rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100 text-muted-foreground" />
           </button>
 
           {user ? (
             <div className="relative">
               <button
                 onClick={() => setShowDropdown(!showDropdown)}
-                className="flex items-center gap-2 p-1.5 hover:bg-muted rounded-lg"
+                className="flex items-center gap-2 p-1.5 hover:bg-muted rounded-lg transition-colors"
               >
                 <Avatar src={user.avatar} alt={user.name} fallback={user.name.charAt(0)} size="sm" />
                 <span className="hidden md:inline text-sm font-medium">{user.name}</span>
-                <ChevronDown className="h-4 w-4 hidden md:block" />
+                <ChevronDown className="h-4 w-4 text-muted-foreground hidden md:block" />
               </button>
 
               {showDropdown && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setShowDropdown(false)} />
-                  <div className="absolute left-0 mt-2 w-56 bg-background border rounded-xl shadow-lg z-20 animate-scale-in py-1">
-                    <div className="px-4 py-3 border-b">
+                  <div className="absolute left-0 mt-2 w-56 bg-background border border-border/60 rounded-xl shadow-lg z-20 animate-scale-in py-1">
+                    <div className="px-4 py-3 border-b border-border/60">
                       <p className="text-sm font-medium">{user.name}</p>
                       <p className="text-xs text-muted-foreground">{user.email}</p>
                     </div>
@@ -195,12 +204,12 @@ export function Header() {
                       className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-muted transition-colors"
                       onClick={() => setShowDropdown(false)}
                     >
-                      <User className="h-4 w-4" />
+                      <User className="h-4 w-4 text-muted-foreground" />
                       الملف الشخصي
                     </Link>
                     <button
                       onClick={handleLogout}
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-muted transition-colors w-full text-red-500"
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-muted transition-colors w-full text-destructive"
                     >
                       <LogOut className="h-4 w-4" />
                       تسجيل خروج

@@ -33,7 +33,8 @@ export const getNotifications = async (req: AuthRequest, res: Response, next: Ne
 
 export const markAsRead = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const notification = await Notification.findById(req.params.id);
+    /* Ownership enforced in the query — users can only touch their own notifications */
+    const notification = await Notification.findOne({ _id: req.params.id, user: req.user?.id });
     if (!notification) {
       res.status(404).json({ message: 'الإشعار غير موجود' });
       return;

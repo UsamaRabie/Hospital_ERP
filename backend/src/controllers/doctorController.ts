@@ -5,6 +5,9 @@ import Appointment from '../models/Appointment';
 import Review from '../models/Review';
 import { AuthRequest } from '../types';
 import { analyzeSymptomsWithAI, getLocalSpecialties, SPECIALTY_SYNONYMS } from '../utils/gemini';
+import { resolveDoctorForUser } from '../utils/doctorResolver';
+import { getRangeAvailability } from '../services/appointmentEngine';
+import { escapeRegexSafe } from '../utils/helpers';
 
 export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -24,9 +27,13 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
 
     const query: any = { isApproved: true };
 
-    if (req.query.gender) query.gender = req.query.gender;
-    if (specialty) query.specialty = { $regex: specialty, $options: 'i' };
-    if (location) query.clinicLocation = { $regex: location, $options: 'i' };
+    /* Gender is a fixed enum — allowlist instead of trusting raw input
+       (prevents NoSQL operator injection in the filter value). */
+    if (req.query.gender === 'male' || req.query.gender === 'female') {
+      query.gender = req.query.gender;
+    }
+    if (specialty) query.specialty = { $regex: escapeRegexSafe(String(specialty)), $options: 'i' };
+    if (location) query.clinicLocation = { $regex: escapeRegexSafe(String(location)), $options: 'i' };
     if (minExperience || maxExperience) {
       query.experience = {};
       if (minExperience) query.experience.$gte = Number(minExperience);
@@ -39,18 +46,13 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
     }
     if (minRating) query.rating = { $gte: Number(minRating) };
     if (search) {
-      const matchingUsers = await User.find({
-        $or: [
-          { name: { $regex: search, $options: 'i' } },
-          { email: { $regex: search, $options: 'i' } },
-        ],
-      }).select('_id');
-      const userIds = matchingUsers.map((u) => u._id);
+      /* Search surfaces public doctor attributes only — deliberately NOT
+         matching on email, which would let anyone confirm that an arbitrary
+         email belongs to a doctor (account enumeration). */
       query.$or = [
-        { user: { $in: userIds } },
-        { specialty: { $regex: search, $options: 'i' } },
-        { clinicLocation: { $regex: search, $options: 'i' } },
-        { bio: { $regex: search, $options: 'i' } },
+        { specialty: { $regex: escapeRegexSafe(String(search)), $options: 'i' } },
+        { clinicLocation: { $regex: escapeRegexSafe(String(search)), $options: 'i' } },
+        { bio: { $regex: escapeRegexSafe(String(search)), $options: 'i' } },
       ];
     }
 
@@ -58,10 +60,24 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
     const limitNum = Number(limit);
     const skip = (pageNum - 1) * limitNum;
 
+    /* Sort allowlist — only known, server-controlled fields can order the
+       result set. Arbitrary user sort keys are rejected, not forwarded. */
+    const sortAllowlist: Record<string, string> = {
+      '-rating': '-rating',
+      'rating': 'rating',
+      '-consultationFee': '-consultationFee',
+      'consultationFee': 'consultationFee',
+      '-experience': '-experience',
+      'experience': 'experience',
+      '-createdAt': '-createdAt',
+      'name': 'name',
+    };
+    const sortKey = sortAllowlist[String(sort)] || '-rating';
+
     const [doctors, total] = await Promise.all([
       Doctor.find(query)
         .populate('user', 'name email avatar')
-        .sort(sort as string)
+        .sort(sortKey)
         .skip(skip)
         .limit(limitNum),
       Doctor.countDocuments(query),
@@ -84,7 +100,9 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
 
 export const getMyDoctorProfile = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const doctor = await Doctor.findOne({ user: req.user?.id })
+    const doctor = await Doctor.findOne(
+      req.user?.role === 'doctor' ? { user: req.user?.id } : { staff: req.user?.id }
+    )
       .populate('user', 'name email avatar phone')
       .populate({
         path: 'reviews',
@@ -103,100 +121,6 @@ export const getMyDoctorProfile = async (req: AuthRequest, res: Response, next: 
   }
 };
 
-async function ensureUpcomingSlots(doctor: any) {
-  const today = new Date();
-  const dayIndexMap: Record<string, number> = {
-    saturday: 6, sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5,
-  };
-  let modified = false;
-
-  if (!doctor.workingHours || doctor.workingHours.length === 0) return;
-
-  const duration = doctor.slotDuration || 30;
-
-  for (const wh of doctor.workingHours) {
-    if (!wh.isAvailable) {
-      if (wh.slots?.length > 0) { wh.slots = []; modified = true; }
-      continue;
-    }
-    const targetDay = wh.day?.toLowerCase();
-    const dayIndex = dayIndexMap[targetDay];
-    if (dayIndex === undefined) continue;
-
-    wh.slots = (wh.slots || []).filter((s: any) => s.date);
-
-    if (!wh.startTime || !wh.endTime) continue;
-    const [sh, sm] = wh.startTime.split(':').map(Number);
-    const [eh, em] = wh.endTime.split(':').map(Number);
-    const startMin = sh * 60 + sm;
-    const endMin = eh * 60 + em;
-    const expectedPerDate = Math.floor((endMin - startMin) / duration);
-
-    for (let d = 0; d <= 60; d++) {
-      const date = new Date(today);
-      date.setDate(date.getDate() + d);
-      if (date.getDay() !== dayIndex) continue;
-
-      const ds = date.toDateString();
-      const existingFree = (wh.slots || []).filter(
-        (s: any) => s.date && new Date(s.date).toDateString() === ds && !s.isBooked && !s.isBlocked
-      );
-
-      if (existingFree.length === expectedPerDate) continue;
-
-      for (const s of existingFree) {
-        const idx = wh.slots.indexOf(s);
-        if (idx !== -1) wh.slots.splice(idx, 1);
-      }
-
-      for (let m = startMin; m + duration <= endMin; m += duration) {
-        const h = Math.floor(m / 60);
-        const min = m % 60;
-        const timeStr = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-
-        const isBlockedTime = (wh.blockedSlots || []).includes(timeStr);
-        if (isBlockedTime) continue;
-
-        const hasBookedOrBlocked = (wh.slots || []).some(
-          (s: any) => (s.isBooked || s.isBlocked) && new Date(s.date).toDateString() === ds && s.startTime === timeStr
-        );
-        if (hasBookedOrBlocked) continue;
-
-        wh.slots.push({
-          date: new Date(date.getFullYear(), date.getMonth(), date.getDate()),
-          startTime: timeStr,
-          endTime: `${String(Math.floor((m + duration) / 60)).padStart(2, '0')}:${String((m + duration) % 60).padStart(2, '0')}`,
-          isBooked: false,
-          isBlocked: false,
-        });
-      }
-      modified = true;
-    }
-  }
-  const future = new Date(today);
-  future.setDate(future.getDate() + 60);
-  const appointments = await Appointment.find({
-    doctor: doctor._id,
-    date: { $gte: today, $lte: future },
-    status: { $ne: 'cancelled' },
-  });
-  for (const apt of appointments) {
-    const key = `${new Date(apt.date).toDateString()}_${apt.startTime}`;
-    for (const wh of doctor.workingHours) {
-      for (const s of (wh.slots || [])) {
-        if (s.isBlocked) continue;
-        if (`${new Date(s.date).toDateString()}_${s.startTime}` === key) {
-          if (!s.isBooked) { s.isBooked = true; modified = true; }
-        }
-      }
-    }
-  }
-  if (modified) {
-    doctor.markModified('workingHours');
-    await doctor.save();
-  }
-}
-
 export const getDoctorById = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const doctor = await Doctor.findById(req.params.id)
@@ -207,12 +131,13 @@ export const getDoctorById = async (req: AuthRequest, res: Response, next: NextF
         populate: { path: 'patient', populate: { path: 'user', select: 'name avatar' } },
       });
 
-    if (!doctor) {
+    if (!doctor || !doctor.isApproved) {
       res.status(404).json({ message: 'الطبيب غير موجود' });
       return;
     }
 
-    await ensureUpcomingSlots(doctor);
+    /* Read-only public profile — availability comes from the deterministic
+       engine (/api/appointments/range-availability); no legacy slot writes here */
 
     res.json({ success: true, doctor });
   } catch (error) {
@@ -228,28 +153,18 @@ export const updateDoctorProfile = async (req: AuthRequest, res: Response, next:
       return;
     }
 
+    /* consultationFee is admin-controlled (via /api/doctors-admin) —
+       deliberately NOT editable by the doctor here; attempts are ignored */
     const updateFields = [
       'specialty', 'qualifications', 'certifications', 'experience',
-      'bio', 'clinicLocation', 'consultationFee', 'slotDuration', 'workingHours',
+      'bio', 'clinicLocation',
     ];
 
-    let slotDurationChanged = false;
-    const doc = doctor;
     updateFields.forEach((field) => {
       if (req.body[field] !== undefined) {
-        if (field === 'slotDuration') {
-          const newVal = Number(req.body[field]);
-          if (newVal !== doc.slotDuration) slotDurationChanged = true;
-        }
-        (doc as any)[field] = req.body[field];
+        (doctor as any)[field] = req.body[field];
       }
     });
-
-    if (slotDurationChanged) {
-      for (const wh of doctor.workingHours) {
-        if (wh.slots) wh.slots = wh.slots.filter((s: any) => s.isBooked);
-      }
-    }
 
     if (req.file) {
       const user = await User.findById(req.user?.id);
@@ -259,12 +174,11 @@ export const updateDoctorProfile = async (req: AuthRequest, res: Response, next:
       }
     }
 
-    if (slotDurationChanged) doctor.markModified('workingHours');
     await doctor.save();
 
-    doctor = await Doctor.findById(doctor._id).populate('user', 'name email avatar');
+    const updated = await Doctor.findById(doctor._id).populate('user', 'name email avatar');
 
-    res.json({ success: true, doctor });
+    res.json({ success: true, doctor: updated });
   } catch (error) {
     next(error);
   }
@@ -272,7 +186,7 @@ export const updateDoctorProfile = async (req: AuthRequest, res: Response, next:
 
 export const getDoctorAppointments = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const doctor = await Doctor.findOne({ user: req.user?.id });
+    const doctor = await resolveDoctorForUser(req);
     if (!doctor) {
       res.status(404).json({ message: 'الطبيب غير موجود' });
       return;
@@ -310,23 +224,26 @@ export const getDoctorAppointments = async (req: AuthRequest, res: Response, nex
 
 export const getDoctorWeeklyView = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const doctor = await Doctor.findOne({ user: req.user?.id });
+    const doctor = await resolveDoctorForUser(req);
     if (!doctor) { res.status(404).json({ message: 'الطبيب غير موجود' }); return; }
-
-    await ensureUpcomingSlots(doctor);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const endDate = new Date(today);
     endDate.setDate(endDate.getDate() + 6);
 
-    const appointments = await Appointment.find({
-      doctor: doctor._id,
-      date: { $gte: today, $lte: endDate },
-      status: { $ne: 'cancelled' },
-    })
-      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone avatar' } })
-      .lean();
+    /* Availability comes exclusively from the deterministic engine
+       (DoctorSchedule + ScheduleException + existing bookings) */
+    const [rangeDays, appointments] = await Promise.all([
+      getRangeAvailability(String(doctor._id), today, 7),
+      Appointment.find({
+        doctor: doctor._id,
+        date: { $gte: today, $lt: endDate },
+        status: { $ne: 'cancelled' },
+      })
+        .populate({ path: 'patient', populate: { path: 'user', select: 'name phone avatar' } })
+        .lean(),
+    ]);
 
     const aptMap = new Map<string, any>();
     const queueMap = new Map<string, number>();
@@ -345,33 +262,19 @@ export const getDoctorWeeklyView = async (req: AuthRequest, res: Response, next:
       });
     }
 
-    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
     const dayNamesArabic = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-    const weeklyView: any[] = [];
 
-    for (let d = 0; d < 7; d++) {
-      const date = new Date(today);
-      date.setDate(date.getDate() + d);
-      const dayIndex = date.getDay();
-      const wh = doctor.workingHours?.find((w: any) => w.day?.toLowerCase() === dayNames[dayIndex]);
-
-      if (!wh || !wh.isAvailable) {
-        weeklyView.push({ date: date.toISOString(), dayName: dayNamesArabic[dayIndex], isAvailable: false, slots: [] });
-        continue;
-      }
-
-      const daySlots = (wh.slots || [])
-        .filter((s: any) => s.date && new Date(s.date).toDateString() === date.toDateString())
-        .sort((a: any, b: any) => a.startTime.localeCompare(b.startTime));
-
-      const slots = daySlots.map((s: any) => {
-        const key = `${new Date(s.date).toDateString()}_${s.startTime}`;
+    const weeklyView = rangeDays.map((day) => {
+      const date = new Date(`${day.date}T00:00:00`);
+      const isAvailable = day.isWorkingDay;
+      const slots = (isAvailable ? day.slots : []).map((s) => {
+        const key = `${date.toDateString()}_${s.startTime}`;
         const apt = aptMap.get(key);
         return {
           startTime: s.startTime,
           endTime: s.endTime,
-          date: s.date,
-          isBooked: s.isBooked || !!apt,
+          date,
+          isBooked: !!apt || !s.available,
           appointment: apt ? {
             _id: apt._id,
             status: apt.status,
@@ -387,9 +290,8 @@ export const getDoctorWeeklyView = async (req: AuthRequest, res: Response, next:
           } : null,
         };
       });
-
-      weeklyView.push({ date: date.toISOString(), dayName: dayNamesArabic[dayIndex], isAvailable: true, slots });
-    }
+      return { date: date.toISOString(), dayName: dayNamesArabic[date.getDay()], isAvailable, slots };
+    });
 
     res.json({ success: true, weeklyView });
   } catch (error) {
@@ -417,7 +319,8 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
       pendingAppointments,
       confirmedAppointments,
       cancelledAppointments,
-      monthlyAppointments,
+      noShowAppointments,
+      monthlyCompleted,
       thisMonthCompleted,
       lastMonthCompleted,
       allCompleted,
@@ -427,22 +330,20 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
       Appointment.countDocuments({ doctor: doctor._id, status: 'pending' }),
       Appointment.countDocuments({ doctor: doctor._id, status: 'confirmed' }),
       Appointment.countDocuments({ doctor: doctor._id, status: 'cancelled' }),
+      Appointment.countDocuments({ doctor: doctor._id, status: 'no_show' }),
       Appointment.aggregate([
         { $match: { doctor: doctor._id, status: 'completed' } },
-        { $group: { _id: { $month: '$date' }, count: { $sum: 1 }, revenue: { $sum: '$amount' } } },
-        { $sort: { _id: 1 } },
+        { $group: { _id: { year: { $year: '$date' }, month: { $month: '$date' } }, count: { $sum: 1 } } },
+        { $sort: { '_id.year': 1, '_id.month': 1 } },
       ]),
       Appointment.find({ doctor: doctor._id, status: 'completed', date: { $gte: startOfMonth } }).lean(),
       Appointment.find({ doctor: doctor._id, status: 'completed', date: { $gte: startOfLastMonth, $lte: endOfLastMonth } }).lean(),
       Appointment.find({ doctor: doctor._id, status: 'completed' }).select('patient familyMemberId date').lean(),
     ]);
 
-    const totalRevenue = monthlyAppointments.reduce((sum, m) => sum + m.revenue, 0);
-    const thisMonthRevenue = thisMonthCompleted.reduce((sum, a: any) => sum + a.amount, 0);
-    const lastMonthRevenue = lastMonthCompleted.reduce((sum, a: any) => sum + a.amount, 0);
-
-    const revenueGrowth = lastMonthRevenue > 0
-      ? ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100
+    // NOTE: No financial figures (revenue/earnings) are exposed to doctors.
+    const visitGrowth = lastMonthCompleted.length > 0
+      ? ((thisMonthCompleted.length - lastMonthCompleted.length) / lastMonthCompleted.length) * 100
       : 0;
 
     // Person key = patientId|familyMemberId (empty string for self)
@@ -477,13 +378,12 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
         pendingAppointments,
         confirmedAppointments,
         cancelledAppointments,
+        noShowAppointments,
         totalPatients: allPersonKeys,
-        totalRevenue,
-        monthlyAppointments,
+        monthlyCompletedVisits: monthlyCompleted,
         thisMonth: {
           completed: thisMonthCompleted.length,
-          revenue: thisMonthRevenue,
-          revenueGrowth,
+          visitGrowth,
           newPatients: newPersonsThisMonth,
           returningPatients: returningPersonsThisMonth,
           totalPatients: thisMonthKeys.size,
@@ -496,239 +396,6 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
   }
 };
 
-export const updateSlot = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const doctor = await Doctor.findOne({ user: req.user?.id });
-    if (!doctor) {
-      res.status(404).json({ message: 'الطبيب غير موجود' });
-      return;
-    }
-
-    const { day, action, slot } = req.body;
-
-    const workingDay = doctor.workingHours.find((wd) => wd.day === day);
-    if (!workingDay) {
-      res.status(404).json({ message: 'اليوم غير موجود' });
-      return;
-    }
-
-    if (action === 'add') {
-      workingDay.slots.push(slot);
-    } else if (action === 'remove') {
-      workingDay.slots = workingDay.slots.filter((s) => s._id?.toString() !== slot._id);
-    } else if (action === 'block') {
-      const existingSlot = workingDay.slots.find((s) => s._id?.toString() === slot._id);
-      if (existingSlot) {
-        existingSlot.isBlocked = !existingSlot.isBlocked;
-      }
-    }
-
-    doctor.markModified('workingHours');
-    await doctor.save();
-
-    res.json({ success: true, workingHours: doctor.workingHours });
-  } catch (error) {
-    next(error);
-  }
-};
-
-function generateSlotTimes(startTime: string, endTime: string, durationMinutes: number): { start: string; end: string }[] {
-  const slots: { start: string; end: string }[] = [];
-  const [startH, startM] = startTime.split(':').map(Number);
-  const [endH, endM] = endTime.split(':').map(Number);
-  let current = startH * 60 + startM;
-  const end = endH * 60 + endM;
-  while (current + durationMinutes <= end) {
-    const next = current + durationMinutes;
-    const sh = Math.floor(current / 60);
-    const sm = current % 60;
-    const eh = Math.floor(next / 60);
-    const em = next % 60;
-    slots.push({
-      start: `${String(sh).padStart(2, '0')}:${String(sm).padStart(2, '0')}`,
-      end: `${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`,
-    });
-    current = next;
-  }
-  return slots;
-}
-
-export const addTimeSlots = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const doctor = await Doctor.findOne({ user: req.user?.id });
-    if (!doctor) {
-      res.status(404).json({ message: 'الطبيب غير موجود' });
-      return;
-    }
-
-    const { date, startTime, endTime, duration } = req.body;
-    const durationMinutes = duration || doctor.slotDuration || 30;
-    const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-
-    let workingDay = doctor.workingHours.find((wd) => wd.day.toLowerCase() === dayName);
-    if (!workingDay) {
-      workingDay = {
-        day: dayName,
-        isAvailable: true,
-        startTime,
-        endTime,
-        slots: [],
-      };
-      doctor.workingHours.push(workingDay);
-    }
-
-    workingDay.startTime = startTime;
-    workingDay.endTime = endTime;
-
-    const slotTimes = generateSlotTimes(startTime, endTime, durationMinutes);
-    const existingDateStr = new Date(date).toDateString();
-    const added: { start: string; end: string }[] = [];
-
-    for (const slot of slotTimes) {
-      const exists = workingDay.slots.find(
-        (s) => s.date.toDateString() === existingDateStr && s.startTime === slot.start
-      );
-      if (!exists) {
-        workingDay.slots.push({
-          date: new Date(new Date(date).getFullYear(), new Date(date).getMonth(), new Date(date).getDate()),
-          startTime: slot.start,
-          endTime: slot.end,
-          isBooked: false,
-          isBlocked: false,
-        });
-        added.push(slot);
-      }
-    }
-
-    if (added.length === 0) {
-      res.status(400).json({ message: 'جميع المواعيد في هذا التوقيت موجودة مسبقاً' });
-      return;
-    }
-
-    workingDay.isAvailable = true;
-    doctor.markModified('workingHours');
-    await doctor.save();
-
-    res.status(201).json({ success: true, message: `تم إضافة ${added.length} موعد بنجاح` });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const deleteTimeSlot = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const doctor = await Doctor.findOne({ user: req.user?.id });
-    if (!doctor) {
-      res.status(404).json({ message: 'الطبيب غير موجود' });
-      return;
-    }
-
-    const { slotId, day } = req.params;
-
-    const workingDayIdx = doctor.workingHours.findIndex((wd) => wd.day === day);
-    if (workingDayIdx === -1) {
-      res.status(404).json({ message: 'اليوم غير موجود' });
-      return;
-    }
-
-    const wd = doctor.workingHours[workingDayIdx];
-    const slot = wd.slots.find((s) => s._id?.toString() === slotId);
-    if (!slot) {
-      res.status(404).json({ message: 'الموعد غير موجود' });
-      return;
-    }
-
-    const blockedTime = slot.startTime;
-
-    (wd.slots as any).pull(slot._id);
-    if (!wd.blockedSlots) wd.blockedSlots = [];
-    if (!wd.blockedSlots.includes(blockedTime)) {
-      wd.blockedSlots.push(blockedTime);
-    }
-
-    doctor.markModified(`workingHours.${workingDayIdx}`);
-    await doctor.save();
-
-    const updatedDoctor = await Doctor.findById(doctor._id).select('workingHours slotDuration');
-
-    res.json({ success: true, message: 'تم حذف الموعد بنجاح', workingHours: updatedDoctor?.workingHours || [] });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const saveWorkingDays = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const doctor = await Doctor.findOne({ user: req.user?.id });
-    if (!doctor) { res.status(404).json({ message: 'الطبيب غير موجود' }); return; }
-
-    const { days, slotDuration } = req.body;
-
-    if (!Array.isArray(days) || days.length === 0) {
-      res.status(400).json({ message: 'اختر يوم دوام واحد على الأقل' });
-      return;
-    }
-
-    const validDays = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
-    for (const d of days) {
-      if (!validDays.includes(d.day)) {
-        res.status(400).json({ message: `اليوم ${d.day} غير صحيح` });
-        return;
-      }
-      if (d.isAvailable && (!d.startTime || !d.endTime)) {
-        res.status(400).json({ message: `حدد وقت البدء والانتهاء ليوم ${d.day}` });
-        return;
-      }
-    }
-
-    if (slotDuration && (slotDuration < 10 || slotDuration > 120)) {
-      res.status(400).json({ message: 'مدة الكشف تكون بين 10 و 120 دقيقة' });
-      return;
-    }
-
-    doctor.workingHours = days.map((d: any) => ({
-      day: d.day,
-      isAvailable: d.isAvailable,
-      startTime: d.startTime || '09:00',
-      endTime: d.endTime || '17:00',
-      slots: [],
-      blockedSlots: [],
-    }));
-
-    if (slotDuration) doctor.slotDuration = slotDuration;
-
-    await ensureUpcomingSlots(doctor);
-
-    res.json({ success: true, workingHours: doctor.workingHours, slotDuration: doctor.slotDuration });
-  } catch (error) { next(error); }
-};
-
-export const toggleWorkingDay = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const doctor = await Doctor.findOne({ user: req.user?.id });
-    if (!doctor) { res.status(404).json({ message: 'الطبيب غير موجود' }); return; }
-
-    const dayName = req.params.day?.toLowerCase();
-    const wh = doctor.workingHours.find((wd) => wd.day === dayName);
-    if (wh) {
-      wh.isAvailable = !wh.isAvailable;
-      if (!wh.isAvailable) wh.slots = [];
-    } else {
-      doctor.workingHours.push({
-        day: dayName,
-        isAvailable: true,
-        startTime: '09:00',
-        endTime: '17:00',
-        slots: [],
-        blockedSlots: [],
-      } as any);
-    }
-    doctor.markModified('workingHours');
-    await doctor.save();
-    res.json({ success: true, workingHours: doctor.workingHours });
-  } catch (error) { next(error); }
-};
-
 export const smartSearch = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { q } = req.query;
@@ -737,19 +404,25 @@ export const smartSearch = async (req: AuthRequest, res: Response, next: NextFun
       return;
     }
 
-    const detectedSpecialty = await analyzeSymptomsWithAI(q);
-    if (!detectedSpecialty) {
-      const doctors = await Doctor.find({ isApproved: true })
-        .populate('user', 'name email avatar')
-        .limit(20);
-      res.json({ success: true, suggestions: [], doctors, message: 'لم نتمكن من تحديد التخصص بدقة، إليك جميع الأطباء المتاحين' });
+    const result = await analyzeSymptomsWithAI(q);
+    if (!result) {
+      res.json({
+        success: true,
+        suggestions: [],
+        doctors: [],
+        detectedSpecialty: null,
+        confidence: 'low',
+        disclaimer: 'هذه النتائج للتوعية والمساعدة في اختيار التخصص المناسب، ولا تُعد تشخيصًا طبيًا.',
+        message: 'لم نتمكن من تحديد التخصص من وصف الأعراض. حاول كتابة أعراض более تفصيلية أو استخدم البحث العادي.',
+      });
       return;
     }
 
+    const { specialty: detectedSpecialty, confidence, alternatives } = result;
     const limit = Number(req.query.limit) || 12;
 
     const specialtyNames = SPECIALTY_SYNONYMS[detectedSpecialty] || [detectedSpecialty];
-    const doctors = await Doctor.find({
+    let doctors = await Doctor.find({
       isApproved: true,
       $or: specialtyNames.map((s) => ({ specialty: new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })),
     })
@@ -757,16 +430,35 @@ export const smartSearch = async (req: AuthRequest, res: Response, next: NextFun
       .sort('-rating')
       .limit(limit);
 
+    if (doctors.length === 0) {
+      doctors = await Doctor.find({ isApproved: true })
+        .populate('user', 'name email avatar')
+        .sort('-rating')
+        .limit(6);
+    }
+
+    const confidenceLabel = confidence === 'high' ? 'متأكد' : confidence === 'medium' ? 'متوسط' : 'منخفض';
     const isAI = !!process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'your-gemini-api-key';
+
+    let message: string;
+    if (doctors.length === 0 || !detectedSpecialty) {
+      message = 'لم نتمكن من العثور على أطباء متاحين. حاول البحث مرة أخرى.';
+    } else if (confidence === 'high') {
+      message = isAI
+        ? `بناءً على تحليل الذكاء الاصطناعي، التخصص المناسب هو: ${detectedSpecialty}`
+        : `بناءً على الأعراض، التخصص المناسب هو: ${detectedSpecialty}`;
+    } else {
+      message = `نعتقد أن التخصص الأنسب هو: ${detectedSpecialty} (دقة التحديد: ${confidenceLabel})`;
+    }
 
     res.json({
       success: true,
-      suggestions: getLocalSpecialties().map((s) => ({ specialty: s, score: s === detectedSpecialty ? 10 : 0 })),
+      suggestions: alternatives?.map((s) => ({ specialty: s, score: 5 })) || [],
       detectedSpecialty,
+      confidence,
       doctors,
-      message: isAI
-        ? `🧠 الذكاء الاصطناعي يحلل الأعراض... بناءً على ذلك نوصي بتخصص: ${detectedSpecialty}`
-        : `بناءً على الأعراض التي أدخلتها، نوصي بتخصص: ${detectedSpecialty}`,
+      disclaimer: 'هذه النتائج للتوعية والمساعدة في اختيار التخصص المناسب، ولا تُعد تشخيصًا طبيًا.',
+      message,
     });
   } catch (error) {
     next(error);

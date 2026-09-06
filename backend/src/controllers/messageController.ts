@@ -3,33 +3,55 @@ import mongoose from 'mongoose';
 import Message from '../models/Message';
 import Notification from '../models/Notification';
 import { AuthRequest } from '../types';
-import { emitNotification } from '../utils/socket';
+import { emitNotification, getIO } from '../utils/socket';
+import { parsePagination, paginationMeta } from '../utils/pagination';
+import { logger } from '../utils/logger';
 
 export const sendMessage = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { receiverId, content, appointmentId } = req.body;
 
+    if (!receiverId || !content?.trim()) {
+      res.status(400).json({ success: false, message: 'المستلم والمحتوى مطلوبان' });
+      return;
+    }
+    if (!mongoose.isValidObjectId(receiverId)) {
+      res.status(400).json({ success: false, message: 'معرّف غير صالح' });
+      return;
+    }
+
     const message = await Message.create({
       sender: req.user?.id,
       receiver: receiverId,
       appointment: appointmentId,
-      content,
+      content: content.trim(),
     });
 
-    const msgNotif = await Notification.create({
-      user: receiverId,
-      title: 'رسالة جديدة',
-      message: content.substring(0, 100),
-      type: 'message',
-      relatedId: message._id.toString(),
-    });
-    emitNotification(receiverId, msgNotif);
+    // Populate in place — avoids a redundant findById round trip
+    await message.populate([{ path: 'sender', select: 'name avatar' }, { path: 'receiver', select: 'name avatar' }]);
 
-    const populatedMessage = await Message.findById(message._id)
-      .populate('sender', 'name avatar')
-      .populate('receiver', 'name avatar');
+    // Server-authoritative realtime delivery to the receiver's room
+    try {
+      getIO().to(receiverId).emit('newMessage', message);
+    } catch {
+      /* socket not ready */
+    }
 
-    res.status(201).json({ success: true, message: populatedMessage });
+    // Best-effort in-app notification; must never fail the send
+    try {
+      const msgNotif = await Notification.create({
+        user: receiverId,
+        title: 'رسالة جديدة',
+        message: content.substring(0, 100),
+        type: 'message',
+        relatedId: message._id.toString(),
+      });
+      emitNotification(receiverId, msgNotif);
+    } catch (e) {
+      logger.error('[MESSAGE] notification failed', { error: String(e) });
+    }
+
+    res.status(201).json({ success: true, message });
   } catch (error) {
     next(error);
   }
@@ -38,38 +60,40 @@ export const sendMessage = async (req: AuthRequest, res: Response, next: NextFun
 export const getConversation = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { userId } = req.params;
-    const { page = '1', limit = '50' } = req.query;
-    const pageNum = Number(page);
-    const limitNum = Number(limit);
+    if (!mongoose.isValidObjectId(userId)) {
+      res.status(400).json({ success: false, message: 'معرّف غير صالح' });
+      return;
+    }
 
-    const messages = await Message.find({
+    const pagination = parsePagination(req.query as Record<string, unknown>);
+    if (pagination.limit > 50) pagination.limit = 50;
+
+    const conversationFilter = {
       $or: [
         { sender: req.user?.id, receiver: userId },
         { sender: userId, receiver: req.user?.id },
       ],
-    })
-      .populate('sender', 'name avatar role')
-      .populate('receiver', 'name avatar role')
-      .sort({ createdAt: -1 })
-      .skip((pageNum - 1) * limitNum)
-      .limit(limitNum);
+    };
+
+    const [messages, total] = await Promise.all([
+      Message.find(conversationFilter)
+        .populate('sender', 'name avatar role')
+        .populate('receiver', 'name avatar role')
+        .sort({ createdAt: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit),
+      Message.countDocuments(conversationFilter),
+    ]);
 
     await Message.updateMany(
       { sender: userId, receiver: req.user?.id, isRead: false },
       { $set: { isRead: true } }
     );
 
-    const total = await Message.countDocuments({
-      $or: [
-        { sender: req.user?.id, receiver: userId },
-        { sender: userId, receiver: req.user?.id },
-      ],
-    });
-
     res.json({
       success: true,
       messages: messages.reverse(),
-      pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) },
+      pagination: paginationMeta(pagination, total),
     });
   } catch (error) {
     next(error);

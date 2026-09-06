@@ -16,7 +16,7 @@ export default function ForgotPasswordPage() {
     <div className="min-h-screen flex items-center justify-center p-8 bg-gradient-to-br from-blue-50 to-green-50 dark:from-gray-900 dark:to-gray-950">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="flex justify-center mb-4"><div className="p-3 rounded-2xl gradient-primary"><Stethoscope className="h-10 w-10 text-white" /></div></div>
+          <div className="flex justify-center mb-4"><div className="p-3 rounded-2xl bg-primary"><Stethoscope className="h-10 w-10 text-white" /></div></div>
           <h1 className="text-2xl font-bold">استعادة كلمة المرور</h1>
         </div>
         <div className="bg-background rounded-2xl shadow-lg p-8">

@@ -135,7 +135,7 @@ npx tsx src/seed.ts
 Creates:
 - 10 doctors (pass: `123456`)
 - 1 patient: `patient@test.com` (pass: `123456`)
-- 1 admin: `admin@test.com` (pass: `123456`)
+- 1 admin: from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`
 
 ### Run
 

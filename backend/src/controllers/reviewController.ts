@@ -146,6 +146,15 @@ export const deleteReview = async (req: AuthRequest, res: Response, next: NextFu
       return;
     }
 
+    /* Patients may delete only their own reviews; admins any */
+    if (req.user?.role === 'patient') {
+      const patient = await Patient.findOne({ user: req.user.id });
+      if (!patient || String(review.patient) !== String(patient._id)) {
+        res.status(403).json({ message: 'لا يمكنك حذف هذا التقييم' });
+        return;
+      }
+    }
+
     await review.deleteOne();
 
     const reviews = await Review.find({ doctor: review.doctor });

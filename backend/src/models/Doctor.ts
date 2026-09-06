@@ -1,26 +1,19 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export interface ITimeSlot {
-  _id?: string;
-  date: Date;
-  startTime: string;
-  endTime: string;
-  isBooked: boolean;
-  isBlocked: boolean;
-}
-
 export interface IWorkingDay {
   day: string;
   isAvailable: boolean;
   startTime: string;
   endTime: string;
-  slots: ITimeSlot[];
-  blockedSlots?: string[];
 }
 
 export interface IDoctorDocument extends Document {
   user: mongoose.Types.ObjectId;
-  specialty: string;
+  staff: mongoose.Types.ObjectId[];
+  specialty: string; // legacy free-text specialty (kept for compatibility)
+  specialtyRef?: mongoose.Types.ObjectId;
+  department?: mongoose.Types.ObjectId;
+  branch?: mongoose.Types.ObjectId;
   gender: 'male' | 'female';
   qualifications: string[];
   certifications: string[];
@@ -29,33 +22,17 @@ export interface IDoctorDocument extends Document {
   clinicLocation: string;
   consultationFee: number;
   slotDuration: number;
-  workingHours: IWorkingDay[];
-  isApproved: boolean;
+  employmentStatus: 'active' | 'suspended' | 'on_leave' | 'terminated';
+  isApproved: boolean; // legacy gate kept so old data still behaves
   rating: number;
   totalReviews: number;
   totalPatients: number;
   totalAppointments: number;
   totalEarnings: number;
+  createdBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
-
-const timeSlotSchema = new Schema<ITimeSlot>({
-  date: { type: Date, required: true },
-  startTime: { type: String, required: true },
-  endTime: { type: String, required: true },
-  isBooked: { type: Boolean, default: false },
-  isBlocked: { type: Boolean, default: false },
-});
-
-const workingDaySchema = new Schema<IWorkingDay>({
-  day: { type: String, required: true },
-  isAvailable: { type: Boolean, default: false },
-  startTime: { type: String, default: '09:00' },
-  endTime: { type: String, default: '17:00' },
-  slots: [timeSlotSchema],
-  blockedSlots: { type: [String], default: [] },
-});
 
 const doctorSchema = new Schema<IDoctorDocument>(
   {
@@ -65,10 +42,26 @@ const doctorSchema = new Schema<IDoctorDocument>(
       required: true,
       unique: true,
     },
+    staff: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
     specialty: {
       type: String,
       trim: true,
       default: '',
+    },
+    specialtyRef: {
+      type: Schema.Types.ObjectId,
+      ref: 'Specialty',
+      index: true,
+    },
+    department: {
+      type: Schema.Types.ObjectId,
+      ref: 'Department',
+      index: true,
+    },
+    branch: {
+      type: Schema.Types.ObjectId,
+      ref: 'Branch',
+      index: true,
     },
     gender: {
       type: String,
@@ -102,10 +95,18 @@ const doctorSchema = new Schema<IDoctorDocument>(
       min: [10, 'مدة الكشف يجب أن تكون 10 دقائق على الأقل'],
       max: [120, 'مدة الكشف يجب أن لا تتجاوز 120 دقيقة'],
     },
-    workingHours: [workingDaySchema],
+    employmentStatus: {
+      type: String,
+      enum: ['active', 'suspended', 'on_leave', 'terminated'],
+      default: 'active',
+    },
     isApproved: {
       type: Boolean,
       default: false,
+    },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
     },
     rating: {
       type: Number,
@@ -136,5 +137,6 @@ doctorSchema.set('toJSON', { virtuals: true });
 doctorSchema.index({ specialty: 1, 'clinicLocation': 1 });
 doctorSchema.index({ rating: -1 });
 doctorSchema.index({ consultationFee: 1 });
+doctorSchema.index({ department: 1, specialtyRef: 1, branch: 1 });
 
 export default mongoose.model<IDoctorDocument>('Doctor', doctorSchema);

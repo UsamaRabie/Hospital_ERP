@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import User from '../models/User';
 import { AuthRequest } from '../types';
+import { logger } from '../utils/logger';
 import { generateTelegramLinkToken, getBotUsername, sendTelegramMessage } from '../utils/telegramBot';
 
 export const generateLink = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
@@ -26,7 +27,7 @@ export const generateLink = async (req: AuthRequest, res: Response, next: NextFu
     const token = generateTelegramLinkToken(user._id.toString());
     const link = `https://t.me/${botName}?start=${token}`;
 
-    console.log(`[TG LINK] Generated link for user ${user.name}: ${link}`);
+    logger.info(`[TG LINK] link generated for userId=${user._id}`);
 
     res.json({
       success: true,

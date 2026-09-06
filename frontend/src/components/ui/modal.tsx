@@ -46,27 +46,27 @@ export function Modal({ isOpen, onClose, title, children, className, size = 'md'
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
         className={cn(
-          'fixed inset-0 bg-black/50 backdrop-blur-sm',
+          'fixed inset-0 bg-navy/30 backdrop-blur-sm',
           closing ? 'animate-fade-out' : 'animate-fade-in'
         )}
         onClick={handleClose}
       />
       <div
         className={cn(
-          'relative w-full bg-background rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto',
+          'relative w-full bg-background rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto',
           closing ? 'animate-scale-out' : 'animate-scale-in',
           sizeClasses[size],
           className
         )}
       >
         {title && (
-          <div className="flex items-center justify-between p-6 border-b">
-            <h2 className="text-xl font-semibold">{title}</h2>
+          <div className="flex items-center justify-between p-6 border-b border-border/60">
+            <h2 className="text-lg font-semibold">{title}</h2>
             <button
               onClick={handleClose}
-              className="p-2 rounded-lg hover:bg-muted transition-colors hover:rotate-90 duration-200"
+              className="p-1.5 rounded-lg hover:bg-muted transition-colors"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </button>
           </div>
         )}

@@ -48,6 +48,8 @@ export interface IFamilyMember {
 
 export interface IPatientDocument extends Document {
   user: mongoose.Types.ObjectId;
+  mrn?: string; // Medical Record Number (hospital-assigned)
+  nationalId?: string;
   dateOfBirth?: Date;
   gender?: string;
   bloodGroup?: string;
@@ -57,6 +59,9 @@ export interface IPatientDocument extends Document {
   labResults: ILabResult[];
   familyMembers: IFamilyMember[];
   favoriteDoctors: mongoose.Types.ObjectId[];
+  source: 'self_registration' | 'reception' | 'system';
+  createdBy?: mongoose.Types.ObjectId;
+  notes?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -92,6 +97,14 @@ const chronicDiseaseSchema = new Schema<IChronicDisease>({
   nextReminder: { type: Date },
 });
 
+/* Document-growth guards: embedded clinical arrays must stay bounded.
+   Long-term history belongs in the Visit/Prescription collections —
+   these embedded lists are summaries, not archives. */
+const maxItems = (max: number) => ({
+  validator: (v: unknown) => v == null || (Array.isArray(v) && v.length <= max),
+  message: `الحد الأقصى ${max} عنصراً في هذه القائمة`,
+});
+
 const familyMemberSchema = new Schema<IFamilyMember>({
   name: { type: String, required: true },
   relation: {
@@ -101,10 +114,13 @@ const familyMemberSchema = new Schema<IFamilyMember>({
   },
   gender: { type: String, enum: ['male', 'female'], required: true },
   dateOfBirth: { type: Date },
-  chronicDiseases: [chronicDiseaseSchema],
-  medicalHistory: [medicalHistoryEntrySchema],
-  labResults: [labResultSchema],
-  allergies: [{ type: String }],
+  chronicDiseases: { type: [chronicDiseaseSchema], validate: maxItems(100) },
+  medicalHistory: { type: [medicalHistoryEntrySchema], validate: maxItems(200) },
+  labResults: { type: [labResultSchema], validate: maxItems(200) },
+  allergies: {
+    type: [String],
+    validate: maxItems(50),
+  },
   bloodGroup: {
     type: String,
     enum: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
@@ -119,17 +135,30 @@ const patientSchema = new Schema<IPatientDocument>(
       required: true,
       unique: true,
     },
+    mrn: { type: String, unique: true, sparse: true, trim: true },
+    nationalId: { type: String, trim: true, index: true },
     dateOfBirth: { type: Date },
     gender: { type: String, enum: ['ذكر', 'أنثى'] },
     bloodGroup: { type: String, enum: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] },
-    allergies: [{ type: String }],
-    chronicDiseases: [chronicDiseaseSchema],
-    medicalHistory: [medicalHistoryEntrySchema],
-    labResults: [labResultSchema],
-    familyMembers: [familyMemberSchema],
+    allergies: { type: [String], validate: maxItems(50) },
+    chronicDiseases: { type: [chronicDiseaseSchema], validate: maxItems(100) },
+    medicalHistory: { type: [medicalHistoryEntrySchema], validate: maxItems(200) },
+    labResults: { type: [labResultSchema], validate: maxItems(200) },
+    familyMembers: { type: [familyMemberSchema], validate: maxItems(10) },
     favoriteDoctors: [{ type: Schema.Types.ObjectId, ref: 'Doctor' }],
+    source: {
+      type: String,
+      enum: ['self_registration', 'reception', 'system'],
+      default: 'self_registration',
+    },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    notes: { type: String, trim: true, maxlength: 1000 },
   },
   { timestamps: true }
 );
+
+patientSchema.index({ 'user.phone': 1 });
+/* Admin/staff patient directory listing (newest first) */
+patientSchema.index({ createdAt: -1 });
 
 export default mongoose.model<IPatientDocument>('Patient', patientSchema);

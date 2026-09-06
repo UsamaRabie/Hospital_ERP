@@ -1,17 +1,46 @@
 import { Request } from 'express';
+import { Permission } from '../constants/permissions';
 
 export enum UserRole {
   PATIENT = 'patient',
   DOCTOR = 'doctor',
-  ADMIN = 'admin',
+  SUPER_ADMIN = 'super_admin',
+  HOSPITAL_ADMIN = 'hospital_admin',
+  ACCOUNTANT = 'accountant',
+  RECEPTIONIST = 'receptionist',
+  NURSE = 'nurse',
+  PHARMACIST = 'pharmacist',
+  LAB_TECHNICIAN = 'lab_technician',
+  RADIOLOGY_TECHNICIAN = 'radiology_technician',
+  INSURANCE_OFFICER = 'insurance_officer',
+  INVENTORY_MANAGER = 'inventory_manager',
+  PROCUREMENT_OFFICER = 'procurement_officer',
+  CASHIER = 'cashier',
 }
 
 export enum AppointmentStatus {
   PENDING = 'pending',
   CONFIRMED = 'confirmed',
-  COMPLETED = 'completed',
+  REJECTED = 'rejected',
   CANCELLED = 'cancelled',
+  RESCHEDULED = 'rescheduled',
+  CHECKED_IN = 'checked_in',
+  IN_CONSULTATION = 'in_consultation',
+  COMPLETED = 'completed',
+  NO_SHOW = 'no_show',
 }
+
+/** Statuses that occupy a slot (used by engine + unique index filter) */
+export const ACTIVE_APPOINTMENT_STATUSES: AppointmentStatus[] = [
+  AppointmentStatus.PENDING,
+  AppointmentStatus.CONFIRMED,
+  AppointmentStatus.CHECKED_IN,
+  AppointmentStatus.IN_CONSULTATION,
+];
+
+export const SLOT_BLOCKING_STATUS_FILTER = {
+  $nin: [AppointmentStatus.CANCELLED, AppointmentStatus.REJECTED, AppointmentStatus.NO_SHOW],
+};
 
 export interface IUser {
   _id: string;
@@ -38,29 +67,11 @@ export interface IDoctor {
   bio: string;
   clinicLocation: string;
   consultationFee: number;
-  workingHours: IWorkingDay[];
   isApproved: boolean;
   rating: number;
   totalReviews: number;
   totalPatients: number;
   totalAppointments: number;
-}
-
-export interface IWorkingDay {
-  day: string;
-  isAvailable: boolean;
-  startTime: string;
-  endTime: string;
-  slots: ITimeSlot[];
-}
-
-export interface ITimeSlot {
-  _id?: string;
-  date: Date;
-  startTime: string;
-  endTime: string;
-  isBooked: boolean;
-  isBlocked: boolean;
 }
 
 export interface IPatient {
@@ -126,5 +137,6 @@ export interface AuthRequest extends Request {
   user?: {
     id: string;
     role: UserRole;
+    permissions: Permission[];
   };
 }

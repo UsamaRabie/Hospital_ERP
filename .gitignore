@@ -6,3 +6,9 @@ dist/
 *.log
 .DS_Store
 coverage/
+*.db
+*.sqlite
+*.tsbuildinfo
+all-files.txt
+files.txt
+source-files.txt

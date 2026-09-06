@@ -42,5 +42,8 @@ const messageSchema = new Schema<IMessageDocument>(
 
 messageSchema.index({ sender: 1, receiver: 1 });
 messageSchema.index({ appointment: 1 });
+/* Conversation inbox: match either direction, newest first */
+messageSchema.index({ sender: 1, createdAt: -1 });
+messageSchema.index({ receiver: 1, createdAt: -1 });
 
 export default mongoose.model<IMessageDocument>('Message', messageSchema);

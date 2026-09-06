@@ -4,6 +4,7 @@ import Doctor from '../models/Doctor';
 import Appointment from '../models/Appointment';
 import User from '../models/User';
 import { AuthRequest } from '../types';
+import { logAudit } from '../services/auditService';
 
 export const getMyProfile = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -232,7 +233,7 @@ export const addChronicDisease = async (req: AuthRequest, res: Response, next: N
   } catch (error) { next(error); }
 };
 
-/* Doctor-viewable patient data (shared with doctor) */
+/* Doctor-viewable patient data (shared with doctor, or with care relationship) */
 export const getSharedPatientData = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const doctor = await Doctor.findOne({ user: req.user?.id });
@@ -240,6 +241,20 @@ export const getSharedPatientData = async (req: AuthRequest, res: Response, next
     const patient = await Patient.findById(req.params.patientId).populate('user', 'name email avatar phone');
     if (!patient) { res.status(404).json({ message: 'المريض غير موجود' }); return; }
     const doctorId = doctor._id;
+    /* IDOR guard: doctor must have an appointment with this patient
+       or at least one record explicitly shared with them */
+    const hasCareRelationship = await Appointment.exists({ doctor: doctorId, patient: req.params.patientId });
+    if (!hasCareRelationship) {
+      const hasShared =
+        (patient.medicalHistory as any[]).some((e: any) => e.sharedWith?.some((s: any) => s.toString() === doctorId.toString())) ||
+        (patient.labResults as any[]).some((e: any) => e.sharedWith?.some((s: any) => s.toString() === doctorId.toString())) ||
+        (patient.familyMembers as any[]).some(
+          (fm: any) =>
+            (fm.medicalHistory as any[]).some((e: any) => e.sharedWith?.some((s: any) => s.toString() === doctorId.toString())) ||
+            (fm.labResults as any[]).some((e: any) => e.sharedWith?.some((s: any) => s.toString() === doctorId.toString()))
+        );
+      if (!hasShared) { res.status(403).json({ message: 'ليس لديك صلاحية للوصول لسجل هذا المريض' }); return; }
+    }
     const filterShared = (entries: any[]) => entries.filter((e: any) => e.sharedWith?.some((s: any) => s.toString() === doctorId.toString()));
     res.json({
       success: true,
@@ -314,6 +329,15 @@ export const getPatientFullHistoryForDoctor = async (req: AuthRequest, res: Resp
 
     const patient = await Patient.findById(req.params.patientId).populate('user', 'name email avatar phone dateOfBirth');
     if (!patient) { res.status(404).json({ message: 'المريض غير موجود' }); return; }
+
+    /* Business rule: a treating doctor (confirmed/completed appointment exists)
+       may view the patient's full medical history — clinical data only. */
+    await logAudit(req, {
+      action: 'medical_records.view',
+      resource: 'Patient',
+      resourceId: String(req.params.patientId),
+      metadata: { scope: memberId ? 'family_member' : 'patient', appointmentId: latestAppt._id.toString() },
+    });
 
     const treatmentFilter: any = {
       doctor: doctor._id,

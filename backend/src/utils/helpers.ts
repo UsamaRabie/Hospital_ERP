@@ -1,4 +1,7 @@
-import { IWorkingDay } from '../models/Doctor';
+/** Escapes user input for safe embedding into $regex queries. */
+export function escapeRegexSafe(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 export const formatArabicDate = (date: Date): string => {
   return date.toLocaleDateString('ar-SA', {
@@ -7,6 +10,13 @@ export const formatArabicDate = (date: Date): string => {
     month: 'long',
     day: 'numeric',
   });
+};
+
+export const formatTime12h = (time: string): string => {
+  const [h, m] = time.split(':').map(Number);
+  const period = h >= 12 ? 'م' : 'ص';
+  const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
 };
 
 export const generateTimeSlots = (startTime: string, endTime: string, duration: number = 30): string[] => {
@@ -35,29 +45,4 @@ export const getDayNameInArabic = (day: string): string => {
     saturday: 'السبت',
   };
   return days[day.toLowerCase()] || day;
-};
-
-export const checkSlotAvailability = (
-  workingHours: IWorkingDay[],
-  date: Date,
-  startTime: string,
-  endTime: string
-): boolean => {
-  const dayName = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-  const workingDay = workingHours.find(
-    (wd) => wd.day.toLowerCase() === dayName && wd.isAvailable
-  );
-
-  if (!workingDay) return false;
-
-  const slot = workingDay.slots.find(
-    (s) =>
-      s.date.toDateString() === date.toDateString() &&
-      s.startTime === startTime &&
-      s.endTime === endTime &&
-      !s.isBooked &&
-      !s.isBlocked
-  );
-
-  return !!slot;
 };

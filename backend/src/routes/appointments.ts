@@ -1,23 +1,61 @@
 import { Router } from 'express';
+import { body } from 'express-validator';
 import {
   bookAppointment,
-  updateAppointmentStatus,
+  transitionAppointment,
   getPatientAppointments,
   cancelAppointment,
   addTreatment,
   getQueueInfo,
   getPendingReviews,
+  createReceptionAppointment,
+  rescheduleAppointment,
+  getAllAppointments,
+  getAvailability,
+  getRangeAvailabilityEndpoint,
 } from '../controllers/appointmentController';
-import { protect, authorize } from '../middleware/auth';
+import { protect, requirePermission, authorize } from '../middleware/auth';
+import { rateLimiters } from '../middleware/rateLimiter';
+import { validate } from '../middleware/validate';
+import { PERMISSIONS } from '../constants/permissions';
 
 const router = Router();
 
-router.post('/', protect, authorize('patient'), bookAppointment);
+/* Public availability — browsing requires no authentication */
+router.get('/availability', getAvailability);
+router.get('/range-availability', getRangeAvailabilityEndpoint);
+
+/* Patient booking */
+const bookingRules = [
+  body('doctorId').isMongoId().withMessage('معرّف الطبيب غير صالح'),
+  body('date').matches(/^\d{4}-\d{2}-\d{2}$/).withMessage('صيغة التاريخ غير صالحة'),
+  body('startTime').matches(/^\d{2}:\d{2}$/).withMessage('صيغة الوقت غير صالحة'),
+  body('reason').optional().trim().isLength({ max: 500 }).withMessage('سبب الزيارة طويل جداً'),
+];
+
+router.post('/', rateLimiters.booking, protect, authorize('patient'), validate(bookingRules), bookAppointment);
 router.get('/my-appointments', protect, authorize('patient'), getPatientAppointments);
 router.get('/pending-reviews', protect, authorize('patient'), getPendingReviews);
+
+/* Reception / staff listing */
+router.get('/all', protect, requirePermission(PERMISSIONS.APPOINTMENTS_VIEW), getAllAppointments);
+router.post('/reception', rateLimiters.booking, protect, requirePermission(PERMISSIONS.APPOINTMENTS_CREATE), validate(bookingRules), createReceptionAppointment);
+
+/* Queue info */
 router.get('/queue/:doctorId', protect, getQueueInfo);
-router.put('/:id/status', protect, updateAppointmentStatus);
+
+/* State machine transitions: approve/reject/cancel/checkin/noshow/start/complete */
+router.put('/:id/status', protect, transitionAppointment);
+router.put('/:id/reschedule', protect, rescheduleAppointment);
+
+/* Patient self-cancellation */
 router.put('/:id/cancel', protect, cancelAppointment);
+
+/* NOTE: money is collected ONLY through the invoice domain
+   (POST /invoices/:id/payments). There is no appointment-level
+   payment endpoint — reception works from the invoice screen. */
+
+/* Legacy treatment notes (doctor) */
 router.put('/:id/treatment', protect, authorize('doctor'), addTreatment);
 
 export default router;

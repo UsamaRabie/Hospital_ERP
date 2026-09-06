@@ -13,9 +13,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import toast from 'react-hot-toast';
 
+/* Registration is for patients only — staff/doctor accounts are
+   provisioned by hospital administration. */
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState<'patient' | 'doctor'>('patient');
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { token, loading } = useAppSelector((state) => state.auth);
@@ -46,11 +47,11 @@ export default function RegisterPage() {
       }
     };
     document.body.appendChild(script);
-  }, [role]);
+  }, []);
 
   const handleGoogleResponse = async (response: any) => {
     try {
-      await dispatch(googleAuth({ credential: response.credential, role })).unwrap();
+      await dispatch(googleAuth({ credential: response.credential })).unwrap();
       toast.success('تم إنشاء الحساب بنجاح');
       router.push('/dashboard');
     } catch (error: any) { toast.error(error || 'فشل إنشاء الحساب عبر Google'); }
@@ -58,7 +59,7 @@ export default function RegisterPage() {
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      await dispatch(registerUser({ ...data, role })).unwrap();
+      await dispatch(registerUser(data)).unwrap();
       toast.success('تم إنشاء الحساب بنجاح');
       router.push('/dashboard');
     } catch (error: any) { toast.error(error || 'فشل إنشاء الحساب'); }
@@ -66,28 +67,24 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex">
-      <div className="hidden lg:flex flex-1 gradient-secondary items-center justify-center p-8 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
+      <div className="hidden lg:flex flex-1 bg-medical items-center justify-center p-8 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-5">
           <div className="absolute top-10 left-10 text-8xl">🩺</div>
           <div className="absolute bottom-10 right-10 text-8xl">🏥</div>
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl">❤️</div>
         </div>
         <div className="text-center text-white relative z-10">
           <h2 className="text-4xl font-bold mb-4">انضم إلينا</h2>
-          <p className="text-xl text-green-100">أنشئ حسابك مجاناً</p>
-          <p className="text-green-200 mt-2 max-w-md">سواء كنت مريضاً تبحث عن طبيب أو طبيباً تريد إدارة مواعيدك</p>
+          <p className="text-xl text-white/70">أنشئ حسابك مجاناً</p>
+          <p className="text-white/50 mt-2 max-w-md">سجّل كمريض لتتابع مواعيدك ووصفاتك الطبية بسهولة</p>
         </div>
       </div>
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="w-full max-w-md space-y-8">
           <div className="text-center">
-            <div className="flex justify-center mb-4"><div className="p-3 rounded-2xl gradient-secondary"><Stethoscope className="h-10 w-10 text-white" /></div></div>
+            <div className="flex justify-center mb-4"><div className="p-3 rounded-2xl bg-medical"><Stethoscope className="h-10 w-10 text-white" /></div></div>
             <h1 className="text-3xl font-bold">إنشاء حساب جديد</h1>
-            <p className="text-muted-foreground mt-2">أنشئ حسابك للاستفادة من جميع الخدمات</p>
-          </div>
-          <div className="flex bg-muted rounded-xl p-1">
-            <button onClick={() => setRole('patient')} className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all ${role === 'patient' ? 'bg-white dark:bg-gray-800 shadow-sm' : 'text-muted-foreground'}`}>مريض</button>
-            <button onClick={() => setRole('doctor')} className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all ${role === 'doctor' ? 'bg-white dark:bg-gray-800 shadow-sm' : 'text-muted-foreground'}`}>طبيب</button>
+            <p className="text-muted-foreground mt-2">حساب المرضى — للأطباء والموظفين حسابات تُمنح من إدارة المستشفى</p>
           </div>
           <div id="google-signin-button" className="flex justify-center" />
           <div className="relative">

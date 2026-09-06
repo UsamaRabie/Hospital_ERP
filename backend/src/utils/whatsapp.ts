@@ -1,4 +1,5 @@
 import SystemSettings from '../models/SystemSettings';
+import { logger } from './logger';
 
 let cachedSettings: { whatsappNumber: string; whatsappBusinessId?: string; whatsappToken?: string } | null = null;
 let lastFetch = 0;
@@ -34,7 +35,8 @@ export async function sendWhatsAppMessage(patientPhone: string, message: string)
     const formattedPhone = formatPhone(patientPhone);
     const fromNumber = settings.whatsappNumber;
 
-    console.log(`[WhatsApp] From: ${fromNumber} | To: ${formattedPhone} | Message: ${message}`);
+    /* Never log message bodies (patient PII) */
+    logger.info(`[WhatsApp] from=${fromNumber} to=${formattedPhone} length=${message.length}`);
 
     // If Meta credentials are configured, use the real API
     if (settings.whatsappBusinessId && settings.whatsappToken) {
@@ -55,19 +57,19 @@ export async function sendWhatsAppMessage(patientPhone: string, message: string)
 
       if (!response.ok) {
         const err = await response.text();
-        console.error('[WhatsApp] API Error:', err);
+        logger.error('[WhatsApp] API error', { status: response.status });
         return false;
       }
 
-      console.log('[WhatsApp] Message sent successfully via Meta API');
+      logger.info('[WhatsApp] message sent via Meta API');
       return true;
     }
 
     // Fallback: log to console (no Meta credentials configured)
-    console.warn('[WhatsApp] Meta credentials not configured — message logged only');
+    logger.warn('[WhatsApp] Meta credentials not configured — message logged only');
     return true;
   } catch (error) {
-    console.error('[WhatsApp] Error:', error);
+    logger.error('[WhatsApp] error', { message: error instanceof Error ? error.message : String(error) });
     return false;
   }
 }

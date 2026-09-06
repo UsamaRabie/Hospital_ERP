@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Calendar, Search, Shield, Star, ArrowLeft, ChevronLeft, UserCheck, Clock, MessageSquare } from 'lucide-react';
+import { Calendar, Search, Shield, Star, ChevronLeft, UserCheck, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/shared/Footer';
 import { useAppSelector } from '@/hooks/redux';
@@ -19,11 +19,13 @@ export default function HomePage() {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/95 backdrop-blur">
         <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-3xl">🩺</span>
-            <span className="text-xl font-bold gradient-primary bg-clip-text text-transparent">Doctors Zone</span>
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
+              <span className="text-white text-sm font-bold">DZ</span>
+            </div>
+            <span className="text-lg font-bold text-primary">Doctors Zone</span>
           </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             <Link href="/" className="text-foreground hover:text-primary transition-colors">الرئيسية</Link>
@@ -38,12 +40,11 @@ export default function HomePage() {
       </header>
 
       {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 gradient-primary opacity-5" />
+      <section className="relative overflow-hidden bg-primary/[0.03]">
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-32">
           <div className="max-w-3xl mx-auto text-center">
             <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-              منصة <span className="gradient-primary bg-clip-text text-transparent">Doctors Zone</span>
+              منصة <span className="text-primary">Doctors Zone</span>
               <br />لحجز المواعيد الطبية
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground mb-10 leading-relaxed">
@@ -62,7 +63,7 @@ export default function HomePage() {
       </section>
 
       {/* Stats */}
-      <section className="border-y bg-muted/30">
+      <section className="border-y border-border/60 bg-muted/20">
         <div className="max-w-7xl mx-auto px-4 py-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             {[
@@ -72,7 +73,7 @@ export default function HomePage() {
               { number: '٩٨%', label: 'رضا العملاء' },
             ].map((stat) => (
               <div key={stat.label}>
-                <p className="text-3xl md:text-4xl font-bold gradient-primary bg-clip-text text-transparent">{stat.number}</p>
+                <p className="text-3xl md:text-4xl font-bold text-primary">{stat.number}</p>
                 <p className="text-sm text-muted-foreground mt-1">{stat.label}</p>
               </div>
             ))}
@@ -95,7 +96,7 @@ export default function HomePage() {
             { icon: <MessageSquare className="h-8 w-8" />, title: 'تواصل مباشر', desc: 'تواصل مع طبيبك مباشرة عبر الرسائل النصية' },
             { icon: <Shield className="h-8 w-8" />, title: 'خصوصية وأمان', desc: 'بياناتك محمية ومشفرة بأعلى معايير الأمان' },
           ].map((feature) => (
-            <div key={feature.title} className="p-6 md:p-8 rounded-2xl border hover:border-primary/50 transition-colors bg-card">
+            <div key={feature.title} className="p-6 md:p-8 rounded-2xl border border-border/60 hover:border-primary/30 transition-colors bg-card card-hover">
               <div className="h-14 w-14 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-5">{feature.icon}</div>
               <h3 className="text-lg font-semibold mb-2">{feature.title}</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">{feature.desc}</p>
@@ -105,10 +106,10 @@ export default function HomePage() {
       </section>
 
       {/* CTA */}
-      <section className="gradient-primary text-white">
+      <section className="bg-primary">
         <div className="max-w-4xl mx-auto px-4 py-16 md:py-24 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">ابدأ رحلة علاجك الآن</h2>
-          <p className="text-blue-100 text-lg mb-8">انضم إلى آلاف المرضى الذين وثقوا في Doctors Zone لحجز مواعيدهم</p>
+          <h2 className="text-3xl md:text-4xl font-bold mb-4 text-white">ابدأ رحلة علاجك الآن</h2>
+          <p className="text-white/70 text-lg mb-8">انضم إلى آلاف المرضى الذين وثقوا في Doctors Zone لحجز مواعيدهم</p>
           <Button size="lg" variant="secondary" className="w-48 h-12 text-base" onClick={() => router.push('/register')}>
             إنشاء حساب مجاني
           </Button>

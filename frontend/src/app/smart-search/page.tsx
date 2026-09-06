@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Search, MapPin, Star, Sparkles, Stethoscope, ArrowLeft } from 'lucide-react';
+import { Search, MapPin, Star, Sparkles, Stethoscope } from 'lucide-react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar } from '@/components/ui/avatar';
@@ -23,8 +23,10 @@ export default function SmartSearchPage() {
   const [result, setResult] = useState<{
     doctors: IDoctor[];
     suggestions: { specialty: string; score: number }[];
-    detectedSpecialty?: string;
+    detectedSpecialty?: string | null;
+    confidence?: 'high' | 'medium' | 'low';
     message?: string;
+    disclaimer?: string;
   } | null>(null);
 
   const handleSearch = async () => {
@@ -52,7 +54,7 @@ export default function SmartSearchPage() {
           <p className="text-muted-foreground mt-1">صف الأعراض اللي بتعاني منها واحنا هنقولك تروح لتخصص إيه</p>
         </div>
 
-        <Card className="gradient-primary border-0">
+        <Card className="bg-primary border-0">
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row gap-3">
               <div className="flex-1 relative">
@@ -96,17 +98,6 @@ export default function SmartSearchPage() {
               </Card>
             )}
 
-            {result.suggestions && result.suggestions.length > 1 && (
-              <div>
-                <p className="text-sm text-muted-foreground mb-2">تخصصات محتملة أخرى:</p>
-                <div className="flex flex-wrap gap-2">
-                  {result.suggestions.slice(1, 4).map((s) => (
-                    <Badge key={s.specialty} variant="outline" className="text-sm py-1.5">{s.specialty}</Badge>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {result.doctors && result.doctors.length > 0 ? (
               <>
                 <h2 className="text-xl font-semibold">أطباء {result.detectedSpecialty}:</h2>
@@ -135,10 +126,17 @@ export default function SmartSearchPage() {
             ) : searched && !loading ? (
               <div className="text-center py-12">
                 <Stethoscope className="h-16 w-16 mx-auto mb-4 text-muted-foreground/50" />
-                <h3 className="text-xl font-semibold mb-2">لا يوجد أطباء متاحون</h3>
-                <p className="text-muted-foreground">حاول البحث بتخصصات أخرى أو أعراض مختلفة</p>
+                <h3 className="text-xl font-semibold mb-2">لم نتمكن من تحديد التخصص</h3>
+                <p className="text-muted-foreground mb-4">حاول كتابة أعراض أكثر تفصيلاً، مثال: "ألم في البطن مع غثيان وقيء"</p>
+                <p className="text-sm text-muted-foreground/70">يمكنك أيضاً استخدام البحث العادي من صفحة الأطباء</p>
               </div>
             ) : null}
+
+            {result.disclaimer && (
+              <div className="text-center py-3 px-4 rounded-lg bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800">
+                <p className="text-xs text-yellow-700 dark:text-yellow-300">{result.disclaimer}</p>
+              </div>
+            )}
           </div>
         )}
 

@@ -8,6 +8,20 @@ import { appointmentApi, reviewApi } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { useAppSelector } from '@/hooks/redux';
 
+const SKIPPED_KEY = 'doctorzone_skipped_reviews';
+
+function getSkipped(): string[] {
+  try { return JSON.parse(localStorage.getItem(SKIPPED_KEY) || '[]'); } catch { return []; }
+}
+
+function saveSkipped(id: string) {
+  const skipped = getSkipped();
+  if (!skipped.includes(id)) {
+    skipped.push(id);
+    localStorage.setItem(SKIPPED_KEY, JSON.stringify(skipped));
+  }
+}
+
 export function ReviewPrompt() {
   const { user } = useAppSelector((state) => state.auth);
   const [pendingReviews, setPendingReviews] = useState<any[]>([]);
@@ -20,9 +34,11 @@ export function ReviewPrompt() {
   useEffect(() => {
     if (!user || user.role !== 'patient') return;
     appointmentApi.getPendingReviews().then((res) => {
-      if (res.data.pendingReviews?.length > 0) {
-        setPendingReviews(res.data.pendingReviews);
-        setCurrent(res.data.pendingReviews[0]);
+      const skipped = getSkipped();
+      const filtered = (res.data.pendingReviews || []).filter((r: any) => !skipped.includes(r._id));
+      if (filtered.length > 0) {
+        setPendingReviews(filtered);
+        setCurrent(filtered[0]);
         setTimeout(() => setShowModal(true), 2000);
       }
     }).catch(() => {});
@@ -48,8 +64,9 @@ export function ReviewPrompt() {
   };
 
   const skip = () => {
+    saveSkipped(current._id);
     setShowModal(false);
-    const remaining = pendingReviews.slice(1);
+    const remaining = pendingReviews.filter((r) => r._id !== current._id);
     setPendingReviews(remaining);
     if (remaining.length > 0) {
       setCurrent(remaining[0]);

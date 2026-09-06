@@ -1,0 +1,240 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Modal } from '@/components/ui/modal';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import Pagination, { PaginationState } from '@/components/shared/Pagination';
+import { procurementApi } from '@/lib/api';
+import { hasPermission, PERMISSIONS } from '@/lib/permissions';
+import { useAppSelector } from '@/hooks/redux';
+import toast from 'react-hot-toast';
+import { PackageCheck, PlusCircle, Search, Send, XCircle, Trash2 } from 'lucide-react';
+
+interface GRNRow {
+  _id: string;
+  receiptNumber: string;
+  purchaseOrder?: { orderNumber?: string; _id?: string };
+  date: string;
+  status: string;
+  receivedValue: number;
+}
+
+interface POOption { _id: string; orderNumber: string; supplier?: { name?: string }; }
+
+interface GRNLine {
+  batchNumber: string;
+  expiryDate: string;
+  qtyReceived: string;
+  qtyAccepted: string;
+  qtyRejected: string;
+  unitCost: string;
+}
+
+const statusLabels: Record<string, string> = {
+  received: 'مستلم', posted: 'محسوب', cancelled: 'ملغى',
+};
+
+const statusVariant: Record<string, string> = {
+  received: 'secondary', posted: 'default', cancelled: 'destructive',
+};
+
+const emptyLine: GRNLine = { batchNumber: '', expiryDate: '', qtyReceived: '', qtyAccepted: '', qtyRejected: '', unitCost: '' };
+
+export default function GoodsReceiptManager() {
+  const user = useAppSelector((s) => s.auth.user);
+  const canReceive = hasPermission(user?.permissions, PERMISSIONS.PROCUREMENT_RECEIVE);
+  const canCancel = hasPermission(user?.permissions, PERMISSIONS.PROCUREMENT_CANCEL);
+
+  const [rows, setRows] = useState<GRNRow[]>([]);
+  const [pageState, setPageState] = useState<PaginationState>({ page: 1, pages: 1, total: 0 });
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [pos, setPos] = useState<POOption[]>([]);
+  const [selectedPO, setSelectedPO] = useState('');
+  const [lines, setLines] = useState<GRNLine[]>([{ ...emptyLine }]);
+
+  const [cancelTarget, setCancelTarget] = useState<GRNRow | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await procurementApi.listGRNs({ search: search || undefined, page: pageState.page, limit: 10 });
+      const d = res.data as { receipts?: GRNRow[]; pagination?: PaginationState };
+      setRows(d.receipts || []);
+      if (d.pagination) setPageState(d.pagination);
+    } catch {
+      toast.error('تعذر تحميل سندات الاستلام');
+    } finally {
+      setLoading(false);
+    }
+  }, [search, pageState.page]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    procurementApi.listPOs({ status: 'issued', limit: 200 })
+      .then((r) => setPos(((r.data as { orders?: POOption[] }).orders) || []))
+      .catch(() => undefined);
+  }, []);
+
+  const updateLine = (i: number, field: keyof GRNLine, val: string) => {
+    setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, [field]: val } : l)));
+  };
+  const addLine = () => setLines((prev) => [...prev, { ...emptyLine }]);
+  const removeLine = (i: number) => setLines((prev) => prev.filter((_, idx) => idx !== i));
+
+  const submitGRN = async () => {
+    if (!selectedPO) return toast.error('اختر أمر الشراء');
+    const valid = lines.filter((l) => l.batchNumber.trim() && l.qtyReceived);
+    if (valid.length === 0) return toast.error('أضف صنفاً واحداً على الأقل');
+    try {
+      await procurementApi.createGRN({
+        purchaseOrder: selectedPO,
+        lines: valid.map((l) => ({
+          batchNumber: l.batchNumber,
+          expiryDate: l.expiryDate || undefined,
+          qtyReceived: Number(l.qtyReceived),
+          qtyAccepted: Number(l.qtyAccepted) || Number(l.qtyReceived),
+          qtyRejected: Number(l.qtyRejected) || 0,
+          unitCost: Number(l.unitCost) || 0,
+        })),
+      });
+      toast.success('تم إنشاء سند الاستلام');
+      setFormOpen(false);
+      setSelectedPO('');
+      setLines([{ ...emptyLine }]);
+      void load();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || 'فشل إنشاء سند الاستلام');
+    }
+  };
+
+  const postGRN = async (grn: GRNRow) => {
+    try {
+      await procurementApi.postGRN(grn._id);
+      toast.success('تم حساب سند الاستلام');
+      void load();
+    } catch {
+      toast.error('تعذر حساب سند الاستلام');
+    }
+  };
+
+  const cancelGRN = async () => {
+    if (!cancelTarget || !cancelReason.trim()) return toast.error('أدخل سبب الإلغاء');
+    try {
+      await procurementApi.cancelGRN(cancelTarget._id, cancelReason.trim());
+      toast.success('تم إلغاء سند الاستلام');
+      setCancelTarget(null);
+      setCancelReason('');
+      void load();
+    } catch {
+      toast.error('تعذر إلغاء سند الاستلام');
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="flex items-center gap-2 text-lg"><PackageCheck className="h-5 w-5 text-primary" /> سندات استلام البضاعة</CardTitle>
+          {canReceive && (
+            <Button onClick={() => setFormOpen(true)} size="sm"><PlusCircle className="h-4 w-4 ml-1" /> سند استلام جديد</Button>
+          )}
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col sm:flex-row gap-3 mb-4">
+            <div className="relative flex-1">
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="بحث برقم السند أو أمر الشراء..." value={search} onChange={(e) => { setSearch(e.target.value); setPageState((p) => ({ ...p, page: 1 })); }} className="pr-9" />
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-right text-muted-foreground border-b">
+                  <th className="py-2 px-3">رقم السند</th>
+                  <th className="py-2 px-3">أمر الشراء</th>
+                  <th className="py-2 px-3">التاريخ</th>
+                  <th className="py-2 px-3">القيمة المستلمة</th>
+                  <th className="py-2 px-3">الحالة</th>
+                  <th className="py-2 px-3">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">جارٍ التحميل...</td></tr>
+                ) : rows.length === 0 ? (
+                  <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">لا توجد سندات استلام</td></tr>
+                ) : rows.map((row) => (
+                  <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
+                    <td className="py-2 px-3 font-mono text-xs">{row.receiptNumber}</td>
+                    <td className="py-2 px-3 font-mono text-xs">{row.purchaseOrder?.orderNumber || '-'}</td>
+                    <td className="py-2 px-3 text-xs">{new Date(row.date).toLocaleDateString('ar-EG')}</td>
+                    <td className="py-2 px-3">{row.receivedValue?.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3"><Badge variant={statusVariant[row.status] as 'default' | 'destructive' | 'secondary'}>{statusLabels[row.status] || row.status}</Badge></td>
+                    <td className="py-2 px-3">
+                      <div className="flex items-center gap-1.5">
+                        {row.status === 'received' && canReceive && (
+                          <Button variant="default" size="sm" onClick={() => void postGRN(row)}><Send className="h-3.5 w-3.5 ml-1" /> حساب</Button>
+                        )}
+                        {row.status === 'received' && canCancel && (
+                          <Button variant="destructive" size="sm" onClick={() => setCancelTarget(row)}><XCircle className="h-3.5 w-3.5 ml-1" /> إلغاء</Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pagination {...pageState} onChange={(page) => setPageState((p) => ({ ...p, page }))} />
+        </CardContent>
+      </Card>
+
+      {/* Create GRN */}
+      <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title="سند استلام بضاعة جديد">
+        <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+          <Select label="أمر الشراء *" value={selectedPO} onChange={(e) => setSelectedPO(e.target.value)} options={[{ value: '', label: '— اختر أمر الشراء —' }, ...pos.map((p) => ({ value: p._id, label: `${p.orderNumber} - ${p.supplier?.name || ''}` }))]} />
+          <div className="border-t pt-3 space-y-2">
+            <p className="text-sm font-medium">عناصر الاستلام</p>
+            {lines.map((line, i) => (
+              <div key={i} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Input label="رقم الدفعة *" value={line.batchNumber} onChange={(e) => updateLine(i, 'batchNumber', e.target.value)} />
+                <Input label="تاريخ الانتهاء" type="date" value={line.expiryDate} onChange={(e) => updateLine(i, 'expiryDate', e.target.value)} />
+                <Input label="الكمية المستلمة *" type="number" value={line.qtyReceived} onChange={(e) => updateLine(i, 'qtyReceived', e.target.value)} />
+                <Input label="الكمية المقبولة" type="number" value={line.qtyAccepted} onChange={(e) => updateLine(i, 'qtyAccepted', e.target.value)} />
+                <Input label="الكمية المرفوضة" type="number" value={line.qtyRejected} onChange={(e) => updateLine(i, 'qtyRejected', e.target.value)} />
+                <div className="flex items-end gap-1">
+                  <Input className="flex-1" label="تكلفة الوحدة" type="number" value={line.unitCost} onChange={(e) => updateLine(i, 'unitCost', e.target.value)} />
+                  {lines.length > 1 && <Button variant="ghost" size="sm" className="text-destructive" onClick={() => removeLine(i)}><Trash2 className="h-4 w-4" /></Button>}
+                </div>
+              </div>
+            ))}
+            <Button variant="outline" size="sm" onClick={addLine}><PlusCircle className="h-4 w-4 ml-1" /> إضافة صنف</Button>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 mt-4">
+          <Button variant="outline" onClick={() => setFormOpen(false)}>إلغاء</Button>
+          <Button onClick={() => void submitGRN()}>إنشاء سند الاستلام</Button>
+        </div>
+      </Modal>
+
+      {/* Cancel Modal */}
+      <Modal isOpen={!!cancelTarget} onClose={() => setCancelTarget(null)} title="إلغاء سند الاستلام">
+        <Input label="سبب الإلغاء *" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
+        <div className="flex justify-end gap-2 mt-4">
+          <Button variant="outline" onClick={() => setCancelTarget(null)}>إلغاء</Button>
+          <Button variant="destructive" onClick={() => void cancelGRN()}>تأكيد الإلغاء</Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}

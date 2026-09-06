@@ -7,6 +7,7 @@ import Review from '../models/Review';
 import SystemSettings from '../models/SystemSettings';
 import { AuthRequest } from '../types';
 import { invalidateCache } from '../utils/whatsapp';
+import { escapeRegexSafe } from '../utils/helpers';
 
 export const getDashboardStats = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -104,22 +105,8 @@ export const manageDoctors = async (req: AuthRequest, res: Response, next: NextF
   }
 };
 
-export const verifyDoctor = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const doctor = await Doctor.findById(req.params.id);
-    if (!doctor) {
-      res.status(404).json({ message: 'الطبيب غير موجود' });
-      return;
-    }
-
-    doctor.isApproved = !doctor.isApproved;
-    await doctor.save();
-
-    res.json({ success: true, message: `تم ${doctor.isApproved ? 'اعتماد' : 'إلغاء اعتماد'} الطبيب بنجاح` });
-  } catch (error) {
-    next(error);
-  }
-};
+/* verifyDoctor workflow retired: doctors are provisioned by hospital admins
+   via /api/doctors-admin (no self-registration). */
 
 export const toggleUserStatus = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -129,7 +116,7 @@ export const toggleUserStatus = async (req: AuthRequest, res: Response, next: Ne
       return;
     }
 
-    if (user.role === 'admin') {
+    if (['admin', 'super_admin', 'hospital_admin'].includes(user.role)) {
       res.status(403).json({ message: 'لا يمكن تعطيل حساب المشرف' });
       return;
     }
@@ -201,8 +188,9 @@ export const getAllUsers = async (req: AuthRequest, res: Response, next: NextFun
     const pageNum = Number(page);
     const limitNum = Number(limit);
     const query: any = {};
-    if (role) query.role = role;
-    if (search) query.name = { $regex: search, $options: 'i' };
+    const allowedRoles = ['patient', 'doctor', 'super_admin', 'hospital_admin', 'accountant', 'receptionist', 'nurse', 'pharmacist', 'lab_technician', 'radiology_technician', 'inventory_manager', 'procurement_officer', 'insurance_officer', 'cashier'];
+    if (role && allowedRoles.includes(String(role))) query.role = String(role);
+    if (search) query.name = { $regex: escapeRegexSafe(String(search).slice(0, 120)), $options: 'i' };
 
     const users = await User.find(query)
       .sort({ createdAt: -1 })

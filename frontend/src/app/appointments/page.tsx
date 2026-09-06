@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Calendar, Clock, ChevronRight, ChevronLeft, User, CheckCircle, XCircle, AlertCircle, Phone, Stethoscope, Star, ListOrdered, MapPin } from 'lucide-react';
+import { Calendar, Clock, ChevronRight, ChevronLeft, User, CheckCircle, XCircle, AlertCircle, Phone, Stethoscope, Star, ListOrdered, MapPin, Info } from 'lucide-react';
 import { getSocket, connectSocket } from '@/lib/socket';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { Card, CardContent } from '@/components/ui/card';
@@ -138,16 +138,7 @@ export default function AppointmentsPage() {
     } catch (error) { console.error(error); }
   };
 
-  const handleStatusUpdate = async (id: string, status: string) => {
-    setActionLoading(true);
-    try {
-      await appointmentApi.updateStatus(id, { status });
-      toast.success(status === 'confirmed' ? 'تم تأكيد الموعد' : status === 'completed' ? 'تم إكمال الموعد' : 'تم إلغاء الموعد');
-      setShowRequestModal(null);
-      loadWeeklyView();
-    } catch (error) { console.error(error); }
-    finally { setActionLoading(false); }
-  };
+  /* ERP: doctors are read-only here — status transitions live in the reception console */
 
   const getSlotStyle = (slot: WeeklySlot) => {
     if (!slot.isBooked) return 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700';
@@ -157,9 +148,9 @@ export default function AppointmentsPage() {
 
   const handleSlotClick = (slot: WeeklySlot) => {
     if (!slot.isBooked) return;
-    if (slot.appointment?.status === 'pending') {
-      setShowRequestModal(slot);
-    } else if (slot.appointment?.status === 'confirmed' || slot.appointment?.status === 'completed') {
+    /* ERP: doctors cannot confirm/reject/cancel — reception owns transitions.
+       Doctors can only view confirmed/completed appointments' patient files. */
+    if (slot.appointment && ['confirmed', 'checked_in', 'in_consultation', 'completed'].includes(slot.appointment.status)) {
       const memberParam = slot.appointment.familyMemberId ? `?member=${slot.appointment.familyMemberId}` : '';
       router.push(`/patients/${slot.appointment.patientId}${memberParam}`);
     }
@@ -238,22 +229,14 @@ export default function AppointmentsPage() {
                               <Badge variant="outline" className="text-xs">متاح</Badge>
                             )}
                             {slot.isBooked && slot.appointment?.status === 'pending' && (
-                              <Badge className="bg-yellow-500 text-white text-xs">بانتظار التأكيد</Badge>
+                              <Badge className="bg-yellow-500 text-white text-xs">بانتظار موافقة الاستقبال</Badge>
                             )}
                             {slot.isBooked && (slot.appointment?.status === 'confirmed' || slot.appointment?.status === 'completed') && (
                               <div className="flex items-center gap-1">
                                 {slot.appointment?.status === 'completed' ? (
                                   <Badge className="bg-blue-600 text-white text-xs">تم الكشف</Badge>
                                 ) : (
-                                  <>
-                                    <Badge className="bg-green-600 text-white text-xs">مؤكد</Badge>
-                                    <button onClick={(e) => { e.stopPropagation(); handleStatusUpdate(slot.appointment!._id, 'completed'); }} className="p-0.5 rounded-full hover:bg-green-100 text-green-600 transition-colors" title="إنهاء الكشف">
-                                      <CheckCircle className="h-3.5 w-3.5" />
-                                    </button>
-                                    <button onClick={(e) => { e.stopPropagation(); if (confirm('هل أنت متأكد من إلغاء هذا الموعد؟')) handleStatusUpdate(slot.appointment!._id, 'cancelled'); }} className="p-0.5 rounded-full hover:bg-red-100 text-red-500 transition-colors" title="إلغاء الموعد">
-                                      <XCircle className="h-3.5 w-3.5" />
-                                    </button>
-                                  </>
+                                  <Badge className="bg-green-600 text-white text-xs">مؤكد</Badge>
                                 )}
                               </div>
                             )}
@@ -290,7 +273,7 @@ export default function AppointmentsPage() {
                             </div>
                           )}
                           {!slot.isBooked && (
-                            <p className="text-xs text-muted-foreground">اضغط لحجز هذا الموعد</p>
+                            <p className="text-xs text-muted-foreground">فترة متاحة</p>
                           )}
                         </div>
                       ))}
@@ -342,10 +325,12 @@ export default function AppointmentsPage() {
                   <p className="mt-1">{showRequestModal.appointment.reason}</p>
                 </div>
               )}
+              <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 text-sm text-blue-800 dark:text-blue-300">
+                <Info className="h-4 w-4 mt-0.5 shrink-0" />
+                <p>تأكيد المواعيد يتم من قبل موظفي الاستقبال فقط. يمكنك توثيق الزيارة من طابور الكشوفات بعد حضور المريض.</p>
+              </div>
               <div className="flex gap-3">
                 <Button variant="outline" className="flex-1" onClick={() => setShowRequestModal(null)}>إغلاق</Button>
-                <Button variant="destructive" className="flex-1" onClick={() => handleStatusUpdate(showRequestModal.appointment!._id, 'cancelled')} loading={actionLoading}>رفض</Button>
-                <Button variant="success" className="flex-1" onClick={() => handleStatusUpdate(showRequestModal.appointment!._id, 'confirmed')} loading={actionLoading}>قبول</Button>
               </div>
             </div>
           )}
@@ -408,12 +393,6 @@ export default function AppointmentsPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 flex-wrap">
-                      {isDoctor && appointment.status === 'pending' && (
-                        <><Button size="sm" variant="success" onClick={() => handleStatusUpdate(appointment._id, 'confirmed')} loading={actionLoading}>قبول</Button><Button size="sm" variant="destructive" onClick={() => handleStatusUpdate(appointment._id, 'cancelled')}>رفض</Button></>
-                      )}
-                      {isDoctor && appointment.status === 'confirmed' && (
-                        <><Button size="sm" variant="success" onClick={() => handleStatusUpdate(appointment._id, 'completed')}>إكمال</Button><Button size="sm" variant="destructive" onClick={() => handleStatusUpdate(appointment._id, 'cancelled')}>إلغاء</Button></>
-                      )}
                       {!isDoctor && (appointment.status === 'pending' || appointment.status === 'confirmed') && (
                         <Button variant="destructive" size="sm" onClick={() => setShowCancelModal(appointment._id)}><XCircle className="h-4 w-4 ml-1" />إلغاء</Button>
                       )}

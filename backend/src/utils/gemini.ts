@@ -1,3 +1,5 @@
+import { logger } from './logger';
+
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = 'gemini-2.0-flash';
 
@@ -130,25 +132,70 @@ function matchLocal(symptoms: string): string | null {
   return sorted[0].specialty;
 }
 
-export async function analyzeSymptomsWithAI(symptoms: string): Promise<string | null> {
+function matchLocalTop(symptoms: string, minScore?: number): { specialty: string; score: number }[] {
+  const cleaned = symptoms.replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+  const words = cleaned.split(/\s+/).filter((w) => w.length > 0 && !ARABIC_STOP_WORDS.has(w));
+
+  interface Score { specialty: string; count: number; totalWeight: number }
+  const scores = new Map<string, Score>();
+
+  for (const word of words) {
+    if (word.length < 2) continue;
+    const stems = generateStems(word);
+
+    for (const stem of stems) {
+      if (stem.length < 2) continue;
+
+      for (const entry of STEM_MAP) {
+        for (const target of entry.stems) {
+          const tn = target.replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+          if (stem.includes(tn) || tn.includes(stem) || stem === tn) {
+            const current = scores.get(entry.specialty);
+            const weight = entry.weight * (stem === tn ? 2 : 1);
+            scores.set(entry.specialty, {
+              specialty: entry.specialty,
+              count: (current?.count || 0) + 1,
+              totalWeight: (current?.totalWeight || 0) + weight,
+            });
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  if (scores.size === 0) return [];
+
+  const sorted = Array.from(scores.values()).sort((a, b) => b.totalWeight - a.totalWeight);
+  const threshold = minScore ?? sorted[0].totalWeight * 0.3;
+  return sorted.filter((s) => s.totalWeight >= threshold).map((s) => ({ specialty: s.specialty, score: s.totalWeight }));
+}
+
+export async function analyzeSymptomsWithAI(symptoms: string): Promise<{ specialty: string; confidence: 'high' | 'medium' | 'low'; alternatives: string[] } | null> {
   if (!GEMINI_API_KEY || GEMINI_API_KEY.trim() === '' || GEMINI_API_KEY === 'your-gemini-api-key') {
-    return matchLocal(symptoms);
+    const top = matchLocalTop(symptoms);
+    if (top.length === 0) return null;
+    const best = top[0];
+    const confidence = best.score >= 8 ? 'high' : best.score >= 4 ? 'medium' : 'low';
+    return { specialty: best.specialty, confidence, alternatives: top.slice(1, 3).map((t) => t.specialty) };
   }
 
   try {
     const specialtyList = [...new Set(STEM_MAP.map((e) => e.specialty))];
-    const prompt = `أنت مساعد طبي تشخيصي. المستخدم يصف أعراضه: "${symptoms}"
+    const prompt = `أنت مساعد طبي ذكي. المستخدم يصف الأعراض التالية: "${symptoms}"
 
-بناءً على هذه الأعراض، حدد التخصص الطبي المناسب من القائمة التالية:
+مهمتك: حدد التخصص الطبي الأنسب من هذه القائمة:
 ${specialtyList.join('، ')}
 
-قواعد مهمة:
-- حلل الأعراض بعمق وليس فقط بالكلمات المفتاحية
-- إذا ذكر العين أو النظر أو ألم العين: اختر "عيون"
-- إذا ذكر الصدر أو الخفقان أو الضغط: اختر "قلبية"
-- إذا ذكر العظام أو المفاصل أو الظهر: اختر "عظام"
-- أجب فقط باسم التخصص باللغة العربية
-- إذا لم تتأكد، أجب "غير معروف"`;
+قواعد صارمة:
+1. عليك أن تختار تخصص واحد دائماً - لا تقل "غير معروف" أبداً
+2. حاول أن تربط الأعراض بأي تخصص منطقي حتى لو لم تكن متأكد 100%
+3. استنتج من وصف الأعراض حتى لو كان غير واضح - الأعراض قد تدل على عدة تخصصات، اختر الأقرب
+4. إذا كانت الأعراض عامة جداً (مثل "تعب" أو "الم")، اختر "باطنة" كخيار افتراضي
+5. إذا وصف المريض ألم في منطقة معينة، اختر التخصص الذي يغطي تلك المنطقة
+6. إذا كنت غير متأكد، اختر الأكثر احتمالاً
+
+أجب فقط باسم التخصص بالعربية، بدون أي شرح إضافي.`;
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
@@ -163,20 +210,37 @@ ${specialtyList.join('، ')}
     );
 
     if (!response.ok) {
-      console.error('Gemini API error:', response.status, await response.text());
-      return matchLocal(symptoms);
+      logger.warn('[GEMINI] API error', { status: response.status });
+      const top = matchLocalTop(symptoms);
+      if (top.length === 0) return null;
+      return { specialty: top[0].specialty, confidence: 'medium', alternatives: top.slice(1, 3).map((t) => t.specialty) };
     }
 
     const data = await response.json() as any;
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
 
-    if (!text || text === 'غير معروف') return matchLocal(symptoms);
+    if (!text) {
+      const top = matchLocalTop(symptoms);
+      if (top.length === 0) return null;
+      return { specialty: top[0].specialty, confidence: 'low', alternatives: top.slice(1, 3).map((t) => t.specialty) };
+    }
 
     const detected = specialtyList.find((s) => text.includes(s));
-    return detected || matchLocal(symptoms);
+    if (detected) {
+      const top = matchLocalTop(symptoms);
+      const aiScore = top.find((t) => t.specialty === detected);
+      const confidence = aiScore && aiScore.score >= 6 ? 'high' : 'medium';
+      return { specialty: detected, confidence, alternatives: top.filter((t) => t.specialty !== detected).slice(0, 2).map((t) => t.specialty) };
+    }
+
+    const localTop = matchLocalTop(symptoms);
+    if (localTop.length === 0) return null;
+    return { specialty: localTop[0].specialty, confidence: 'medium', alternatives: localTop.slice(1, 3).map((t) => t.specialty) };
   } catch (error) {
-    console.error('Gemini API error:', error);
-    return matchLocal(symptoms);
+    logger.error('[GEMINI] Error', { message: error instanceof Error ? error.message : String(error) });
+    const top = matchLocalTop(symptoms);
+    if (top.length === 0) return null;
+    return { specialty: top[0].specialty, confidence: 'low', alternatives: top.slice(1, 3).map((t) => t.specialty) };
   }
 }
 

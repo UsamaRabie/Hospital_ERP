@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { logger } from '../utils/logger';
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
@@ -19,7 +20,7 @@ export const sendEmail = async (to: string, subject: string, html: string): Prom
       html,
     });
   } catch (error) {
-    console.error('Email sending failed:', error);
+    logger.error('Email sending failed', { message: error instanceof Error ? error.message : String(error) });
   }
 };
 

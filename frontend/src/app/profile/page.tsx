@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { User, Send, Unlink, ExternalLink, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { User, Send, Unlink, CheckCircle } from 'lucide-react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,20 +9,20 @@ import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
 import { useAppSelector, useAppDispatch } from '@/hooks/redux';
+import { setUser } from '@/store/slices/authSlice';
 import { authApi, patientApi, doctorApi, telegramApi } from '@/lib/api';
 import { specialties, bloodGroups } from '@/lib/utils';
 import { IDoctor } from '@/types';
 import toast from 'react-hot-toast';
-import { setUser } from '@/store/slices/authSlice';
 
 export default function ProfilePage() {
-  const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
+  const dispatch = useAppDispatch();
   const [doctor, setDoctor] = useState<IDoctor | null>(null);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || '', email: user?.email || '', phone: user?.phone || '',
-    dateOfBirth: '', gender: '', bloodGroup: '', allergies: '', medicalHistory: '',
+    dateOfBirth: '', gender: '', bloodGroup: '',
     specialty: '', qualifications: '', certifications: '', experience: 0, bio: '', clinicLocation: '', consultationFee: 0,
   });
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -36,6 +36,7 @@ export default function ProfilePage() {
     if (user) {
       setFormData((prev) => ({ ...prev, name: user.name, email: user.email, phone: user.phone || '' }));
       if (user.role === 'doctor') loadDoctorProfile();
+      if (user.role === 'patient') loadPatientProfile();
       loadTelegramStatus();
     }
   }, [user]);
@@ -46,6 +47,22 @@ export default function ProfilePage() {
       const doc = res.data.doctor;
       setDoctor(doc);
       setFormData((prev) => ({ ...prev, specialty: doc?.specialty || '', qualifications: doc?.qualifications?.join(', ') || '', certifications: doc?.certifications?.join(', ') || '', experience: doc?.experience || 0, bio: doc?.bio || '', clinicLocation: doc?.clinicLocation || '', consultationFee: doc?.consultationFee || 0 }));
+    } catch (error) { console.error(error); }
+  };
+
+  const loadPatientProfile = async () => {
+    try {
+      const res = await patientApi.getMyProfile();
+      const p = res.data.patient;
+      if (p) {
+        setFormData((prev) => ({
+          ...prev,
+          phone: prev.phone || (p.user as any)?.phone || '',
+          dateOfBirth: p.dateOfBirth ? new Date(p.dateOfBirth).toISOString().split('T')[0] : '',
+          gender: p.gender || '',
+          bloodGroup: p.bloodGroup || '',
+        }));
+      }
     } catch (error) { console.error(error); }
   };
 
@@ -107,7 +124,7 @@ export default function ProfilePage() {
       await authApi.updateProfile(form);
 
       if (user?.role === 'patient') {
-        await patientApi.updateProfile({ dateOfBirth: formData.dateOfBirth || undefined, gender: formData.gender || undefined, bloodGroup: formData.bloodGroup || undefined, allergies: formData.allergies ? formData.allergies.split(',').map((a) => a.trim()) : [], medicalHistory: formData.medicalHistory || undefined });
+        await patientApi.updateProfile({ dateOfBirth: formData.dateOfBirth || undefined, gender: formData.gender || undefined, bloodGroup: formData.bloodGroup || undefined });
       } else if (user?.role === 'doctor') {
         const docForm = new FormData();
         docForm.append('specialty', formData.specialty);
@@ -118,6 +135,10 @@ export default function ProfilePage() {
         docForm.append('clinicLocation', formData.clinicLocation);
         docForm.append('consultationFee', String(formData.consultationFee));
         await doctorApi.updateProfile(docForm);
+      }
+
+      if (user) {
+        dispatch(setUser({ ...user, name: formData.name, phone: formData.phone }));
       }
       toast.success('تم تحديث الملف الشخصي بنجاح');
     } catch (error) { console.error(error); }
@@ -146,16 +167,16 @@ export default function ProfilePage() {
                 <Input label="الاسم الكامل" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
                 <Input label="البريد الإلكتروني" value={formData.email} disabled />
                 <Input label="رقم الهاتف" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="05xxxxxxxx" />
-                {!isDoctor && (<><Input label="تاريخ الميلاد" type="date" value={formData.dateOfBirth} onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })} /><Select label="الجنس" options={[{ value: 'ذكر', label: 'ذكر' }, { value: 'أنثى', label: 'أنثى' }]} placeholder="اختر" value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })} /><Select label="فصيلة الدم" options={bloodGroups.map((bg) => ({ value: bg, label: bg }))} placeholder="اختر" value={formData.bloodGroup} onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })} /></>)}
+                {!isDoctor && (<><Input label="تاريخ الميلاد" type="date" value={formData.dateOfBirth} onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })} /><Select label="الجنس" options={[{ value: 'ذكر', label: 'ذكر' }, { value: 'أنثى', label: 'أنثى' }]} placeholder="اختر" value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })} /><Select label="فصيلة الدم (اختياري)" options={bloodGroups.map((bg) => ({ value: bg, label: bg }))} placeholder="لا أعرف" value={formData.bloodGroup} onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })} /></>)}
                 {isDoctor && (<><Select label="التخصص" options={specialties} placeholder="اختر التخصص" value={formData.specialty} onChange={(e) => setFormData({ ...formData, specialty: e.target.value })} /><Input label="سنوات الخبرة" type="number" value={formData.experience} onChange={(e) => setFormData({ ...formData, experience: Number(e.target.value) })} /><Input label="رسوم الاستشارة" type="number" value={formData.consultationFee} onChange={(e) => setFormData({ ...formData, consultationFee: Number(e.target.value) })} /><Input label="موقع العيادة" value={formData.clinicLocation} onChange={(e) => setFormData({ ...formData, clinicLocation: e.target.value })} /></>)}
               </div>
-              {!isDoctor && (<><Input label="الحساسية (افصل بينها بفاصلة)" value={formData.allergies} onChange={(e) => setFormData({ ...formData, allergies: e.target.value })} placeholder="حساسية البنسلين، حساسية الصويا" /><div><label className="block text-sm font-medium mb-1.5">التاريخ المرضي</label><textarea className="w-full rounded-lg border border-input bg-background p-3 text-sm rtl-input min-h-[100px]" placeholder="اكتب تاريخك المرضي..." value={formData.medicalHistory} onChange={(e) => setFormData({ ...formData, medicalHistory: e.target.value })} /></div></>)}
               {isDoctor && (<><Input label="المؤهلات (افصل بينها بفاصلة)" value={formData.qualifications} onChange={(e) => setFormData({ ...formData, qualifications: e.target.value })} placeholder="بكالوريوس طب، ماجستير جراحة" /><Input label="الشهادات (افصل بينها بفاصلة)" value={formData.certifications} onChange={(e) => setFormData({ ...formData, certifications: e.target.value })} placeholder="البورد الأمريكي، الزمالة السعودية" /><div><label className="block text-sm font-medium mb-1.5">السيرة الذاتية</label><textarea className="w-full rounded-lg border border-input bg-background p-3 text-sm rtl-input min-h-[120px]" placeholder="اكتب سيرتك الذاتية..." value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} /></div></>)}
               <Button type="submit" className="w-full" loading={loading}>حفظ التغييرات</Button>
             </form>
           </CardContent>
         </Card>
 
+        {!isDoctor && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -212,6 +233,7 @@ export default function ProfilePage() {
             )}
           </CardContent>
         </Card>
+        )}
 
         {isDoctor && doctor && !doctor.isApproved && (<Card className="border-yellow-500 bg-yellow-50 dark:bg-yellow-950"><CardContent className="p-4 text-yellow-800 dark:text-yellow-200"><p className="font-medium">⏳ حسابك قيد المراجعة</p><p className="text-sm">سيتم مراجعة حسابك من قبل الإدارة وتفعيله قريباً</p></CardContent></Card>)}
       </div>

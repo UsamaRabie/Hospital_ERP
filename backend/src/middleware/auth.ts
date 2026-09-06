@@ -2,6 +2,12 @@ import { Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
 import { AuthRequest, UserRole } from '../types';
+import { getPermissionsForRole } from '../constants/permissions';
+import { config } from '../config/env';
+
+export function normalizeRole(role: string): UserRole {
+  return role as UserRole;
+}
 
 export const protect = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -16,7 +22,7 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
       return;
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret') as { id: string; role: string };
+    const decoded = jwt.verify(token, config.jwtSecret) as { id: string; role: string };
 
     const user = await User.findById(decoded.id);
     if (!user) {
@@ -28,7 +34,12 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
       return;
     }
 
-    req.user = { id: user._id.toString(), role: user.role as UserRole };
+    const role = normalizeRole(user.role);
+    req.user = {
+      id: user._id.toString(),
+      role,
+      permissions: getPermissionsForRole(role),
+    };
     next();
   } catch (error) {
     res.status(401).json({ message: 'غير مصرح بالوصول. توكن غير صالح' });
@@ -37,8 +48,50 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
 
 export const authorize = (...roles: string[]) => {
   return (req: AuthRequest, res: Response, next: NextFunction): void => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    if (!req.user) {
+      res.status(401).json({ message: 'غير مصرح بالوصول. يرجى تسجيل الدخول' });
+      return;
+    }
+    if (!roles.includes(req.user.role)) {
       res.status(403).json({ message: 'ليس لديك صلاحية للوصول إلى هذه الصفحة' });
+      return;
+    }
+    next();
+  };
+};
+
+/**
+ * Permission-based authorization middleware — the real security boundary.
+ * Usage: requirePermission(PERMISSIONS.APPOINTMENTS_APPROVE)
+ * Accepts multiple permissions; by default requires ALL of them.
+ */
+export const requirePermission = (...required: string[]) => {
+  return (req: AuthRequest, res: Response, next: NextFunction): void => {
+    if (!req.user || !req.user.permissions) {
+      res.status(401).json({ message: 'غير مصرح بالوصول. يرجى تسجيل الدخول' });
+      return;
+    }
+    const granted = req.user.permissions;
+    const hasAll = required.every((p) => granted.includes(p as any));
+    if (!hasAll) {
+      res.status(403).json({ message: 'ليس لديك الصلاحية لتنفيذ هذا الإجراء' });
+      return;
+    }
+    next();
+  };
+};
+
+/** Requires ANY of the given permissions (OR semantics) */
+export const requireAnyPermission = (...required: string[]) => {
+  return (req: AuthRequest, res: Response, next: NextFunction): void => {
+    if (!req.user || !req.user.permissions) {
+      res.status(401).json({ message: 'غير مصرح بالوصول. يرجى تسجيل الدخول' });
+      return;
+    }
+    const granted = req.user.permissions;
+    const hasAny = required.some((p) => granted.includes(p as any));
+    if (!hasAny) {
+      res.status(403).json({ message: 'ليس لديك الصلاحية لتنفيذ هذا الإجراء' });
       return;
     }
     next();

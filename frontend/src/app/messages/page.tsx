@@ -106,26 +106,24 @@ export default function MessagesPage() {
 
   const handleTyping = () => {
     const socket = getSocket();
-    if (!socket || !selectedUser || !user?._id) return;
-    socket.emit('typing', { receiverId: selectedUser._id, senderId: user._id });
+    if (!socket || !selectedUser) return;
+    socket.emit('typing', { receiverId: selectedUser._id });
     if (typingTimeout.current) clearTimeout(typingTimeout.current);
     typingTimeout.current = setTimeout(() => {
-      socket.emit('stopTyping', { receiverId: selectedUser._id, senderId: user._id });
+      socket.emit('stopTyping', { receiverId: selectedUser._id });
     }, 1500);
   };
 
   const handleSend = async () => {
     if (!newMessage.trim() || !selectedUser) return;
-    const socket = getSocket();
     const content = newMessage;
     setNewMessage('');
     if (typingTimeout.current) { clearTimeout(typingTimeout.current); typingTimeout.current = null; }
-    socket?.emit('stopTyping', { receiverId: selectedUser._id, senderId: user?._id });
+    getSocket()?.emit('stopTyping', { receiverId: selectedUser._id });
     try {
+      // REST persists + the server relays 'newMessage' to the receiver's room
       const res = await messageApi.send({ receiverId: selectedUser._id, content });
-      const savedMsg = res.data.message;
-      setMessages((prev) => [...prev, savedMsg]);
-      socket?.emit('sendMessage', { ...savedMsg, receiverId: selectedUser._id });
+      setMessages((prev) => [...prev, res.data.message]);
       loadConversations();
     } catch (error) { console.error(error); }
   };

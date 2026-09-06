@@ -6,6 +6,7 @@ import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { Footer } from './Footer';
 import { useAppSelector } from '@/hooks/redux';
+import { normalizeRole } from '@/lib/permissions';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -21,16 +22,18 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
     setMounted(true);
   }, []);
 
+  const normalizedRole = user ? normalizeRole(user.role) : '';
+
   useEffect(() => {
     if (!mounted) return;
     if (!token) {
       router.push('/login');
       return;
     }
-    if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-      router.push('/login');
+    if (allowedRoles && user && !allowedRoles.includes(normalizedRole)) {
+      router.push(getRoleHome(normalizedRole));
     }
-  }, [token, user, allowedRoles, router, mounted]);
+  }, [token, user, allowedRoles, router, mounted, normalizedRole]);
 
   if (!mounted || !token || !user) {
     return (
@@ -40,7 +43,7 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
     );
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+  if (allowedRoles && !allowedRoles.includes(normalizedRole)) {
     return null;
   }
 
@@ -49,11 +52,28 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
       <Header />
       <div className="flex">
         <Sidebar />
-        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-hidden">
+        <main className="flex-1 p-5 md:p-8 lg:p-10 overflow-hidden">
           {children}
         </main>
       </div>
       <Footer />
     </div>
   );
+}
+
+export function getRoleHome(role?: string): string {
+  switch (role) {
+    case 'hospital_admin':
+    case 'super_admin':
+      return '/admin/dashboard';
+    case 'accountant':
+      return '/accountant/dashboard';
+    case 'receptionist':
+    case 'nurse':
+      return '/reception/dashboard';
+    case 'doctor':
+      return '/doctor/dashboard';
+    default:
+      return '/dashboard';
+  }
 }

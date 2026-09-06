@@ -1,16 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, Clock, Pencil } from 'lucide-react';
+import { CalendarDays, Clock, Info } from 'lucide-react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Modal } from '@/components/ui/modal';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { doctorApi } from '@/lib/api';
-import { weekDays, formatTime12h } from '@/lib/utils';
-import { IWorkingDay } from '@/types';
-import toast from 'react-hot-toast';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,84 +15,22 @@ const DAY_LABELS: Record<string, string> = {
   tuesday: 'الثلاثاء', wednesday: 'الأربعاء', thursday: 'الخميس', friday: 'الجمعة',
 };
 
+interface DaySchedule {
+  day: string;
+  isWorking: boolean;
+  slots: { startTime: string; endTime: string; isAvailable: boolean; isBooked?: boolean }[];
+}
+
 export default function SchedulePage() {
-  const [workingHours, setWorkingHours] = useState<IWorkingDay[]>([]);
-  const [slotDuration, setSlotDuration] = useState(30);
+  const [schedule, setSchedule] = useState<DaySchedule[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [formDays, setFormDays] = useState<{ day: string; checked: boolean; startTime: string; endTime: string }[]>([]);
-  const [formDuration, setFormDuration] = useState(30);
 
-  useEffect(() => { loadSchedule(); }, []);
-
-  const loadSchedule = async () => {
-    try {
-      const res = await doctorApi.getMyProfile();
-      const doc = res.data.doctor;
-      setWorkingHours(doc?.workingHours || []);
-      setSlotDuration(doc?.slotDuration || 30);
-    } catch (error) { console.error(error); }
-    finally { setLoading(false); }
-  };
-
-  const openModal = () => {
-    const hasExisting = workingHours.length > 0;
-    setFormDays(weekDays.map((d) => {
-      const wh = workingHours.find((w) => w.day === d.value);
-      return {
-        day: d.value,
-        checked: hasExisting ? !!wh : false,
-        startTime: wh?.startTime || '09:00',
-        endTime: wh?.endTime || '17:00',
-      };
-    }));
-    setFormDuration(slotDuration);
-    setShowModal(true);
-  };
-
-  const handleSave = async () => {
-    const selected = formDays.filter((d) => d.checked);
-    if (selected.length === 0) { toast.error('اختر يوم دوام واحد على الأقل'); return; }
-    try {
-      const res = await doctorApi.saveWorkingDays({
-        days: selected.map((d) => ({ day: d.day, startTime: d.startTime, endTime: d.endTime, isAvailable: true })),
-        slotDuration: formDuration,
-      });
-      setSlotDuration(res.data.slotDuration || formDuration);
-      setWorkingHours(res.data.workingHours || []);
-      setShowModal(false);
-      toast.success('تم حفظ أيام الدوام');
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'حدث خطأ');
-    }
-  };
-
-  const toggleDay = async (day: string) => {
-    try {
-      await doctorApi.toggleWorkingDay(day);
-      loadSchedule();
-    } catch (error) { console.error(error); }
-  };
-
-  const deleteSlot = async (day: string, slotId: string) => {
-    try {
-      const res = await doctorApi.deleteSlot(day, slotId);
-      if (res.data.workingHours) setWorkingHours(res.data.workingHours);
-      toast.success('تم إلغاء الموعد');
-    }
-    catch (error) { console.error(error); }
-  };
-
-  const updateDuration = async (val: number) => {
-    setSlotDuration(val);
-    try {
-      const fd = new FormData();
-      fd.append('slotDuration', String(val));
-      await doctorApi.updateProfile(fd);
-    } catch (error) { console.error(error); }
-  };
-
-  const hasDays = workingHours.some((w) => w.isAvailable);
+  useEffect(() => {
+    doctorApi.getWeeklyView()
+      .then((res) => setSchedule(res.data.schedule || res.data.weeklyView || []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
   if (loading) {
     return (
@@ -104,7 +38,7 @@ export default function SchedulePage() {
         <div className="space-y-6">
           <div className="h-8 w-48 bg-muted rounded animate-pulse" />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {[1, 2, 3, 4].map((i) => <div key={i} className="h-48 bg-muted rounded-2xl animate-pulse" />)}
+            {[1, 2, 3, 4, 5, 6, 7].map((i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
           </div>
         </div>
       </DashboardLayout>
@@ -116,152 +50,55 @@ export default function SchedulePage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl font-bold">جدول المواعيد</h1>
-            <p className="text-muted-foreground mt-1">إدارة أيام وأوقات الدوام</p>
-          </div>
-          <div className="flex items-center gap-4">
-            {hasDays && (
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
-                <select value={slotDuration} onChange={(e) => updateDuration(Number(e.target.value))} className="border rounded-lg px-3 py-2 text-sm bg-background">
-                  <option value={15}>١٥ دقيقة</option>
-                  <option value={20}>٢٠ دقيقة</option>
-                  <option value={30}>٣٠ دقيقة</option>
-                  <option value={45}>٤٥ دقيقة</option>
-                  <option value={60}>ساعة</option>
-                </select>
-              </div>
-            )}
-            <Button onClick={openModal}>
-              {hasDays ? <><Pencil className="h-4 w-4 ml-2" />تعديل أيام الدوام</> : <><Plus className="h-4 w-4 ml-2" />أضف أيام ومواعيد دوامك</>}
-            </Button>
+            <h1 className="text-2xl font-bold flex items-center gap-2"><CalendarDays className="h-6 w-6 text-primary" /> جدولي الأسبوعي</h1>
+            <p className="text-muted-foreground mt-1 text-sm">أوقات دوامك المعتمدة من إدارة المستشفى</p>
           </div>
         </div>
 
-        {!hasDays ? (
-          <Card>
-            <CardContent className="py-16 text-center">
-              <Clock className="h-16 w-16 mx-auto mb-4 text-muted-foreground/50" />
-              <h2 className="text-xl font-semibold mb-2">ما فيه أيام دوام</h2>
-              <p className="text-muted-foreground mb-6">حدد أيام الدوام وأوقات العمل عشان ننشئ المواعيد تلقائياً</p>
-              <Button size="lg" onClick={openModal}><Plus className="h-4 w-4 ml-2" />أضف أيام ومواعيد دوامك</Button>
-            </CardContent>
-          </Card>
+        <Card className="border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30">
+          <CardContent className="p-4 flex items-start gap-2 text-sm text-blue-800 dark:text-blue-300">
+            <Info className="h-4 w-4 mt-0.5 shrink-0" />
+            <p>لا يمكن للأطباء تعديل جداولهم بأنفسهم. لطلب تعديل الدوام أو الإجازات، يرجى التواصل مع إدارة المستشفى.</p>
+          </CardContent>
+        </Card>
+
+        {schedule.length === 0 ? (
+          <Card><CardContent className="p-10 text-center text-muted-foreground">لم يتم إعداد جدول دوام بعد — تواصل مع الإدارة</CardContent></Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {weekDays.map((day) => {
-              const wh = workingHours.find((w) => w.day === day.value);
-              const isOff = !wh || !wh.isAvailable;
-              return (
-                <Card key={day.value} className={isOff ? 'opacity-60' : ''}>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <span>{day.label}</span>
-                        <button onClick={() => toggleDay(day.value)} className={`text-xs px-2 py-1 rounded-full border transition-colors ${isOff ? 'bg-green-50 border-green-300 text-green-700 hover:bg-green-100' : 'bg-red-50 border-red-300 text-red-700 hover:bg-red-100'}`}>
-                          {isOff ? 'تفعيل' : 'عطلة'}
-                        </button>
-                      </div>
-                      {wh && !isOff && <span className="text-sm text-muted-foreground font-normal">{formatTime12h(wh.startTime)} - {formatTime12h(wh.endTime)}</span>}
-                    </CardTitle>
-                  </CardHeader>
-                  {isOff ? (
-                    <CardContent><p className="text-muted-foreground text-sm">يوم عطلة</p></CardContent>
-                  ) : (
-                    <CardContent>
-                      {(!wh.slots || wh.slots.filter((s) => !s.isBlocked).length === 0) ? (
-                        <p className="text-muted-foreground text-sm">ما فيه مواعيد متاحة</p>
-                      ) : (
-                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                          {wh.slots
-                            .filter((s) => !s.isBlocked)
-                            .filter((s) => s.date && new Date(s.date) >= new Date(new Date().toDateString()))
-                            .filter((s) => {
-                              const d = new Date(s.date);
-                              const limit = new Date();
-                              limit.setDate(limit.getDate() + 14);
-                              return d <= limit;
-                            })
-                            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime() || a.startTime.localeCompare(b.startTime))
-                            .map((slot) => (
-                              <div key={slot._id} className={`p-2 rounded-lg text-center text-sm border relative group ${slot.isBooked ? 'bg-green-50 border-green-200 text-green-700' : 'bg-blue-50 border-blue-200'}`}>
-                                <p className="font-medium">{formatTime12h(slot.startTime)}</p>
-                                <p className="text-xs">{slot.isBooked ? 'محجوز' : 'متاح'}</p>
-                                <p className="text-[10px] text-muted-foreground mt-0.5">{new Date(slot.date).toLocaleDateString('ar-SA', { weekday: 'long', month: 'numeric', day: 'numeric' })}</p>
-                                {!slot.isBooked && (
-                                  <button onClick={() => deleteSlot(day.value, slot._id!)} className="absolute -top-2 -left-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="h-3 w-3" /></button>
-                                )}
-                              </div>
-                            ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {schedule.map((day) => (
+              <Card key={day.day} className={!day.isWorking ? 'opacity-60' : ''}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center justify-between">
+                    <span>{DAY_LABELS[day.day] || day.day}</span>
+                    <Badge variant={day.isWorking ? 'default' : 'outline'}>
+                      {day.isWorking ? 'دوام' : 'راحة'}
+                    </Badge>
+                  </CardTitle>
+                </CardHeader>
+                {day.isWorking && (
+                  <CardContent className="space-y-1.5">
+                    {(day.slots || []).length === 0 ? (
+                      <p className="text-xs text-muted-foreground">لا توجد فترات محددة</p>
+                    ) : (
+                      (day.slots || []).map((slot, i) => (
+                        <div key={i} className="flex items-center justify-between text-xs p-2 bg-muted/50 rounded-lg">
+                          <span className="flex items-center gap-1" dir="ltr">
+                            <Clock className="h-3 w-3" /> {slot.startTime} - {slot.endTime}
+                          </span>
+                          <Badge variant={slot.isAvailable ? 'outline' : 'default'} className="text-[10px] px-1.5 py-0">
+                            {slot.isBooked ? 'محجوز' : slot.isAvailable ? 'متاح' : 'مغلق'}
+                          </Badge>
                         </div>
-                      )}
-                    </CardContent>
-                  )}
-                </Card>
-              );
-            })}
+                      ))
+                    )}
+                  </CardContent>
+                )}
+              </Card>
+            ))}
           </div>
         )}
       </div>
-
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={workingHours.length > 0 ? 'تعديل أيام الدوام' : 'إضافة أيام الدوام'} size="lg">
-        <div className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium mb-2">أيام الدوام</label>
-            <div className="space-y-3">
-              {formDays.map((fd) => (
-                <div key={fd.day} className="p-3 rounded-lg border">
-                  <label className="flex items-center gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={fd.checked}
-                      onChange={(e) => setFormDays(formDays.map((d) => d.day === fd.day ? { ...d, checked: e.target.checked } : d))}
-                      className="h-5 w-5 rounded border-gray-300 text-primary focus:ring-primary"
-                    />
-                    <span className="text-sm font-medium">{DAY_LABELS[fd.day]}</span>
-                  </label>
-                  {fd.checked && (
-                    <div className="grid grid-cols-2 gap-3 mt-3 mr-8">
-                      <div>
-                        <label className="block text-xs text-muted-foreground mb-1">من</label>
-                        <input
-                          type="time"
-                          value={fd.startTime}
-                          onChange={(e) => setFormDays(formDays.map((d) => d.day === fd.day ? { ...d, startTime: e.target.value } : d))}
-                          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-muted-foreground mb-1">إلى</label>
-                        <input
-                          type="time"
-                          value={fd.endTime}
-                          onChange={(e) => setFormDays(formDays.map((d) => d.day === fd.day ? { ...d, endTime: e.target.value } : d))}
-                          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">مدة الكشف</label>
-            <select value={formDuration} onChange={(e) => setFormDuration(Number(e.target.value))} className="w-full border rounded-lg px-3 py-2 text-sm bg-background">
-              <option value={15}>١٥ دقيقة</option>
-              <option value={20}>٢٠ دقيقة</option>
-              <option value={30}>٣٠ دقيقة</option>
-              <option value={45}>٤٥ دقيقة</option>
-              <option value={60}>ساعة</option>
-            </select>
-          </div>
-          <div className="flex gap-3">
-            <Button variant="outline" className="flex-1" onClick={() => setShowModal(false)}>إلغاء</Button>
-            <Button className="flex-1" onClick={handleSave}>احفظ</Button>
-          </div>
-        </div>
-      </Modal>
     </DashboardLayout>
   );
 }

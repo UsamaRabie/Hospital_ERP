@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { MapPin, Star, Clock, Award, GraduationCap, Heart, MessageSquare, DollarSign, Plus, Send } from 'lucide-react';
 import { useAppSelector } from '@/hooks/redux';
@@ -64,29 +64,53 @@ export default function DoctorDetailPage() {
     catch (error) { console.error(error); }
   };
 
+  const toLocalDateStr = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
+  /* ERP: availability comes from the deterministic backend engine (schedule + exceptions) */
+  const [availability, setAvailability] = useState<any[]>([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(true);
+
+  const loadAvailability = useCallback(async () => {
+    if (!params.id) return;
+    setAvailabilityLoading(true);
+    try {
+      const from = toLocalDateStr(new Date());
+      const to = toLocalDateStr(new Date(Date.now() + 14 * 86400000));
+      const res = await appointmentApi.getRangeAvailability(params.id as string, from, to);
+      setAvailability(res.data.availability || res.data.days || []);
+    } catch (error) { console.error(error); }
+    finally { setAvailabilityLoading(false); }
+  }, [params.id]);
+
+  useEffect(() => { loadAvailability(); }, [loadAvailability]);
+
   const getAvailableDates = () => {
-    if (!doctor) return [];
-    const dates: string[] = [];
-    const today = new Date();
-    for (let i = 0; i < 7; i++) {
-      const date = new Date(today); date.setDate(date.getDate() + i);
-      const dayName = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-      const workingDay = doctor.workingHours.find((wd) => wd.day.toLowerCase() === dayName && wd.isAvailable);
-      if (workingDay && workingDay.slots.some((s) => !s.isBooked && !s.isBlocked && new Date(s.date).toDateString() === date.toDateString())) {
-        dates.push(date.toISOString().split('T')[0]);
-      }
-    }
-    return dates;
+    return availability
+      .filter((d) => d.isWorkingDay && d.slots.some((s: any) => s.available))
+      .map((d) => d.date);
   };
 
   const getSlotsForDate = (dateStr: string) => {
-    if (!doctor) return [];
-    const date = new Date(dateStr);
-    const dayName = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-    const workingDay = doctor.workingHours.find((wd) => wd.day.toLowerCase() === dayName);
-    if (!workingDay) return [];
-    return workingDay.slots.filter((s) => new Date(s.date).toDateString() === date.toDateString() && !s.isBooked && !s.isBlocked);
+    const day = availability.find((d) => d.date === dateStr);
+    if (!day) return [];
+    return day.slots.filter((s: any) => s.available);
   };
+
+  /* weekly working-hours summary derived from the availability range */
+  const weeklyHours = (() => {
+    const map = new Map<string, Set<string>>();
+    for (const d of availability) {
+      if (!d.isWorkingDay) continue;
+      if (!map.has(d.dayName)) map.set(d.dayName, new Set());
+      for (const s of d.slots) map.get(d.dayName)!.add(`${s.startTime}-${s.endTime}`);
+    }
+    return Array.from(map.entries()).map(([day, ranges]) => ({ day, ranges: Array.from(ranges).slice(0, 3) }));
+  })();
 
   const handleSubmitReview = async () => {
     if (!reviewRating) { toast.error('يرجى اختيار التقييم'); return; }
@@ -160,13 +184,13 @@ export default function DoctorDetailPage() {
     <DashboardLayout allowedRoles={['patient']}>
       <div className="max-w-4xl mx-auto space-y-6">
         <Card className="overflow-hidden">
-          <div className="gradient-primary p-8 text-white">
+          <div className="bg-primary p-8 text-white">
             <div className="flex items-center gap-6">
-              <Avatar src={user?.avatar} alt={user?.name} fallback={(user?.name || 'ط')[0]} size="xl" className="border-4 border-white/30" />
+              <Avatar src={user?.avatar} alt={user?.name} fallback={(user?.name || 'ط')[0]} size="xl" className="border-4 border-white/20" />
               <div className="flex-1">
                 <h1 className="text-3xl font-bold">د. {user?.name}</h1>
-                <p className="text-blue-100 text-lg">{doctor.specialty}</p>
-                  <div className="flex items-center gap-4 mt-2 text-blue-100">
+                <p className="text-white/70 text-lg">{doctor.specialty}</p>
+                  <div className="flex items-center gap-4 mt-2 text-white/70">
                     <span className="flex items-center gap-1"><Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />{doctor.rating.toFixed(1)}</span>
                     <span>{doctor.totalReviews} تقييم</span><span>{doctor.experience} سنة خبرة</span>
                     <Badge variant="secondary" className="bg-white/20 text-white">{doctor.gender === 'male' ? 'ذكر' : 'أنثى'}</Badge>
@@ -191,7 +215,23 @@ export default function DoctorDetailPage() {
                 {doctor.certifications.length > 0 && (<div className="flex items-start gap-3"><Award className="h-5 w-5 text-primary mt-0.5" /><div><p className="text-sm text-muted-foreground">الشهادات</p><ul className="list-disc list-inside text-sm">{doctor.certifications.map((c, i) => <li key={i}>{c}</li>)}</ul></div></div>)}
               </div>
             </div>
-            <div><h3 className="font-semibold mb-3">أوقات العمل</h3><div className="grid grid-cols-2 md:grid-cols-4 gap-2">{doctor.workingHours.filter((wh) => wh.isAvailable).map((wh) => (<div key={wh.day} className="p-3 rounded-lg bg-muted text-center"><p className="text-sm font-medium">{getDayNameInArabic(wh.day)}</p><p className="text-xs text-muted-foreground">{formatTime12h(wh.startTime)} - {formatTime12h(wh.endTime)}</p></div>))}</div></div>
+            <div><h3 className="font-semibold mb-3">أوقات العمل</h3>
+              {weeklyHours.length === 0 ? (
+                <p className="text-sm text-muted-foreground">لم يتم تحديد مواعيد العمل بعد — تواصل مع إدارة المستشفى</p>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                  {weeklyHours.map((wh) => (
+                    <div key={wh.day} className="p-3 rounded-lg bg-muted text-center">
+                      <p className="text-sm font-medium">{getDayNameInArabic(wh.day)}</p>
+                      {wh.ranges.map((r, i) => {
+                        const [st, en] = r.split('-');
+                        return <p key={i} className="text-xs text-muted-foreground">{formatTime12h(st)} - {formatTime12h(en)}</p>;
+                      })}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             <Button className="w-full h-12 text-lg" onClick={() => { setShowBooking(true); loadFamilyMembers(); }}>احجز موعد الآن</Button>
           </CardContent>
         </Card>
@@ -228,8 +268,10 @@ export default function DoctorDetailPage() {
       <Modal isOpen={showBooking} onClose={() => setShowBooking(false)} title="حجز موعد" size="lg">
         <div className="space-y-6">
           <div><p className="font-medium mb-2">اختر التاريخ</p>
-            {availableDates.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">لا توجد مواعيد متاحة حالياً. الطبيب لم يقم بإضافة مواعيد بعد.</p>
+            {availabilityLoading ? (
+              <p className="text-sm text-muted-foreground text-center py-4">جارٍ تحميل المواعيد المتاحة...</p>
+            ) : availableDates.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">لا توجد مواعيد متاحة حالياً. يرجى المحاولة لاحقاً أو التواصل مع الاستقبال.</p>
             ) : (
               <div className="grid grid-cols-5 gap-2 max-h-48 overflow-y-auto">
                 {availableDates.map((dateStr) => {
@@ -248,8 +290,8 @@ export default function DoctorDetailPage() {
               <p className="text-sm text-muted-foreground text-center py-4">لا توجد مواعيد متاحة في هذا التاريخ</p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
-                {getSlotsForDate(selectedDate).map((slot) => (
-                  <button key={slot._id} onClick={() => setSelectedSlot({ start: slot.startTime, end: slot.endTime })} className={`p-3 rounded-lg text-center text-sm transition-colors ${selectedSlot?.start === slot.startTime ? 'bg-primary text-white' : 'bg-muted hover:bg-muted/70'}`}>{formatTime12h(slot.startTime)}</button>
+                {getSlotsForDate(selectedDate).map((slot: any, idx: number) => (
+                  <button key={idx} onClick={() => setSelectedSlot({ start: slot.startTime, end: slot.endTime })} className={`p-3 rounded-lg text-center text-sm transition-colors ${selectedSlot?.start === slot.startTime ? 'bg-primary text-white' : 'bg-muted hover:bg-muted/70'}`}>{formatTime12h(slot.startTime)}</button>
                 ))}
               </div>
             )}

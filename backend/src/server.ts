@@ -1,13 +1,23 @@
+import 'express-async-errors';
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
-import dotenv from 'dotenv';
 import http from 'http';
+import mongoose from 'mongoose';
+import helmet from 'helmet';
+import hpp from 'hpp';
+import jwt from 'jsonwebtoken';
+import mongoSanitize from 'express-mongo-sanitize';
+import { rateLimiters } from './middleware/rateLimiter';
 import { Server } from 'socket.io';
 import connectDB from './config/database';
+import { config } from './config/env';
 import configureCloudinary from './config/cloudinary';
 import { errorHandler, notFound } from './middleware/errorHandler';
+import { normalizePagination } from './middleware/pagination';
 import { setIO } from './utils/socket';
+import { logger } from './utils/logger';
 
 import authRoutes from './routes/auth';
 import doctorRoutes from './routes/doctors';
@@ -18,75 +28,148 @@ import messageRoutes from './routes/messages';
 import adminRoutes from './routes/admin';
 import patientRoutes from './routes/patients';
 import telegramRoutes from './routes/telegram';
+import hospitalRoutes from './routes/hospital';
+import doctorAdminRoutes from './routes/doctorAdmin';
+import patientsAdminRoutes from './routes/patientsAdmin';
+import visitRoutes from './routes/visits';
+import prescriptionRoutes from './routes/prescriptions';
+import employeeRoutes from './routes/employees';
+import financeRoutes from './routes/finance';
+import auditRoutes from './routes/audit';
+import dashboardRoutes from './routes/dashboard';
 import { initializeBot } from './utils/telegramBot';
-
-dotenv.config();
+import { startReminderScheduler } from './utils/reminderScheduler';
+import servicesRoutes from './routes/services';
+import invoicesRoutes from './routes/invoices';
+import paymentsRoutes from './routes/payments';
+import medicationsRoutes from './routes/medications';
+import pharmacyRoutes from './routes/pharmacy';
+import diagnosticsRoutes from './routes/diagnostics';
+import hrRoutes from './routes/hr';
+import hrPhase15Routes from './routes/hrPhase15';
+import inventoryRoutes from './routes/inventory';
+import procurementRoutes from './routes/procurement';
+import insuranceRoutes from './routes/insurance';
+import accountingRoutes from './routes/accounting';
+import treasuryRoutes from './routes/treasury';
+import expensesRoutes from './routes/expenses';
+import supplierSettlementsRoutes from './routes/supplierSettlements';
+import analyticsRoutes from './routes/analytics';
+import inpatientRoutes from './routes/inpatient';
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: config.frontendUrl,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
   },
 });
 
 setIO(io);
 
-app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000', credentials: true }));
-app.use(express.json({ limit: '10mb' }));
+app.set('trust proxy', 1);
+
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+app.use(cors({ origin: config.frontendUrl, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
-app.use(morgan('dev'));
+app.use(mongoSanitize());
+app.use(hpp());
+
+if (config.env !== 'production') {
+  app.use(morgan('dev'));
+}
+
+/* Global API rate limiting */
+app.use('/api', rateLimiters.global);
+/* Clamp client-supplied page/limit for every list endpoint */
+app.use('/api', normalizePagination);
+/* Stricter limits on auth + booking */
+app.use('/api/auth/login', rateLimiters.login);
+app.use('/api/auth/register', rateLimiters.register);
 
 app.use('/api/auth', authRoutes);
+app.use('/api/hospital', hospitalRoutes);
 app.use('/api/doctors', doctorRoutes);
+app.use('/api/doctors-admin', doctorAdminRoutes);
 app.use('/api/appointments', appointmentRoutes);
+app.use('/api/staff-patients', patientsAdminRoutes);
+app.use('/api/visits', visitRoutes);
+app.use('/api/prescriptions', prescriptionRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/patients', patientRoutes);
+app.use('/api/employees', employeeRoutes);
+app.use('/api/finance', financeRoutes);
+app.use('/api/audit-logs', auditRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/telegram', telegramRoutes);
+app.use('/api/services', servicesRoutes);
+app.use('/api/invoices', invoicesRoutes);
+app.use('/api/payments', paymentsRoutes);
+app.use('/api/medications', medicationsRoutes);
+app.use('/api/pharmacy', pharmacyRoutes);
+app.use('/api/diagnostics', diagnosticsRoutes);
+app.use('/api/hr', hrRoutes);
+app.use('/api/hr', hrPhase15Routes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/procurement', procurementRoutes);
+app.use('/api/insurance', insuranceRoutes);
+app.use('/api/accounting', accountingRoutes);
+app.use('/api/treasury', treasuryRoutes);
+app.use('/api/expenses', expensesRoutes);
+app.use('/api/supplier-settlements', supplierSettlementsRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/inpatient', inpatientRoutes);
 
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({ status: 'OK', message: 'Doctors Zone API is running' });
 });
 
 app.use(notFound);
 app.use(errorHandler);
 
+/* Every socket must authenticate with a JWT before joining any room.
+   Clients can only ever receive events addressed to their own user id. */
+io.use((socket, next) => {
+  try {
+    const token = socket.handshake.auth?.token as string | undefined;
+    if (!token) return next(new Error('unauthorized'));
+    const decoded = jwt.verify(token, config.jwtSecret) as { id?: string };
+    if (!decoded?.id) return next(new Error('unauthorized'));
+    socket.data.userId = String(decoded.id);
+    next();
+  } catch {
+    next(new Error('unauthorized'));
+  }
+});
+
 io.on('connection', (socket) => {
-  console.log('New client connected:', socket.id);
+  const userId = socket.data.userId as string;
+  socket.join(userId);
+  logger.info(`socket connected`, { userId });
 
-  socket.on('join', (userId: string) => {
-    socket.join(userId);
-    console.log(`User ${userId} joined room`);
+  /* Typing indicators: sender identity comes from the authenticated
+     session, never from the client payload. */
+  socket.on('typing', (data: { receiverId: string }) => {
+    if (data?.receiverId) io.to(data.receiverId).emit('typing', { userId });
   });
 
-  socket.on('sendMessage', (data) => {
-    io.to(data.receiverId).emit('newMessage', data);
-  });
-
-  socket.on('typing', (data: { receiverId: string; senderId: string }) => {
-    io.to(data.receiverId).emit('typing', { userId: data.senderId });
-  });
-
-  socket.on('stopTyping', (data: { receiverId: string; senderId: string }) => {
-    io.to(data.receiverId).emit('stopTyping', { userId: data.senderId });
-  });
-
-  socket.on('notification', (data) => {
-    io.to(data.userId).emit('newNotification', data);
+  socket.on('stopTyping', (data: { receiverId: string }) => {
+    if (data?.receiverId) io.to(data.receiverId).emit('stopTyping', { userId });
   });
 
   socket.on('disconnect', () => {
-    console.log('Client disconnected:', socket.id);
+    logger.info(`socket disconnected`, { userId });
   });
 });
-
-const PORT = process.env.PORT || 5000;
-
-import { startReminderScheduler } from './utils/reminderScheduler';
 
 const startServer = async () => {
   await connectDB();
@@ -94,12 +177,37 @@ const startServer = async () => {
   startReminderScheduler();
   await initializeBot();
 
-  server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+  server.listen(config.port, () => {
+    logger.info(`Server running on port ${config.port}`);
   });
 };
 
-startServer();
+startServer().catch((err) => {
+  logger.error('fatal: server failed to start', { message: err instanceof Error ? err.message : String(err) });
+  process.exit(1);
+});
+
+/* ---- Graceful shutdown & last-resort safety nets ---- */
+let shuttingDown = false;
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info(`${signal} received — draining connections`);
+  try {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await mongoose.connection.close();
+    logger.info('shutdown complete');
+    process.exit(0);
+  } catch (err) {
+    logger.error('error during shutdown', { message: err instanceof Error ? err.message : String(err) });
+    process.exit(1);
+  }
+}
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('unhandledRejection', (reason) => {
+  logger.error('unhandledRejection', { reason: reason instanceof Error ? reason.message : String(reason) });
+});
 
 export { io };
 export default app;

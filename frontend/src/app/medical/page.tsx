@@ -6,12 +6,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
-import { patientApi } from '@/lib/api';
+import { patientApi, visitApi } from '@/lib/api';
 import { Plus, FileText, Beaker, Activity, Trash2, Upload, Link as LinkIcon, File, X, Eye, Download, ImageIcon, FileSpreadsheet, Stethoscope, Calendar } from 'lucide-react';
 import { formatArabicDate } from '@/lib/utils';
 import toast from 'react-hot-toast';
 
-type Tab = 'history' | 'lab' | 'chronic' | 'treatment';
+type Tab = 'history' | 'lab' | 'chronic' | 'treatment' | 'visits';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,6 +86,16 @@ export default function MedicalPage() {
   const [labUploading, setLabUploading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<{ url: string; name: string; type: string } | null>(null);
   const [chronicForm, setChronicForm] = useState({ name: '', diagnosedDate: '', notes: '', reminderInterval: '' });
+  const [myVisits, setMyVisits] = useState<any[]>([]);
+  const [visitsLoading, setVisitsLoading] = useState(false);
+
+  const loadVisits = () => {
+    setVisitsLoading(true);
+    visitApi.getMyVisits()
+      .then((r) => setMyVisits(r.data.visits || []))
+      .catch(() => {})
+      .finally(() => setVisitsLoading(false));
+  };
 
   useEffect(() => {
     patientApi.getFamilyMembers().then((r) => setMembers(r.data.familyMembers || [])).catch(() => {});
@@ -109,6 +119,7 @@ export default function MedicalPage() {
   };
 
   useEffect(() => { loadData(); }, [selectedMember]);
+  useEffect(() => { if (tab === 'visits' && myVisits.length === 0) loadVisits(); }, [tab]);
 
   const addHistory = async () => {
     if (!historyForm.diagnosis) { toast.error('التشخيص مطلوب'); return; }
@@ -212,6 +223,7 @@ export default function MedicalPage() {
     { key: 'lab', label: 'نتائج التحاليل', icon: Beaker },
     { key: 'chronic', label: 'الأمراض المزمنة', icon: Activity },
     { key: 'treatment', label: 'العلاجات', icon: Stethoscope },
+    { key: 'visits', label: 'زياراتي', icon: Calendar },
   ];
 
   return (
@@ -317,6 +329,43 @@ export default function MedicalPage() {
                   </div>
                 </CardContent></Card>
               ))
+            )}
+          </div>
+        )}
+
+        {tab === 'visits' && (
+          <div className="space-y-4">
+            <div className="flex justify-end">
+              <Button variant="outline" onClick={loadVisits} disabled={visitsLoading}>تحديث</Button>
+            </div>
+            {visitsLoading ? (
+              <Card><CardContent className="py-12 text-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" /></CardContent></Card>
+            ) : myVisits.length === 0 ? (
+              <Card><CardContent className="py-12 text-center text-muted-foreground">لا توجد زيارات مسجلة بعد</CardContent></Card>
+            ) : (
+              <div className="space-y-3">
+                {myVisits.map((v: any) => (
+                  <Card key={v._id}>
+                    <CardContent className="p-4 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold">{v.doctor?.user?.name || 'طبيب'} {v.doctor?.specialty ? `— ${v.doctor.specialty}` : ''}</p>
+                        <span className="text-xs text-muted-foreground">{formatArabicDate(v.visitDate)}</span>
+                      </div>
+                      {v.chiefComplaint && <p className="text-sm"><span className="font-medium">الشكوى:</span> {v.chiefComplaint}</p>}
+                      {v.diagnosis && <p className="text-sm"><span className="font-medium">التشخيص:</span> {v.diagnosis}</p>}
+                      {(v.performedServices || []).length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {v.performedServices.map((s: any, i: number) => (
+                            <span key={s._id || i} className="px-2 py-0.5 rounded-full text-xs bg-muted">
+                              {s.serviceName}{s.quantity > 1 ? ` ×${s.quantity}` : ''}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             )}
           </div>
         )}
