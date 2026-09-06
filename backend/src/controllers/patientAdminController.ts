@@ -26,7 +26,7 @@ export const searchPatients = async (req: AuthRequest, res: Response, next: Next
     const pageNum = Number(page);
     const limitNum = Number(limit);
 
-    let query: any = {};
+    const query: any = {};
     if (q) {
       const raw = String(q).trim();
       const term = escapeRegex(raw);

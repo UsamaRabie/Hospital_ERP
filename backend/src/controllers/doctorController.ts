@@ -147,7 +147,7 @@ export const getDoctorById = async (req: AuthRequest, res: Response, next: NextF
 
 export const updateDoctorProfile = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
-    let doctor = await Doctor.findOne({ user: req.user?.id });
+    const doctor = await Doctor.findOne({ user: req.user?.id });
     if (!doctor) {
       res.status(404).json({ message: 'الطبيب غير موجود' });
       return;

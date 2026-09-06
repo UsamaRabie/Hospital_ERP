@@ -195,7 +195,7 @@ export async function processDischarge(req: AuthRequest, actor: ActorContext, ad
   // the same partial unique indexes used for admission) — no multi-document
   // transaction is required.
   const updated = await InpatientAdmission.findByIdAndUpdate(admissionId, update, { new: true });
-  await Bed.updateOne({ _id: admission.bed }, { $set: { status: 'available' as 'available' }, $unset: { currentAdmission: 1 } });
+  await Bed.updateOne({ _id: admission.bed }, { $set: { status: 'available' as const }, $unset: { currentAdmission: 1 } });
 
   await logAudit(req, {
     action: 'inpatient.discharge.completed',

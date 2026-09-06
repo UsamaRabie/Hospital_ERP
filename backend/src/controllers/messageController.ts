@@ -147,7 +147,7 @@ export const getConversations = async (req: AuthRequest, res: Response, next: Ne
       const u = c._id ? (typeof c._id.toObject === 'function' ? c._id.toObject() : c._id) : null;
       return u?._id?.toString();
     }).filter(Boolean);
-    let doctorMap: Record<string, string> = {};
+    const doctorMap: Record<string, string> = {};
     try {
       const doctors = await mongoose.model('Doctor').find({ user: { $in: doctorIds } }).select('_id user');
       for (const doc of doctors) {
