@@ -4,7 +4,6 @@ import { Permission } from '../constants/permissions';
 export enum UserRole {
   PATIENT = 'patient',
   DOCTOR = 'doctor',
-  SUPER_ADMIN = 'super_admin',
   HOSPITAL_ADMIN = 'hospital_admin',
   ACCOUNTANT = 'accountant',
   RECEPTIONIST = 'receptionist',

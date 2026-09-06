@@ -9,7 +9,7 @@ export default function ClaimDetailPage() {
   const id = params.id as string;
 
   return (
-    <DashboardLayout allowedRoles={['hospital_admin', 'admin', 'insurance_officer', 'accountant']}>
+    <DashboardLayout allowedRoles={['hospital_admin', 'insurance_officer', 'accountant']}>
       <div className="space-y-6">
         <ClaimDetail claimId={id} />
       </div>

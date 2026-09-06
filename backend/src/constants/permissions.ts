@@ -274,9 +274,7 @@ export const ALL_PERMISSIONS: Permission[] = Object.values(PERMISSIONS);
 /* HR bundles — composed per role. Self-service roles (doctor, nurse,
    technicians, pharmacist, receptionist) may request leave and view their OWN
    attendance; the controller hard-scopes /me routes to the caller's linked
-   employee so these grants never expose colleagues' data, let alone money.
-   super_admin intentionally receives NO operational HR permissions
-   (platform administration only). */
+   employee so these grants never expose colleagues' data, let alone money. */
 const hrSelfService: Permission[] = [
   PERMISSIONS.HR_LEAVE_REQUEST,
   PERMISSIONS.HR_OVERTIME_REQUEST,
@@ -752,16 +750,6 @@ const hospitalAdminPermissions: Permission[] = [
   ...inpatientFull,
 ];
 
-const superAdminPermissions: Permission[] = [
-  PERMISSIONS.AUDIT_VIEW,
-  PERMISSIONS.USERS_MANAGE,
-  PERMISSIONS.HOSPITAL_SETTINGS_MANAGE,
-  PERMISSIONS.DOCTORS_VIEW,
-  PERMISSIONS.EMPLOYEES_VIEW,
-  PERMISSIONS.APPOINTMENTS_VIEW,
-  PERMISSIONS.PATIENTS_VIEW,
-];
-
 /* Phase 9: Inventory / Procurement specialist roles */
 const inventoryManagerPermissions: Permission[] = [
   PERMISSIONS.INVENTORY_VIEW, PERMISSIONS.INVENTORY_CREATE, PERMISSIONS.INVENTORY_ADJUST,
@@ -825,7 +813,6 @@ const cashierPermissions: Permission[] = [
 ];
 
 export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
-  super_admin: [...superAdminPermissions, PERMISSIONS.AUDIT_VIEW],
   hospital_admin: [...hospitalAdminPermissions],
   accountant: [...accountantPermissions],
   receptionist: [...receptionistPermissions],
@@ -859,7 +846,6 @@ export function getPermissionsForRole(role: string): Permission[] {
 }
 
 export const ROLES = {
-  SUPER_ADMIN: 'super_admin',
   HOSPITAL_ADMIN: 'hospital_admin',
   ACCOUNTANT: 'accountant',
   RECEPTIONIST: 'receptionist',

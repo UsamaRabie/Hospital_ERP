@@ -65,11 +65,7 @@ export function middleware(request: NextRequest) {
     }
     let home = '/dashboard';
     switch (role) {
-      case 'admin':
       case 'hospital_admin':
-        home = '/admin/dashboard';
-        break;
-      case 'super_admin':
         home = '/admin/dashboard';
         break;
       case 'accountant':
@@ -80,7 +76,6 @@ export function middleware(request: NextRequest) {
         home = '/reception/dashboard';
         break;
       case 'doctor':
-      case 'staff':
         home = '/doctor/dashboard';
         break;
       case 'lab_technician':

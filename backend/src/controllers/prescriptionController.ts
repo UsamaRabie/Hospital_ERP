@@ -292,7 +292,7 @@ export const getPrescriptionById = async (
     if (!rx) throw new AppError(404, 'الوصفة غير موجودة', 'PRESCRIPTION_NOT_FOUND');
 
     const role = String(req.user?.role || '');
-    const isAdmin = ['hospital_admin', 'super_admin'].includes(role);
+    const isAdmin = role === 'hospital_admin';
     const isPharmacy = ['pharmacist', 'receptionist'].includes(role);
 
     let isOwnerPatient = false;

@@ -42,7 +42,7 @@ export default function AdminPatientsPage() {
   };
 
   return (
-    <DashboardLayout allowedRoles={['admin']}>
+    <DashboardLayout allowedRoles={['hospital_admin']}>
       <div className="space-y-6">
         <div><h1 className="text-3xl font-bold">إدارة المرضى</h1><p className="text-muted-foreground mt-1">عرض وإدارة حسابات المرضى</p></div>
         {loading ? (

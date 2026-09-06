@@ -6,11 +6,11 @@ import { Banknote } from 'lucide-react';
 
 export default function AdminPaymentsPage() {
   return (
-    <DashboardLayout allowedRoles={['super_admin', 'hospital_admin']}>
+    <DashboardLayout allowedRoles={['hospital_admin']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Banknote className="h-6 w-6 text-primary" /> المدفوعات</h1>
-          <p className="text-muted-foreground mt-1 text-sm">سجل كل المبالغ المحصلة فعلياً</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Banknote className="h-6 w-6 text-primary" /> Ø§Ù„Ù…Ø¯ÙÙˆØ¹Ø§Øª</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Ø³Ø¬Ù„ ÙƒÙ„ Ø§Ù„Ù…Ø¨Ø§Ù„Øº Ø§Ù„Ù…Ø­ØµÙ„Ø© ÙØ¹Ù„ÙŠØ§Ù‹</p>
         </div>
         <PaymentsManager canReverse />
       </div>

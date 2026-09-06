@@ -13,11 +13,11 @@ import toast from 'react-hot-toast';
 import { BriefcaseMedical, Plus, Pencil, Power, Trash2 } from 'lucide-react';
 
 const categoryLabels: Record<string, string> = {
-  consultation: 'استشارة',
-  lab: 'تحاليل',
-  imaging: 'أشعة',
-  procedure: 'إجراء',
-  other: 'أخرى',
+  consultation: 'Ø§Ø³ØªØ´Ø§Ø±Ø©',
+  lab: 'ØªØ­Ø§Ù„ÙŠÙ„',
+  imaging: 'Ø£Ø´Ø¹Ø©',
+  procedure: 'Ø¥Ø¬Ø±Ø§Ø¡',
+  other: 'Ø£Ø®Ø±Ù‰',
 };
 
 const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -62,7 +62,7 @@ export default function AdminServicesPage() {
           total: res.data.pagination?.total || 0,
         });
       })
-      .catch(() => toast.error('تعذر تحميل الخدمات'))
+      .catch(() => toast.error('ØªØ¹Ø°Ø± ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ø®Ø¯Ù…Ø§Øª'))
       .finally(() => setLoading(false));
   }, [page, search, categoryFilter]);
 
@@ -82,7 +82,7 @@ export default function AdminServicesPage() {
 
   const save = async () => {
     if (form.code.trim().length < 2 || form.name.trim().length < 2 || !Number.isFinite(Number(form.defaultPrice)) || Number(form.defaultPrice) < 0) {
-      toast.error('أكمل الكود والاسم والسعر');
+      toast.error('Ø£ÙƒÙ…Ù„ Ø§Ù„ÙƒÙˆØ¯ ÙˆØ§Ù„Ø§Ø³Ù… ÙˆØ§Ù„Ø³Ø¹Ø±');
       return;
     }
     setSaving(true);
@@ -96,12 +96,12 @@ export default function AdminServicesPage() {
       };
       if (editing) await servicesApi.update(editing._id, payload);
       else await servicesApi.create(payload);
-      toast.success(editing ? 'تم تحديث الخدمة' : 'تمت إضافة الخدمة');
+      toast.success(editing ? 'ØªÙ… ØªØ­Ø¯ÙŠØ« Ø§Ù„Ø®Ø¯Ù…Ø©' : 'ØªÙ…Øª Ø¥Ø¶Ø§ÙØ© Ø§Ù„Ø®Ø¯Ù…Ø©');
       setFormOpen(false);
       load();
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      toast.error(msg || 'تعذر الحفظ');
+      toast.error(msg || 'ØªØ¹Ø°Ø± Ø§Ù„Ø­ÙØ¸');
     } finally {
       setSaving(false);
     }
@@ -110,47 +110,47 @@ export default function AdminServicesPage() {
   const toggleActive = async (svc: ServiceRow) => {
     try {
       await servicesApi.setStatus(svc._id, !svc.active);
-      toast.success(svc.active ? 'تم إيقاف الخدمة' : 'تم تنشيط الخدمة');
+      toast.success(svc.active ? 'ØªÙ… Ø¥ÙŠÙ‚Ø§Ù Ø§Ù„Ø®Ø¯Ù…Ø©' : 'ØªÙ… ØªÙ†Ø´ÙŠØ· Ø§Ù„Ø®Ø¯Ù…Ø©');
       load();
     } catch {
-      toast.error('تعذر التغيير');
+      toast.error('ØªØ¹Ø°Ø± Ø§Ù„ØªØºÙŠÙŠØ±');
     }
   };
 
   const remove = async (svc: ServiceRow) => {
     try {
       await servicesApi.remove(svc._id);
-      toast.success('تم حذف الخدمة');
+      toast.success('ØªÙ… Ø­Ø°Ù Ø§Ù„Ø®Ø¯Ù…Ø©');
       load();
     } catch {
-      toast.error('لا تُحذف خدمة مستخدمة في فواتير — أوقفها بدلاً من ذلك');
+      toast.error('Ù„Ø§ ØªÙØ­Ø°Ù Ø®Ø¯Ù…Ø© Ù…Ø³ØªØ®Ø¯Ù…Ø© ÙÙŠ ÙÙˆØ§ØªÙŠØ± â€” Ø£ÙˆÙ‚ÙÙ‡Ø§ Ø¨Ø¯Ù„Ø§Ù‹ Ù…Ù† Ø°Ù„Ùƒ');
     }
   };
 
   return (
-    <DashboardLayout allowedRoles={['super_admin', 'hospital_admin']}>
+    <DashboardLayout allowedRoles={['hospital_admin']}>
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2"><BriefcaseMedical className="h-6 w-6 text-primary" /> كتالوج الخدمات</h1>
-            <p className="text-muted-foreground mt-1 text-sm">أسعار موحدة لكل الفروع — الفواتير تُسعَّر من هنا فقط</p>
+            <h1 className="text-2xl font-bold flex items-center gap-2"><BriefcaseMedical className="h-6 w-6 text-primary" /> ÙƒØªØ§Ù„ÙˆØ¬ Ø§Ù„Ø®Ø¯Ù…Ø§Øª</h1>
+            <p className="text-muted-foreground mt-1 text-sm">Ø£Ø³Ø¹Ø§Ø± Ù…ÙˆØ­Ø¯Ø© Ù„ÙƒÙ„ Ø§Ù„ÙØ±ÙˆØ¹ â€” Ø§Ù„ÙÙˆØ§ØªÙŠØ± ØªÙØ³Ø¹ÙŽÙ‘Ø± Ù…Ù† Ù‡Ù†Ø§ ÙÙ‚Ø·</p>
           </div>
-          <Button onClick={openCreate}><Plus className="h-4 w-4 ml-1" /> خدمة جديدة</Button>
+          <Button onClick={openCreate}><Plus className="h-4 w-4 ml-1" /> Ø®Ø¯Ù…Ø© Ø¬Ø¯ÙŠØ¯Ø©</Button>
         </div>
 
         <div className="flex flex-wrap gap-3">
           <Input
-            placeholder="ابحث بالكود أو الاسم..."
+            placeholder="Ø§Ø¨Ø­Ø« Ø¨Ø§Ù„ÙƒÙˆØ¯ Ø£Ùˆ Ø§Ù„Ø§Ø³Ù…..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="max-w-xs"
           />
           <Select
-            placeholder="كل التصنيفات"
+            placeholder="ÙƒÙ„ Ø§Ù„ØªØµÙ†ÙŠÙØ§Øª"
             value={categoryFilter}
             onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}
             options={[
-              { value: '', label: 'كل التصنيفات' },
+              { value: '', label: 'ÙƒÙ„ Ø§Ù„ØªØµÙ†ÙŠÙØ§Øª' },
               ...Object.entries(categoryLabels).map(([v, l]) => ({ value: v, label: l })),
             ]}
             className="max-w-[180px]"
@@ -163,20 +163,20 @@ export default function AdminServicesPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-muted-foreground">
-                    <th className="p-3 text-right">الكود</th>
-                    <th className="p-3 text-right">الاسم</th>
-                    <th className="p-3 text-right">التصنيف</th>
-                    <th className="p-3 text-right">السعر</th>
-                    <th className="p-3 text-right">الحالة</th>
-                    <th className="p-3 text-right">إجراءات</th>
+                    <th className="p-3 text-right">Ø§Ù„ÙƒÙˆØ¯</th>
+                    <th className="p-3 text-right">Ø§Ù„Ø§Ø³Ù…</th>
+                    <th className="p-3 text-right">Ø§Ù„ØªØµÙ†ÙŠÙ</th>
+                    <th className="p-3 text-right">Ø§Ù„Ø³Ø¹Ø±</th>
+                    <th className="p-3 text-right">Ø§Ù„Ø­Ø§Ù„Ø©</th>
+                    <th className="p-3 text-right">Ø¥Ø¬Ø±Ø§Ø¡Ø§Øª</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading && (
-                    <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">...جاري التحميل</td></tr>
+                    <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">...Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªØ­Ù…ÙŠÙ„</td></tr>
                   )}
                   {!loading && rows.length === 0 && (
-                    <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">لا توجد خدمات — أضف أول خدمة</td></tr>
+                    <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">Ù„Ø§ ØªÙˆØ¬Ø¯ Ø®Ø¯Ù…Ø§Øª â€” Ø£Ø¶Ù Ø£ÙˆÙ„ Ø®Ø¯Ù…Ø©</td></tr>
                   )}
                   {rows.map((svc) => (
                     <tr key={svc._id} className="border-b last:border-0 hover:bg-muted/30">
@@ -186,7 +186,7 @@ export default function AdminServicesPage() {
                       <td className="p-3 font-semibold">{fmt(svc.defaultPrice)} {svc.currency}</td>
                       <td className="p-3">
                         <span className={`px-2 py-1 rounded-full text-xs ${svc.active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
-                          {svc.active ? 'مفعلة' : 'موقوفة'}
+                          {svc.active ? 'Ù…ÙØ¹Ù„Ø©' : 'Ù…ÙˆÙ‚ÙˆÙØ©'}
                         </span>
                       </td>
                       <td className="p-3">
@@ -204,19 +204,19 @@ export default function AdminServicesPage() {
           </CardContent>
         </Card>
 
-        <Pagination {...pagination} onChange={setPage} label="خدمة" />
+        <Pagination {...pagination} onChange={setPage} label="Ø®Ø¯Ù…Ø©" />
 
-        <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'تعديل خدمة' : 'خدمة جديدة'}>
+        <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'ØªØ¹Ø¯ÙŠÙ„ Ø®Ø¯Ù…Ø©' : 'Ø®Ø¯Ù…Ø© Ø¬Ø¯ÙŠØ¯Ø©'}>
           <div className="space-y-4">
             <Input
-              placeholder="الكود (لاتيني، مثل CONSULTATION)"
+              placeholder="Ø§Ù„ÙƒÙˆØ¯ (Ù„Ø§ØªÙŠÙ†ÙŠØŒ Ù…Ø«Ù„ CONSULTATION)"
               value={form.code}
               disabled={!!editing}
               onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
             />
-            <Input placeholder="اسم الخدمة" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <Input placeholder="Ø§Ø³Ù… Ø§Ù„Ø®Ø¯Ù…Ø©" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <Select
-              label="التصنيف"
+              label="Ø§Ù„ØªØµÙ†ÙŠÙ"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
               options={Object.entries(categoryLabels).map(([v, l]) => ({ value: v, label: l }))}
@@ -225,16 +225,16 @@ export default function AdminServicesPage() {
               type="number"
               min="0"
               step="0.01"
-              placeholder="السعر الافتراضي"
+              placeholder="Ø§Ù„Ø³Ø¹Ø± Ø§Ù„Ø§ÙØªØ±Ø§Ø¶ÙŠ"
               value={form.defaultPrice}
               onChange={(e) => setForm({ ...form, defaultPrice: e.target.value })}
             />
             <Input
-              placeholder="وصف (اختياري)"
+              placeholder="ÙˆØµÙ (Ø§Ø®ØªÙŠØ§Ø±ÙŠ)"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
-            <Button className="w-full" onClick={save} disabled={saving}>{saving ? '...جاري الحفظ' : 'حفظ'}</Button>
+            <Button className="w-full" onClick={save} disabled={saving}>{saving ? '...Ø¬Ø§Ø±ÙŠ Ø§Ù„Ø­ÙØ¸' : 'Ø­ÙØ¸'}</Button>
           </div>
         </Modal>
       </div>

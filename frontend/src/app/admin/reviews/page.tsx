@@ -23,7 +23,7 @@ export default function AdminReviewsPage() {
   };
 
   return (
-    <DashboardLayout allowedRoles={['admin']}>
+    <DashboardLayout allowedRoles={['hospital_admin']}>
       <div className="space-y-6">
         <div><h1 className="text-3xl font-bold">إدارة التقييمات</h1><p className="text-muted-foreground mt-1">مراجعة وإدارة تقييمات المرضى</p></div>
         {loading ? (

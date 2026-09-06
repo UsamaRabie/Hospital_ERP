@@ -9,7 +9,7 @@ export default function JournalDetailPage() {
   const id = params.id as string;
 
   return (
-    <DashboardLayout allowedRoles={['hospital_admin', 'admin', 'accountant']}>
+    <DashboardLayout allowedRoles={['hospital_admin', 'accountant']}>
       <div className="space-y-6">
         <JournalDetails journalId={id} />
       </div>

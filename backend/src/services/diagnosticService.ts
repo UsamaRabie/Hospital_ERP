@@ -46,10 +46,7 @@ const PRIORITY_WEIGHT: Record<DiagnosticPriority, number> = { routine: 0, urgent
 
 const CLINICAL_CONTENT_ROLES = new Set([
   'doctor',
-  'staff',
   'hospital_admin',
-  'admin',
-  'super_admin',
   'lab_technician',
   'radiology_technician',
 ]);

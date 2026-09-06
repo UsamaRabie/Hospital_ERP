@@ -64,7 +64,6 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
 export function getRoleHome(role?: string): string {
   switch (role) {
     case 'hospital_admin':
-    case 'super_admin':
       return '/admin/dashboard';
     case 'accountant':
       return '/accountant/dashboard';

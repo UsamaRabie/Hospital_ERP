@@ -4,347 +4,331 @@ import User from './models/User';
 import Doctor from './models/Doctor';
 import Patient from './models/Patient';
 import DoctorSchedule from './models/DoctorSchedule';
+import Branch from './models/Branch';
+import Department from './models/Department';
+import Specialty from './models/Specialty';
+import HospitalSettings from './models/HospitalSettings';
+import Service from './models/Service';
+import Medication from './models/Medication';
+import Warehouse from './models/Warehouse';
+import Account from './models/Account';
+import AccountingPeriod from './models/AccountingPeriod';
+import InsuranceCompany from './models/InsuranceCompany';
+import InsurancePlan from './models/InsurancePlan';
 
 dotenv.config();
 
-const doctors = [
-  {
-    name: 'أحمد السيد',
-    email: 'ahmed@doctor.com',
-    specialty: 'قلب وأوعية دموية',
-    gender: 'male',
-    qualifications: ['كلية الطب - جامعة القاهرة', 'بورد أمراض القلب'],
-    experience: 15,
-    bio: 'استشاري أمراض القلب والقسطرة التداخلية بمستشفى القصر العيني',
-    clinicLocation: 'القاهرة - المهندسين - شارع جامعة الدول',
-    consultationFee: 300,
-  },
-  {
-    name: 'سارة محمد',
-    email: 'sara@doctor.com',
-    specialty: 'أطفال وحديثي الولادة',
-    gender: 'female',
-    qualifications: ['كلية الطب - جامعة عين شمس', 'ماجستير طب الأطفال'],
-    experience: 10,
-    bio: 'استشاري طب الأطفال وحديثي الولادة بمستشفى الأطفال التخصصي',
-    clinicLocation: 'القاهرة - مدينة نصر - شارع عباس العقاد',
-    consultationFee: 200,
-  },
-  {
-    name: 'محمد علي',
-    email: 'mohamed@doctor.com',
-    specialty: 'عظام ومفاصل',
-    gender: 'male',
-    qualifications: ['كلية الطب - جامعة الإسكندرية', 'زمالة جراحة العظام'],
-    experience: 12,
-    bio: 'أخصائي جراحة العظام والمفاصل والمناظير',
-    clinicLocation: 'الإسكندرية - سموحة - شارع 45',
-    consultationFee: 250,
-  },
-  {
-    name: 'نورة خالد',
-    email: 'noura@doctor.com',
-    specialty: 'نساء وتوليد',
-    gender: 'female',
-    qualifications: ['كلية الطب - جامعة القاهرة', 'دكتوراه النساء والتوليد'],
-    experience: 8,
-    bio: 'استشاري أمراض النساء والتوليد والحقن المجهري',
-    clinicLocation: 'الجيزة - الدقي - شارع التحرير',
-    consultationFee: 350,
-  },
-  {
-    name: 'خالد عبدالله',
-    email: 'khaled@doctor.com',
-    specialty: 'جلدية وتجميل',
-    gender: 'male',
-    qualifications: ['كلية الطب - جامعة الزقازيق', 'زمالة الأمراض الجلدية'],
-    experience: 14,
-    bio: 'استشاري الأمراض الجلدية والتجميل والليزر',
-    clinicLocation: 'القاهرة - المعادي - شارع 9',
-    consultationFee: 280,
-  },
-  {
-    name: 'فاطمة حسن',
-    email: 'fatma@doctor.com',
-    specialty: 'أنف وأذن وحنجرة',
-    gender: 'female',
-    qualifications: ['كلية الطب - جامعة المنصورة', 'ماجستير الأنف والأذن والحنجرة'],
-    experience: 9,
-    bio: 'أخصائي أمراض الأنف والأذن والحنجرة وجراحات المناظير',
-    clinicLocation: 'المنصورة - شارع الجيش',
-    consultationFee: 180,
-  },
-  {
-    name: 'عمر عبدالرحمن',
-    email: 'omar@doctor.com',
-    specialty: 'باطنة',
-    gender: 'male',
-    qualifications: ['كلية الطب - جامعة طنطا', 'بورد الباطنة العامة'],
-    experience: 11,
-    bio: 'استشاري الأمراض الباطنة والسكر والغدد الصماء',
-    clinicLocation: 'القاهرة - مصر الجديدة - شارع الحجاز',
-    consultationFee: 220,
-  },
-  {
-    name: 'لينا إبراهيم',
-    email: 'lina@doctor.com',
-    specialty: 'نفسية وعصبية',
-    gender: 'female',
-    qualifications: ['كلية الطب - جامعة القاهرة', 'زمالة الطب النفسي'],
-    experience: 7,
-    bio: 'أخصائي الطب النفسي وعلاج الإدمان والاضطرابات العصبية',
-    clinicLocation: 'القاهرة - الزمالك - شارع 26 يوليو',
-    consultationFee: 300,
-  },
-  {
-    name: 'يوسف كمال',
-    email: 'youssef@doctor.com',
-    specialty: 'مسالك بولية',
-    gender: 'male',
-    qualifications: ['كلية الطب - جامعة الإسكندرية', 'زمالة جراحة المسالك البولية'],
-    experience: 13,
-    bio: 'استشاري جراحة المسالك البولية والعقم عند الرجال',
-    clinicLocation: 'الإسكندرية - محطة الرمل - شارع سعد زغلول',
-    consultationFee: 320,
-  },
-  {
-    name: 'هدى عادل',
-    email: 'hoda@doctor.com',
-    specialty: 'عيون',
-    gender: 'female',
-    qualifications: ['كلية الطب - جامعة عين شمس', 'بورد طب وجراحة العيون'],
-    experience: 10,
-    bio: 'استشاري طب وجراحة العيون والمياه البيضاء والزرقاء وتصحيح الإبصار بالليزر',
-    clinicLocation: 'القاهرة - وسط البلد - شارع طلعت حرب',
-    consultationFee: 270,
-  },
+const DEFAULT_PASSWORD = '123456';
+
+const STAFF_ACCOUNTS = [
+  { name: 'موظف الاستقبال', email: 'reception@test.com', role: 'receptionist' },
+  { name: 'المحاسب', email: 'accountant@test.com', role: 'accountant' },
+  { name: 'ممرضة', email: 'nurse@test.com', role: 'nurse' },
+  { name: 'صيدلي', email: 'pharmacist@test.com', role: 'pharmacist' },
+  { name: 'فني مختبر', email: 'labtech@test.com', role: 'lab_technician' },
+  { name: 'فني أشعة', email: 'radiology@test.com', role: 'radiology_technician' },
+  { name: 'مسؤول التأمين', email: 'insurance@test.com', role: 'insurance_officer' },
+  { name: 'مدير المخزون', email: 'inventory@test.com', role: 'inventory_manager' },
+  { name: 'مسؤول المشتريات', email: 'procurement@test.com', role: 'procurement_officer' },
+  { name: 'أمين الخزينة', email: 'cashier@test.com', role: 'cashier' },
+] as const;
+
+const SYSTEM_ACCOUNTS = [
+  { code: '1100', name: 'Cash', nameAr: 'الصندوق', type: 'asset', normalBalance: 'debit' },
+  { code: '1120', name: 'Bank', nameAr: 'البنك', type: 'asset', normalBalance: 'debit' },
+  { code: '1200', name: 'Accounts Receivable', nameAr: 'الذمم المدينة', type: 'asset', normalBalance: 'debit' },
+  { code: '1210', name: 'Insurance Receivable', nameAr: 'مبالغ التأمين المدينة', type: 'asset', normalBalance: 'debit' },
+  { code: '1300', name: 'Inventory', nameAr: 'المخزون', type: 'asset', normalBalance: 'debit' },
+  { code: '2100', name: 'Accounts Payable', nameAr: 'الذمم الدائنة', type: 'liability', normalBalance: 'credit' },
+  { code: '2200', name: 'Tax Payable', nameAr: 'الضرائب المستحقة', type: 'liability', normalBalance: 'credit' },
+  { code: '3000', name: 'Equity', nameAr: 'حقوق الملكية', type: 'equity', normalBalance: 'credit' },
+  { code: '4100', name: 'Consultation Revenue', nameAr: 'إيراد الاستشارات', type: 'revenue', normalBalance: 'credit' },
+  { code: '4200', name: 'Laboratory Revenue', nameAr: 'إيراد المختبر', type: 'revenue', normalBalance: 'credit' },
+  { code: '4300', name: 'Radiology Revenue', nameAr: 'إيراد الأشعة', type: 'revenue', normalBalance: 'credit' },
+  { code: '4400', name: 'Pharmacy Revenue', nameAr: 'إيراد الصيدلية', type: 'revenue', normalBalance: 'credit' },
+  { code: '5100', name: 'Medication Purchases', nameAr: 'مشتريات الأدوية', type: 'expense', normalBalance: 'debit' },
+  { code: '5200', name: 'Salaries', nameAr: 'الرواتب', type: 'expense', normalBalance: 'debit' },
+  { code: '5300', name: 'Rent', nameAr: 'الإيجار', type: 'expense', normalBalance: 'debit' },
+  { code: '5400', name: 'Utilities', nameAr: 'المرافق العامة', type: 'expense', normalBalance: 'debit' },
+] as const;
+
+const SERVICES = [
+  { code: 'CONSULTATION', name: 'كشف عادي', category: 'consultation', defaultPrice: 350, description: 'استشارة طبية — كشف' },
+  { code: 'CONSULTATION_FOLLOWUP', name: 'إعادة كشف', category: 'consultation', defaultPrice: 150, description: 'زيارة متابعة خلال أسبوعين' },
+  { code: 'LAB_CBC', name: 'صورة دم كاملة CBC', category: 'lab', defaultPrice: 120 },
+  { code: 'XRAY_CHEST', name: 'أشعة صدر', category: 'imaging', defaultPrice: 200 },
+  { code: 'ULTRASOUND_ABDOMEN', name: 'سونار بالبطن', category: 'imaging', defaultPrice: 400 },
+  { code: 'PROCEDURE_SUTURING', name: 'غيار جروح', category: 'procedure', defaultPrice: 500 },
 ];
+
+const MEDICATIONS = [
+  { code: 'MED-PARA500', genericName: 'باراسيتامول', brandName: 'بانادول', strength: '500mg', dosageForm: 'tablet', route: 'oral', unit: 'قرص', instructions: 'قرص كل 8 ساعات بعد الأكل', requiresPrescription: false },
+  { code: 'MED-IBU400', genericName: 'ايبوبروفين', brandName: 'بروفين', strength: '400mg', dosageForm: 'tablet', route: 'oral', unit: 'قرص', instructions: 'قرص كل 12 ساعة بعد الأكل' },
+  { code: 'MED-AMOX500', genericName: 'أموكسيسيلين', brandName: 'هيباموكس', strength: '500mg', dosageForm: 'capsule', route: 'oral', unit: 'كبسولة', instructions: 'كبسولة كل 12 ساعة لإتمام الكورس' },
+  { code: 'MED-AUG1G', genericName: 'أموكسيسيلين/كلافولانيك', brandName: 'أوجمنتين', strength: '1g', dosageForm: 'tablet', route: 'oral', unit: 'قرص', instructions: 'قرص كل 12 ساعة قبل الأكل' },
+  { code: 'MED-OME20', genericName: 'أوميبرازول', brandName: 'نيوميكس', strength: '20mg', dosageForm: 'capsule', route: 'oral', unit: 'كبسولة', instructions: 'كبسولة واحدة قبل الفطور' },
+  { code: 'MED-MET500', genericName: 'ميتفورمين', brandName: 'جلوكوفاج', strength: '500mg', dosageForm: 'tablet', route: 'oral', unit: 'قرص', instructions: 'قرص مع الوجبات مرتين يومياً' },
+  { code: 'MED-ATOR20', genericName: 'أتورفاستاتين', brandName: 'أتور', strength: '20mg', dosageForm: 'tablet', route: 'oral', unit: 'قرص', instructions: 'قرص واحد بعد العشاء' },
+  { code: 'MED-AML5', genericName: 'أملوديبين', brandName: 'أملور', strength: '5mg', dosageForm: 'tablet', route: 'oral', unit: 'قرص', instructions: 'قرص واحد صباحاً' },
+  { code: 'MED-SALB-INH', genericName: 'سالبوتامول', brandName: 'فنتولين', strength: '100mcg', dosageForm: 'inhaler', route: 'inhalation', unit: 'بخة', instructions: 'بختان عند اللزوم (حد أقصى 8 مرات يومياً)' },
+  { code: 'MED-CTZ10', genericName: 'سيتيريزين', brandName: 'زيرتك', strength: '10mg', dosageForm: 'tablet', route: 'oral', unit: 'قرص', instructions: 'قرص واحد ليلاً' },
+  { code: 'MED-DICLO-GEL', genericName: 'ديكلوفيناك جل', brandName: 'فولتارين إمولجيل', strength: '1%', dosageForm: 'gel', route: 'topical', unit: 'تطبيق موضعي', instructions: 'يوضع على المنطقة المصابة 3-4 مرات يومياً' },
+  { code: 'MED-ORS', genericName: 'محلول معالجة الجفاف', brandName: 'ريهدريد', dosageForm: 'suspension', route: 'oral', unit: 'كيس', instructions: 'يذوّب كيس في لتر ماء وشرب تدريجي', requiresPrescription: false },
+];
+
+const WAREHOUSES = [
+  { code: 'WH-001', name: 'Main Warehouse', nameAr: 'المخزن الرئيسي', type: 'main', location: 'الطابق الأرضي' },
+  { code: 'WH-002', name: 'Pharmacy', nameAr: 'صيدلية', type: 'pharmacy', location: 'قسم الصيدلية' },
+  { code: 'WH-003', name: 'Laboratory', nameAr: 'مختبر', type: 'laboratory', location: 'قسم المختبر' },
+];
+
+const INSURANCE_COMPANIES = [
+  { name: 'التأمين الصحي السعودي', code: 'BUPA-SA', licenseNumber: 'INS-2024-001', contactName: 'خالد العتيبي', phone: '+966112345678', email: 'info@bupa-sa.test', address: 'الرياض، المملكة العربية السعودية' },
+  { name: 'شركة أمان التأمين', code: 'ANSHIN-INS', licenseNumber: 'INS-2024-002', contactName: 'سارة الشمري', phone: '+966118765432', email: 'info@anshin-ins.test', address: 'جدة، المملكة العربية السعودية' },
+];
+
+const PLANS_PER_COMPANY = [
+  { suffix: 'BASIC', name: 'الخطة الأساسية', planType: 'basic', coveragePercent: 70, annualLimit: 50000, visitLimit: 20, deductible: 200, copay: 50 },
+  { suffix: 'STANDARD', name: 'الخطة المعيارية', planType: 'standard', coveragePercent: 85, annualLimit: 100000, visitLimit: 40, deductible: 100, copay: 30 },
+  { suffix: 'PREMIUM', name: 'الخطة المميزة', planType: 'premium', coveragePercent: 95, annualLimit: 200000, visitLimit: 100, deductible: 0, copay: 10 },
+];
+
+const DAYS = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'] as const;
 
 async function seed() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || '');
+    const uri = process.env.MONGODB_URI;
+    if (!uri) {
+      console.error('❌ MONGODB_URI غير محدد في backend/.env');
+      process.exit(1);
+    }
+    if (!uri.includes('doctors-zone')) {
+      console.error('❌ MONGODB_URI لا يشير إلى قاعدة doctors-zone — لن يتم المسح');
+      process.exit(1);
+    }
+
+    await mongoose.connect(uri);
     console.log('📦 متصل بقاعدة البيانات');
 
-    const dayNames = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+    await mongoose.connection.dropDatabase();
+    console.log('🧹 تم مسح قاعدة البيانات بالكامل');
 
-    for (const doc of doctors) {
-      const existingUser = await User.findOne({ email: doc.email });
-      if (existingUser) {
-        await Doctor.updateOne({ user: existingUser._id }, { gender: doc.gender });
-        console.log(`✅ تم تحديث ${doc.name} - الجنس: ${doc.gender === 'female' ? 'أنثى' : 'ذكر'}`);
-        continue;
-      }
+    const accounts: { role: string; email: string; password: string }[] = [];
 
-      const user = await User.create({
-        name: doc.name,
-        email: doc.email,
-        password: '123456',
-        role: 'doctor',
-        isVerified: true,
-        isActive: true,
-      });
+    /* ── الفرع والقسم والتخصص ── */
+    const branch = await Branch.create({
+      name: 'الفرع الرئيسي',
+      nameEn: 'Main Branch',
+      code: 'MAIN',
+      phone: '+201000000001',
+      address: 'القاهرة - المهندسين - شارع جامعة الدول',
+      city: 'القاهرة',
+      isMain: true,
+      isActive: true,
+    });
 
-      const createdDoctor = await Doctor.create({
-        user: user._id,
-        specialty: doc.specialty,
-        gender: (doc as any).gender || 'male',
-        qualifications: doc.qualifications,
-        certifications: [],
-        experience: doc.experience,
-        bio: doc.bio,
-        clinicLocation: doc.clinicLocation,
-        consultationFee: doc.consultationFee,
-        slotDuration: 30,
-        isApproved: true,
-        rating: 0,
-        totalReviews: 0,
-        totalPatients: Math.floor(Math.random() * 200) + 30,
-      });
+    const department = await Department.create({
+      name: 'أمراض القلب والأوعية',
+      nameEn: 'Cardiology',
+      branch: branch._id,
+      order: 1,
+      isActive: true,
+    });
 
-      /* Default weekly schedule (Sat–Thu, 09:00–17:00) so demo availability works */
-      await DoctorSchedule.create({
-        doctor: createdDoctor._id,
-        days: ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday'].map((day) => ({
-          day,
-          isWorking: true,
-          periods: [{ start: '09:00', end: '17:00' }],
-          breaks: [{ start: '13:00', end: '14:00' }],
-        })).concat([{
-          day: 'friday',
-          isWorking: false,
-          periods: [],
-          breaks: [],
-        }]),
-        createdBy: user._id,
-      });
+    const specialty = await Specialty.create({
+      name: 'قلب وأوعية دموية',
+      nameEn: 'Cardiology',
+      description: 'التخصص الطبي لأمراض القلب والأوعية الدموية',
+      department: department._id,
+      order: 1,
+      isActive: true,
+    });
 
-      console.log(`✅ تم إضافة الطبيب: ${doc.name} - ${doc.specialty}`);
-    }
-
-    const patientEmail = 'patient@test.com';
-    const existingPatient = await User.findOne({ email: patientEmail });
-    if (!existingPatient) {
-      const patientUser = await User.create({
-        name: 'عمر المستخدم',
-        email: patientEmail,
-        password: '123456',
-        role: 'patient',
-        isVerified: true,
-        isActive: true,
-      });
-
-      await Patient.create({
-        user: patientUser._id,
-        gender: 'ذكر',
-        allergies: ['بنسلين', 'مكسرات'],
-        chronicDiseases: [{ name: 'سكري من النوع الثاني', diagnosedDate: new Date('2022-03-15'), notes: 'يحتاج متابعة دورية', reminderInterval: 90 }],
-        familyMembers: [
-          { name: 'فاطمة أحمد', relation: 'wife', gender: 'female', dateOfBirth: new Date('1990-05-20'), allergies: [] },
-          { name: 'محمد عمر', relation: 'son', gender: 'male', dateOfBirth: new Date('2018-11-10'), allergies: ['ربو'] },
-          { name: 'نور عمر', relation: 'daughter', gender: 'female', dateOfBirth: new Date('2020-07-03'), allergies: [] },
-        ],
-      });
-
-      console.log('✅ تم إضافة المريض: عمر المستخدم');
-    } else {
-      console.log('⚠️  المريض موجود مسبقاً');
-    }
-
+    /* ── مدير المستشفى ── */
     const adminEmail = process.env.ADMIN_EMAIL;
     const adminPassword = process.env.ADMIN_PASSWORD;
     if (!adminEmail || !adminPassword) {
       console.error('❌ ADMIN_EMAIL و ADMIN_PASSWORD غير محددين في ملف .env');
       process.exit(1);
     }
-    const existingAdmin = await User.findOne({ email: adminEmail });
-    if (!existingAdmin) {
+    const admin = await User.create({
+      name: 'مدير المستشفى',
+      email: adminEmail,
+      password: adminPassword,
+      role: 'hospital_admin',
+      isVerified: true,
+      isActive: true,
+    });
+    accounts.push({ role: 'hospital_admin', email: adminEmail, password: adminPassword });
+
+    /* ── الطبيب ── */
+    const doctorUser = await User.create({
+      name: 'د. أحمد السيد',
+      email: 'doctor@test.com',
+      password: DEFAULT_PASSWORD,
+      role: 'doctor',
+      isVerified: true,
+      isActive: true,
+    });
+    const doctor = await Doctor.create({
+      user: doctorUser._id,
+      specialty: 'قلب وأوعية دموية',
+      specialtyRef: specialty._id,
+      department: department._id,
+      branch: branch._id,
+      gender: 'male',
+      qualifications: ['كلية الطب - جامعة القاهرة', 'بورد أمراض القلب'],
+      certifications: [],
+      experience: 15,
+      bio: 'استشاري أمراض القلب والقسطرة التداخلية',
+      clinicLocation: 'القاهرة - المهندسين - شارع جامعة الدول',
+      consultationFee: 300,
+      slotDuration: 30,
+      isApproved: true,
+      rating: 0,
+      totalReviews: 0,
+      totalPatients: 0,
+    });
+    department.head = doctor._id;
+    await department.save();
+    specialty.doctorsCount = 1;
+    await specialty.save();
+
+    await DoctorSchedule.create({
+      doctor: doctor._id,
+      days: DAYS.slice(0, 6).map((day) => ({
+        day,
+        isWorking: true,
+        periods: [{ start: '09:00', end: '17:00' }],
+        breaks: [{ start: '13:00', end: '14:00' }],
+      })).concat([{ day: 'friday', isWorking: false, periods: [], breaks: [] }]),
+      createdBy: doctorUser._id,
+    });
+    accounts.push({ role: 'doctor', email: 'doctor@test.com', password: DEFAULT_PASSWORD });
+
+    /* ── المريض ── */
+    const patientUser = await User.create({
+      name: 'عمر المستخدم',
+      email: 'patient@test.com',
+      password: DEFAULT_PASSWORD,
+      role: 'patient',
+      isVerified: true,
+      isActive: true,
+    });
+    await Patient.create({
+      user: patientUser._id,
+      gender: 'ذكر',
+      allergies: ['بنسلين', 'مكسرات'],
+      chronicDiseases: [{ name: 'سكري من النوع الثاني', diagnosedDate: new Date('2022-03-15'), notes: 'يحتاج متابعة دورية', reminderInterval: 90 }],
+      familyMembers: [
+        { name: 'فاطمة أحمد', relation: 'wife', gender: 'female', dateOfBirth: new Date('1990-05-20'), allergies: [] },
+        { name: 'محمد عمر', relation: 'son', gender: 'male', dateOfBirth: new Date('2018-11-10'), allergies: ['ربو'] },
+        { name: 'نور عمر', relation: 'daughter', gender: 'female', dateOfBirth: new Date('2020-07-03'), allergies: [] },
+      ],
+    });
+    accounts.push({ role: 'patient', email: 'patient@test.com', password: DEFAULT_PASSWORD });
+
+    /* ── حسابات الموظفين (دور واحد لكل حساب) ── */
+    for (const s of STAFF_ACCOUNTS) {
       await User.create({
-        name: 'مدير المستشفى',
-        email: adminEmail,
-        password: adminPassword,
-        role: 'hospital_admin',
+        name: s.name,
+        email: s.email,
+        password: DEFAULT_PASSWORD,
+        role: s.role as string,
         isVerified: true,
         isActive: true,
       });
-      console.log('✅ تم إضافة مدير المستشفى');
-    } else {
-      existingAdmin.password = adminPassword;
-      await existingAdmin.save();
-      console.log('✅ تم تحديث حساب المدير');
+      accounts.push({ role: s.role, email: s.email, password: DEFAULT_PASSWORD });
     }
 
-    /* ERP staff accounts */
-    const erpStaff = [
-      { name: 'موظف الاستقبال', email: 'reception@drzone.com', role: 'receptionist', password: '123456' },
-      { name: 'المحاسب', email: 'accountant@drzone.com', role: 'accountant', password: '123456' },
-      { name: 'ممرضة', email: 'nurse@drzone.com', role: 'nurse', password: '123456' },
-      { name: 'صيدلي', email: 'pharmacist@drzone.com', role: 'pharmacist', password: '123456' },
-      { name: 'فني مختبر', email: 'labtech@drzone.com', role: 'lab_technician', password: '123456' },
-      { name: 'فني أشعة', email: 'radiology@drzone.com', role: 'radiology_technician', password: '123456' },
-      { name: 'مسؤول التأمين', email: 'insurance@drzone.com', role: 'insurance_officer', password: '123456' },
-      { name: 'مدير المخزون', email: 'inventory@drzone.com', role: 'inventory_manager', password: '123456' },
-      { name: 'مسؤول المشتريات', email: 'procurement@drzone.com', role: 'procurement_officer', password: '123456' },
-      { name: 'أمين الخزينة', email: 'cashier@drzone.com', role: 'cashier', password: '123456' },
-      { name: 'المدير الأعلى', email: process.env.SUPER_ADMIN_EMAIL || 'superadmin@drzone.com', role: 'super_admin', password: process.env.SUPER_ADMIN_PASSWORD || '123456' },
-    ];
-    for (const s of erpStaff) {
-      const exists = await User.findOne({ email: s.email });
-      if (!exists) {
-        await User.create({
-          name: s.name,
-          email: s.email,
-          password: s.password,
-          role: s.role as any,
-          isVerified: true,
+    /* ── إعدادات المستشفى ── */
+    await HospitalSettings.getSingleton();
+
+    /* ── كتالوج الخدمات ── */
+    await Service.insertMany(
+      SERVICES.map((svc) => ({
+        ...svc,
+        currency: 'SAR',
+        active: true,
+        createdBy: admin._id,
+      }))
+    );
+
+    /* ── دليل الأدوية ── */
+    await Medication.insertMany(
+      (MEDICATIONS as any[]).map((med) => ({
+        ...med,
+        active: true,
+        createdBy: admin._id,
+      }))
+    );
+
+    /* ── المستودعات ── */
+    await Warehouse.insertMany(WAREHOUSES);
+
+    /* ── شجرة الحسابات ── */
+    await Account.insertMany(
+      SYSTEM_ACCOUNTS.map((acc) => ({
+        ...acc,
+        level: 0,
+        isActive: true,
+        isSystemAccount: true,
+        description: `System account — ${acc.name}`,
+      }))
+    );
+
+    /* ── الفترة المحاسبية الحالية ── */
+    const now = new Date();
+    await AccountingPeriod.create({
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      startDate: new Date(now.getFullYear(), now.getMonth(), 1),
+      endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999),
+      status: 'open',
+    });
+
+    /* ── شركات التأمين والخطط ── */
+    for (const companyDef of INSURANCE_COMPANIES) {
+      const company = await InsuranceCompany.create({ ...companyDef, isActive: true });
+      for (const planDef of PLANS_PER_COMPANY) {
+        await InsurancePlan.create({
+          insurer: company._id,
+          name: planDef.name,
+          code: `${companyDef.code}-${planDef.suffix}`,
+          planType: planDef.planType,
+          coveragePercent: planDef.coveragePercent,
+          annualLimit: planDef.annualLimit,
+          visitLimit: planDef.visitLimit,
+          deductible: planDef.deductible,
+          copay: planDef.copay,
           isActive: true,
         });
-        console.log(`✅ تم إضافة ${s.name} (${s.role})`);
-      } else if (exists.role !== s.role) {
-        exists.role = s.role as any;
-        await exists.save();
-        console.log(`✅ تم تحديث دور ${s.name} إلى ${s.role}`);
-      } else {
-        console.log(`ℹ️  ${s.name} موجود مسبقاً`);
       }
     }
 
-    /* Hospital settings singleton */
-    const HospitalSettings = (await import('./models/HospitalSettings')).default;
-    await HospitalSettings.getSingleton();
-    console.log('✅ إعدادات المستشفى جاهزة');
-
-    /* Default service catalog (billing Phase 4) */
-    const Service = (await import('./models/Service')).default;
-    const adminUserDoc = await User.findOne({ role: 'hospital_admin' });
-    const catalogDefaults = [
-      { code: 'CONSULTATION', name: 'كشف عادي', category: 'consultation', defaultPrice: 350, description: 'استشارة طبية — كشف' },
-      { code: 'CONSULTATION_FOLLOWUP', name: 'إعادة كشف', category: 'consultation', defaultPrice: 150, description: 'زيارة متابعة خلال أسبوعين' },
-      { code: 'LAB_CBC', name: 'صورة دم كاملة CBC', category: 'lab', defaultPrice: 120 },
-      { code: 'XRAY_CHEST', name: 'أشعة صدر', category: 'imaging', defaultPrice: 200 },
-      { code: 'ULTRASOUND_ABDOMEN', name: 'سونار بالبطن', category: 'imaging', defaultPrice: 400 },
-      { code: 'PROCEDURE_SUTURING', name: 'غرظ جروح', category: 'procedure', defaultPrice: 500 },
-    ];
-    for (const svc of catalogDefaults) {
-      await Service.updateOne(
-        { code: svc.code },
-        {
-          $setOnInsert: {
-            ...svc,
-            currency: 'EGP',
-            active: true,
-            createdBy: adminUserDoc?._id,
-          },
-        },
-        { upsert: true }
-      );
+    /* ── التقرير النهائي ── */
+    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('✅ اكتمل SEED — قاعدة البيانات أعيد بناؤها');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    const roleLabels: Record<string, string> = {
+      hospital_admin: 'مدير المستشفى',
+      doctor: 'طبيب',
+      patient: 'مريض',
+      receptionist: 'استقبال',
+      accountant: 'محاسب',
+      nurse: 'تمريض',
+      pharmacist: 'صيدلي',
+      lab_technician: 'فني مختبر',
+      radiology_technician: 'فني أشعة',
+      insurance_officer: 'مسؤول التأمين',
+      inventory_manager: 'مدير المخزون',
+      procurement_officer: 'مسؤول المشتريات',
+      cashier: 'أمين الخزينة',
+    };
+    for (const acc of accounts) {
+      console.log(`  ${(roleLabels[acc.role] || acc.role).padEnd(18)} | ${acc.email.padEnd(24)} | ${acc.password}`);
     }
-    console.log(`✅ كتالوج الخدمات الافتراضي جاهز (${catalogDefaults.length} خدمة)`);
-
-    /* Medication catalog (pharmacy Phase 6 — master data only, no stock/prices) */
-    const Medication = (await import('./models/Medication')).default;
-    const medicationDefaults = [
-      { code: 'MED-PARA500', genericName: 'باراسيتامول', brandName: 'بانادول', strength: '500mg', dosageForm: 'tablet' as const, route: 'oral' as const, unit: 'قرص', instructions: 'قرص كل 8 ساعات بعد الأكل', requiresPrescription: false },
-      { code: 'MED-IBU400', genericName: 'ايبوبروفين', brandName: 'بروفين', strength: '400mg', dosageForm: 'tablet' as const, route: 'oral' as const, unit: 'قرص', instructions: 'قرص كل 12 ساعة بعد الأكل' },
-      { code: 'MED-AMOX500', genericName: 'أموكسيسيلين', brandName: 'هيباموكس', strength: '500mg', dosageForm: 'capsule' as const, route: 'oral' as const, unit: 'كبسولة', instructions: 'كبسولة كل 12 ساعة لإتمام الكورس' },
-      { code: 'MED-AUG1G', genericName: 'أموكسيسيلين/كلافولانيك', brandName: 'أوجمنتين', strength: '1g', dosageForm: 'tablet' as const, route: 'oral' as const, unit: 'قرص', instructions: 'قرص كل 12 ساعة قبل الأكل' },
-      { code: 'MED-OME20', genericName: 'أوميبرازول', brandName: 'نيوميكس', strength: '20mg', dosageForm: 'capsule' as const, route: 'oral' as const, unit: 'كبسولة', instructions: 'كبسولة واحدة قبل الفطور' },
-      { code: 'MED-MET500', genericName: 'ميتفورمين', brandName: 'جلوكوفاج', strength: '500mg', dosageForm: 'tablet' as const, route: 'oral' as const, unit: 'قرص', instructions: 'قرص مع الوجبات مرتين يومياً' },
-      { code: 'MED-ATOR20', genericName: 'أتورفاستاتين', brandName: 'أتور', strength: '20mg', dosageForm: 'tablet' as const, route: 'oral' as const, unit: 'قرص', instructions: 'قرص واحد بعد العشاء' },
-      { code: 'MED-AML5', genericName: 'أملوديبين', brandName: 'أملور', strength: '5mg', dosageForm: 'tablet' as const, route: 'oral' as const, unit: 'قرص', instructions: 'قرص واحد صباحاً' },
-      { code: 'MED-SALB-INH', genericName: 'سالبوتامول', brandName: 'فنتولين', strength: '100mcg', dosageForm: 'inhaler' as const, route: 'inhalation' as const, unit: 'بخة', instructions: 'بختان عند اللزوم (حد أقصى 8 مرات يومياً)' },
-      { code: 'MED-CTZ10', genericName: 'سيتيريزين', brandName: 'زيرتك', strength: '10mg', dosageForm: 'tablet' as const, route: 'oral' as const, unit: 'قرص', instructions: 'قرص واحد ليلاً' },
-      { code: 'MED-DICLO-GEL', genericName: 'ديكلوفيناك جل', brandName: 'فولتارين إمولجيل', strength: '1%', dosageForm: 'gel' as const, route: 'topical' as const, unit: 'تطبيق موضعي', instructions: 'يوضع على المنطقة المصابة 3-4 مرات يومياً' },
-      { code: 'MED-ORS', genericName: 'محلول معالجة الجفاف', brandName: 'ريهدريد', dosageForm: 'suspension' as const, route: 'oral' as const, unit: 'كيس', instructions: 'يذوّب كيس في لتر ماء وشرب تدريجي', requiresPrescription: false },
-    ];
-    for (const med of medicationDefaults) {
-      await Medication.updateOne(
-        { code: med.code },
-        {
-          $setOnInsert: {
-            ...med,
-            active: true,
-            createdBy: adminUserDoc?._id,
-          },
-        },
-        { upsert: true }
-      );
-    }
-    console.log(`✅ دليل الأدوية جاهز (${medicationDefaults.length} دواء)`);
-
-    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('📋 بيانات تسجيل الدخول:');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('\n👨‍⚕️ الأطباء (كلمة المرور: 123456 للجميع):');
-    console.log('──────────────────────────────');
-    for (const doc of doctors) {
-      console.log(`   ${doc.name.padEnd(16)} | ${doc.email.padEnd(25)} | ${doc.specialty}`);
-    }
-    console.log('\n👤 المريض:');
-    console.log(`   عمر المستخدم          | patient@test.com`);
-    console.log('\n👑 المشرف:');
-    console.log(`   مدير النظام           | ${adminEmail}`);
-    console.log('\n━ كلمة مرور الأطباء والمريض: 123456 ━');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
 
     await mongoose.disconnect();
     process.exit(0);

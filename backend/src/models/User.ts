@@ -4,7 +4,6 @@ import bcrypt from 'bcryptjs';
 export type UserRoleValue =
   | 'patient'
   | 'doctor'
-  | 'super_admin'
   | 'hospital_admin'
   | 'accountant'
   | 'receptionist'
@@ -59,7 +58,7 @@ const userSchema = new Schema<IUserDocument>(
     },
     role: {
       type: String,
-      enum: ['patient', 'doctor', 'super_admin', 'hospital_admin', 'accountant', 'receptionist', 'nurse', 'pharmacist', 'lab_technician', 'radiology_technician', 'inventory_manager', 'procurement_officer', 'insurance_officer', 'cashier'],
+      enum: ['patient', 'doctor', 'hospital_admin', 'accountant', 'receptionist', 'nurse', 'pharmacist', 'lab_technician', 'radiology_technician', 'inventory_manager', 'procurement_officer', 'insurance_officer', 'cashier'],
       default: 'patient',
       index: true,
     },

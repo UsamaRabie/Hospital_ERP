@@ -15,13 +15,13 @@ import toast from 'react-hot-toast';
 import { CalendarClock, Pencil } from 'lucide-react';
 
 const DAY_NAMES: { value: string; label: string }[] = [
-  { value: 'saturday', label: 'السبت' },
-  { value: 'sunday', label: 'الأحد' },
-  { value: 'monday', label: 'الإثنين' },
-  { value: 'tuesday', label: 'الثلاثاء' },
-  { value: 'wednesday', label: 'الأربعاء' },
-  { value: 'thursday', label: 'الخميس' },
-  { value: 'friday', label: 'الجمعة' },
+  { value: 'saturday', label: 'Ø§Ù„Ø³Ø¨Øª' },
+  { value: 'sunday', label: 'Ø§Ù„Ø£Ø­Ø¯' },
+  { value: 'monday', label: 'Ø§Ù„Ø¥Ø«Ù†ÙŠÙ†' },
+  { value: 'tuesday', label: 'Ø§Ù„Ø«Ù„Ø§Ø«Ø§Ø¡' },
+  { value: 'wednesday', label: 'Ø§Ù„Ø£Ø±Ø¨Ø¹Ø§Ø¡' },
+  { value: 'thursday', label: 'Ø§Ù„Ø®Ù…ÙŠØ³' },
+  { value: 'friday', label: 'Ø§Ù„Ø¬Ù…Ø¹Ø©' },
 ];
 
 export default function AdminSchedulesPage() {
@@ -79,7 +79,7 @@ export default function AdminSchedulesPage() {
     setSaving(true);
     try {
       await doctorAdminApi.saveSchedule(editDoctor._id, { days: editDays, slotDuration: editDuration });
-      toast.success('تم حفظ الجدول');
+      toast.success('ØªÙ… Ø­ÙØ¸ Ø§Ù„Ø¬Ø¯ÙˆÙ„');
       setEditDoctor(null);
       load();
     } catch { /* handled */ }
@@ -87,11 +87,11 @@ export default function AdminSchedulesPage() {
   };
 
   return (
-    <DashboardLayout allowedRoles={['hospital_admin', 'super_admin', 'receptionist']}>
+    <DashboardLayout allowedRoles={['hospital_admin', 'receptionist']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><CalendarClock className="h-6 w-6 text-primary" /> جداول دوام الأطباء</h1>
-          <p className="text-muted-foreground mt-1 text-sm">نظرة شاملة على دوام جميع الأطباء — الأطباء لا يعدلون جداولهم بأنفسهم</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><CalendarClock className="h-6 w-6 text-primary" /> Ø¬Ø¯Ø§ÙˆÙ„ Ø¯ÙˆØ§Ù… Ø§Ù„Ø£Ø·Ø¨Ø§Ø¡</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Ù†Ø¸Ø±Ø© Ø´Ø§Ù…Ù„Ø© Ø¹Ù„Ù‰ Ø¯ÙˆØ§Ù… Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø£Ø·Ø¨Ø§Ø¡ â€” Ø§Ù„Ø£Ø·Ø¨Ø§Ø¡ Ù„Ø§ ÙŠØ¹Ø¯Ù„ÙˆÙ† Ø¬Ø¯Ø§ÙˆÙ„Ù‡Ù… Ø¨Ø£Ù†ÙØ³Ù‡Ù…</p>
         </div>
 
         {loading ? (
@@ -107,7 +107,7 @@ export default function AdminSchedulesPage() {
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="font-semibold">د. {(doc.user as any)?.name}</p>
+                        <p className="font-semibold">Ø¯. {(doc.user as any)?.name}</p>
                         <p className="text-xs text-muted-foreground mt-0.5">{(doc.specialtyRef as any)?.name || doc.specialty}</p>
                       </div>
                       {canSchedule && (
@@ -115,7 +115,7 @@ export default function AdminSchedulesPage() {
                       )}
                     </div>
                     {!sched ? (
-                      <p className="text-xs text-muted-foreground">لا يوجد جدول بعد</p>
+                      <p className="text-xs text-muted-foreground">Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ø¬Ø¯ÙˆÙ„ Ø¨Ø¹Ø¯</p>
                     ) : (
                       <>
                         <div className="flex flex-wrap gap-1">
@@ -144,7 +144,7 @@ export default function AdminSchedulesPage() {
         )}
 
         {/* Editor */}
-        <Modal isOpen={!!editDoctor} onClose={() => setEditDoctor(null)} title={`جدول دوام — د. ${(editDoctor?.user as any)?.name || ''}`}>
+        <Modal isOpen={!!editDoctor} onClose={() => setEditDoctor(null)} title={`Ø¬Ø¯ÙˆÙ„ Ø¯ÙˆØ§Ù… â€” Ø¯. ${(editDoctor?.user as any)?.name || ''}`}>
           <div className="space-y-2 max-h-[70vh] overflow-y-auto pl-1">
             {DAY_NAMES.map((dn) => {
               const dayIdx = editDays.findIndex((d) => d.day === dn.value);
@@ -173,27 +173,27 @@ export default function AdminSchedulesPage() {
                           <input type="time" dir="ltr" value={p.start}
                             onChange={(e) => updateDay({ periods: day.periods.map((pp: any, i: number) => i === pi ? { ...pp, start: e.target.value } : pp) })}
                             className="h-9 rounded-md border border-input bg-background px-2 text-sm" />
-                          <span className="text-muted-foreground text-sm">—</span>
+                          <span className="text-muted-foreground text-sm">â€”</span>
                           <input type="time" dir="ltr" value={p.end}
                             onChange={(e) => updateDay({ periods: day.periods.map((pp: any, i: number) => i === pi ? { ...pp, end: e.target.value } : pp) })}
                             className="h-9 rounded-md border border-input bg-background px-2 text-sm" />
                           {day.periods.length > 1 && (
-                            <button className="text-destructive text-xs" onClick={() => updateDay({ periods: day.periods.filter((_: any, i: number) => i !== pi) })}>حذف</button>
+                            <button className="text-destructive text-xs" onClick={() => updateDay({ periods: day.periods.filter((_: any, i: number) => i !== pi) })}>Ø­Ø°Ù</button>
                           )}
                         </div>
                       ))}
                       <button className="text-xs text-primary" onClick={() => updateDay({ periods: [...day.periods, { start: '18:00', end: '21:00' }] })}>
-                        + إضافة فترة
+                        + Ø¥Ø¶Ø§ÙØ© ÙØªØ±Ø©
                       </button>
                     </div>
                   )}
                 </div>
               );
             })}
-            <Input label="مدة الكشف بالدقائق" type="number" value={editDuration} onChange={(e: any) => setEditDuration(Number(e.target.value))} />
+            <Input label="Ù…Ø¯Ø© Ø§Ù„ÙƒØ´Ù Ø¨Ø§Ù„Ø¯Ù‚Ø§Ø¦Ù‚" type="number" value={editDuration} onChange={(e: any) => setEditDuration(Number(e.target.value))} />
             <div className="flex gap-2 justify-end pt-2 sticky bottom-0 bg-background py-2">
-              <Button variant="outline" onClick={() => setEditDoctor(null)}>إلغاء</Button>
-              <Button loading={saving} onClick={save}>حفظ الجدول</Button>
+              <Button variant="outline" onClick={() => setEditDoctor(null)}>Ø¥Ù„ØºØ§Ø¡</Button>
+              <Button loading={saving} onClick={save}>Ø­ÙØ¸ Ø§Ù„Ø¬Ø¯ÙˆÙ„</Button>
             </div>
           </div>
         </Modal>

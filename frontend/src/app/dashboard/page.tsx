@@ -25,7 +25,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!user) { router.push('/login'); return; }
-    const staffRoles = ['admin', 'hospital_admin', 'super_admin', 'receptionist', 'nurse', 'accountant', 'doctor', 'staff'];
+    const staffRoles = ['hospital_admin', 'receptionist', 'nurse', 'accountant', 'doctor'];
     if (staffRoles.includes(user.role)) {
       import('@/components/shared/DashboardLayout').then(({ getRoleHome }) => {
         router.push(getRoleHome(user.role));
@@ -38,7 +38,7 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, [user]);
 
-  if (!user || ['doctor', 'staff', ...['admin', 'hospital_admin', 'super_admin', 'receptionist', 'nurse', 'accountant']].includes(user.role)) {
+  if (!user || ['doctor', 'hospital_admin', 'receptionist', 'nurse', 'accountant'].includes(user.role)) {
     return <DashboardLayout allowedRoles={['patient']}><div /></DashboardLayout>;
   }
 

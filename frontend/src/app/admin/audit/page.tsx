@@ -10,15 +10,12 @@ import toast from 'react-hot-toast';
 import { History } from 'lucide-react';
 
 const roleLabels: Record<string, string> = {
-  super_admin: 'مدير أعلى',
   hospital_admin: 'مدير مستشفى',
-  admin: 'مدير',
   accountant: 'محاسب',
   receptionist: 'استقبال',
   nurse: 'تمريض',
   doctor: 'طبيب',
   patient: 'مريض',
-  staff: 'مساعد طبيب',
   system: 'النظام',
 };
 
@@ -47,7 +44,7 @@ export default function AuditLogPage() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <DashboardLayout allowedRoles={['super_admin', 'hospital_admin', 'admin']}>
+    <DashboardLayout allowedRoles={['hospital_admin']}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2"><History className="h-6 w-6 text-primary" /> سجل التدقيق</h1>

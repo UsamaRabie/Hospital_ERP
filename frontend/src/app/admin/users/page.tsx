@@ -26,16 +26,13 @@ const ROLE_FILTERS = [
 const ROLE_LABELS: Record<string, string> = {
   patient: 'مريض',
   doctor: 'طبيب',
-  staff: 'مساعد طبيب',
   receptionist: 'استقبال',
   nurse: 'تمريض',
   accountant: 'محاسب',
   hospital_admin: 'مدير مستشفى',
-  super_admin: 'مدير أعلى',
-  admin: 'مشرف',
 };
 
-const PROTECTED_ROLES = ['admin', 'super_admin', 'hospital_admin'];
+const PROTECTED_ROLES = ['hospital_admin'];
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<any[]>([]);
@@ -77,7 +74,7 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <DashboardLayout allowedRoles={['hospital_admin', 'super_admin', 'admin']}>
+    <DashboardLayout allowedRoles={['hospital_admin']}>
       <div className="space-y-6">
         <div><h1 className="text-3xl font-bold">إدارة المستخدمين</h1><p className="text-muted-foreground mt-1">حظر أو تفعيل حسابات المستشفى</p></div>
         <div className="flex flex-col sm:flex-row gap-3">

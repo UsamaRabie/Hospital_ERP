@@ -194,19 +194,6 @@ const adminNav: NavItem[] = [
   { label: 'عن المنصة', href: '/about', icon: <Info className="h-[18px] w-[18px]" /> },
 ];
 
-/* Super admin: oversight only */
-const superAdminNav: NavItem[] = [
-  { label: 'لوحة التحكم', href: '/admin/dashboard', icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
-  { label: 'المستخدمون', href: '/admin/users', icon: <Users className="h-[18px] w-[18px]" /> },
-  { label: 'أطباء المستشفى', href: '/admin/doctors', icon: <Stethoscope className="h-[18px] w-[18px]" /> },
-  { label: 'الخدمات والأسعار', href: '/admin/services', icon: <BriefcaseMedical className="h-[18px] w-[18px]" /> },
-  { label: 'الفواتير', href: '/admin/invoices', icon: <FileText className="h-[18px] w-[18px]" /> },
-  { label: 'الموظفون', href: '/employees', icon: <Briefcase className="h-[18px] w-[18px]" /> },
-  { label: 'سجل التدقيق', href: '/admin/audit', icon: <History className="h-[18px] w-[18px]" /> },
-  { label: 'الإعدادات', href: '/admin/settings', icon: <Settings className="h-[18px] w-[18px]" /> },
-  { label: 'عن المنصة', href: '/about', icon: <Info className="h-[18px] w-[18px]" /> },
-];
-
 export function Sidebar() {
   const pathname = usePathname();
   const dispatch = useAppDispatch();
@@ -220,7 +207,6 @@ export function Sidebar() {
       case 'doctor': return doctorNav;
       case 'hospital_admin':
       case 'insurance_officer': return adminNav;
-      case 'super_admin': return superAdminNav;
       case 'accountant': return accountantNav;
       case 'receptionist':
       case 'nurse': return receptionNav;

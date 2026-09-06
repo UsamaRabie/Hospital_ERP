@@ -1,7 +1,6 @@
 export type UserRoleValue =
   | 'patient'
   | 'doctor'
-  | 'super_admin'
   | 'hospital_admin'
   | 'accountant'
   | 'receptionist'

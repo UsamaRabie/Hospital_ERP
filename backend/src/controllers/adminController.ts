@@ -116,7 +116,7 @@ export const toggleUserStatus = async (req: AuthRequest, res: Response, next: Ne
       return;
     }
 
-    if (['admin', 'super_admin', 'hospital_admin'].includes(user.role)) {
+    if (user.role === 'hospital_admin') {
       res.status(403).json({ message: 'لا يمكن تعطيل حساب المشرف' });
       return;
     }
@@ -188,7 +188,7 @@ export const getAllUsers = async (req: AuthRequest, res: Response, next: NextFun
     const pageNum = Number(page);
     const limitNum = Number(limit);
     const query: any = {};
-    const allowedRoles = ['patient', 'doctor', 'super_admin', 'hospital_admin', 'accountant', 'receptionist', 'nurse', 'pharmacist', 'lab_technician', 'radiology_technician', 'inventory_manager', 'procurement_officer', 'insurance_officer', 'cashier'];
+    const allowedRoles = ['patient', 'doctor', 'hospital_admin', 'accountant', 'receptionist', 'nurse', 'pharmacist', 'lab_technician', 'radiology_technician', 'inventory_manager', 'procurement_officer', 'insurance_officer', 'cashier'];
     if (role && allowedRoles.includes(String(role))) query.role = String(role);
     if (search) query.name = { $regex: escapeRegexSafe(String(search).slice(0, 120)), $options: 'i' };
 

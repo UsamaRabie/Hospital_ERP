@@ -51,7 +51,7 @@ router.put('/settings', protect, requirePermission(PERMISSIONS.HOSPITAL_SETTINGS
 function requireAnySettingsRead() {
   return (req: any, res: any, next: any) => {
     const perms = req.user?.permissions || [];
-    if (perms.includes(PERMISSIONS.HOSPITAL_SETTINGS_MANAGE) || req.user?.role === 'super_admin') {
+    if (perms.includes(PERMISSIONS.HOSPITAL_SETTINGS_MANAGE)) {
       return next();
     }
     res.status(403).json({ message: 'ليس لديك الصلاحية لعرض إعدادات المستشفى' });

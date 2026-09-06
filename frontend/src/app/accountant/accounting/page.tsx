@@ -34,15 +34,15 @@ export default function AccountingDashboardPage() {
   }, []);
 
   return (
-    <DashboardLayout allowedRoles={['hospital_admin', 'admin', 'accountant']}>
+    <DashboardLayout allowedRoles={['hospital_admin', 'accountant']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Calculator className="h-6 w-6 text-primary" /> المحاسبة</h1>
-          <p className="text-muted-foreground mt-1 text-sm">نظرة عامة على الحسابات والقيود اليومية والتقارير المالية</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Calculator className="h-6 w-6 text-primary" /> Ø§Ù„Ù…Ø­Ø§Ø³Ø¨Ø©</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Ù†Ø¸Ø±Ø© Ø¹Ø§Ù…Ø© Ø¹Ù„Ù‰ Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª ÙˆØ§Ù„Ù‚ÙŠÙˆØ¯ Ø§Ù„ÙŠÙˆÙ…ÙŠØ© ÙˆØ§Ù„ØªÙ‚Ø§Ø±ÙŠØ± Ø§Ù„Ù…Ø§Ù„ÙŠØ©</p>
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-muted-foreground">جارٍ التحميل...</div>
+          <div className="py-12 text-center text-muted-foreground">Ø¬Ø§Ø±Ù Ø§Ù„ØªØ­Ù…ÙŠÙ„...</div>
         ) : data ? (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -51,7 +51,7 @@ export default function AccountingDashboardPage() {
                   <CardContent className="p-4 text-center">
                     <BookOpen className="h-8 w-8 mx-auto mb-2 text-blue-500" />
                     <p className="text-2xl font-bold">{data.totalAccounts}</p>
-                    <p className="text-sm text-muted-foreground">دليل الحسابات</p>
+                    <p className="text-sm text-muted-foreground">Ø¯Ù„ÙŠÙ„ Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª</p>
                   </CardContent>
                 </Card>
               </Link>
@@ -60,7 +60,7 @@ export default function AccountingDashboardPage() {
                   <CardContent className="p-4 text-center">
                     <FileText className="h-8 w-8 mx-auto mb-2 text-primary" />
                     <p className="text-2xl font-bold">{data.postedJournals}</p>
-                    <p className="text-sm text-muted-foreground">قيود مرحّلة</p>
+                    <p className="text-sm text-muted-foreground">Ù‚ÙŠÙˆØ¯ Ù…Ø±Ø­Ù‘Ù„Ø©</p>
                   </CardContent>
                 </Card>
               </Link>
@@ -69,51 +69,51 @@ export default function AccountingDashboardPage() {
                   <CardContent className="p-4 text-center">
                     <FileText className="h-8 w-8 mx-auto mb-2 text-amber-500" />
                     <p className="text-2xl font-bold">{data.draftJournals}</p>
-                    <p className="text-sm text-muted-foreground">قيود مسودة</p>
+                    <p className="text-sm text-muted-foreground">Ù‚ÙŠÙˆØ¯ Ù…Ø³ÙˆØ¯Ø©</p>
                   </CardContent>
                 </Card>
               </Link>
               <Card>
                 <CardContent className="p-4 text-center">
                   <Calendar className="h-8 w-8 mx-auto mb-2 text-emerald-500" />
-                  <p className="text-lg font-bold">{data.currentPeriod || '—'}</p>
-                  <p className="text-sm text-muted-foreground">الفترة الحالية</p>
+                  <p className="text-lg font-bold">{data.currentPeriod || 'â€”'}</p>
+                  <p className="text-sm text-muted-foreground">Ø§Ù„ÙØªØ±Ø© Ø§Ù„Ø­Ø§Ù„ÙŠØ©</p>
                 </CardContent>
               </Card>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Card>
-                <CardHeader><CardTitle className="text-base">الأصول والخصوم</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">Ø§Ù„Ø£ØµÙˆÙ„ ÙˆØ§Ù„Ø®ØµÙˆÙ…</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-blue-500" /> الأصول</span><span className="font-bold font-mono">{data.totalAssets.toLocaleString('ar-EG')}</span></div>
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-red-500" /> الخصوم</span><span className="font-bold font-mono">{data.totalLiabilities.toLocaleString('ar-EG')}</span></div>
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-emerald-500" /> حقوق الملكية</span><span className="font-bold font-mono">{data.totalEquity.toLocaleString('ar-EG')}</span></div>
+                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-blue-500" /> Ø§Ù„Ø£ØµÙˆÙ„</span><span className="font-bold font-mono">{data.totalAssets.toLocaleString('ar-EG')}</span></div>
+                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-red-500" /> Ø§Ù„Ø®ØµÙˆÙ…</span><span className="font-bold font-mono">{data.totalLiabilities.toLocaleString('ar-EG')}</span></div>
+                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-emerald-500" /> Ø­Ù‚ÙˆÙ‚ Ø§Ù„Ù…Ù„ÙƒÙŠØ©</span><span className="font-bold font-mono">{data.totalEquity.toLocaleString('ar-EG')}</span></div>
                 </CardContent>
               </Card>
               <Card>
-                <CardHeader><CardTitle className="text-base">الإيرادات والمصروفات</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">Ø§Ù„Ø¥ÙŠØ±Ø§Ø¯Ø§Øª ÙˆØ§Ù„Ù…ØµØ±ÙˆÙØ§Øª</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><TrendingUp className="h-4 w-4 text-emerald-500" /> الإيرادات</span><span className="font-bold font-mono">{data.totalRevenue.toLocaleString('ar-EG')}</span></div>
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><TrendingUp className="h-4 w-4 text-red-500" /> المصروفات</span><span className="font-bold font-mono">{data.totalExpense.toLocaleString('ar-EG')}</span></div>
-                  <div className="flex justify-between items-center border-t pt-2"><span className="text-sm font-bold">صافي الدخل</span><span className={`font-bold font-mono ${data.netIncome >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{data.netIncome.toLocaleString('ar-EG')}</span></div>
+                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><TrendingUp className="h-4 w-4 text-emerald-500" /> Ø§Ù„Ø¥ÙŠØ±Ø§Ø¯Ø§Øª</span><span className="font-bold font-mono">{data.totalRevenue.toLocaleString('ar-EG')}</span></div>
+                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><TrendingUp className="h-4 w-4 text-red-500" /> Ø§Ù„Ù…ØµØ±ÙˆÙØ§Øª</span><span className="font-bold font-mono">{data.totalExpense.toLocaleString('ar-EG')}</span></div>
+                  <div className="flex justify-between items-center border-t pt-2"><span className="text-sm font-bold">ØµØ§ÙÙŠ Ø§Ù„Ø¯Ø®Ù„</span><span className={`font-bold font-mono ${data.netIncome >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{data.netIncome.toLocaleString('ar-EG')}</span></div>
                 </CardContent>
               </Card>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Link href="/accountant/accounting/accounts" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">دليل الحسابات</CardContent></Card></Link>
-              <Link href="/accountant/accounting/journals" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">القيود اليومية</CardContent></Card></Link>
-              <Link href="/accountant/accounting/periods" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">الفترات المحاسبية</CardContent></Card></Link>
-              <Link href="/accountant/accounting/reports/trial-balance" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">ميزان المراجعة</CardContent></Card></Link>
-              <Link href="/accountant/accounting/reports/general-ledger" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">دفتر الأستاذ</CardContent></Card></Link>
-              <Link href="/accountant/accounting/reports/profit-loss" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">قائمة الدخل</CardContent></Card></Link>
-              <Link href="/accountant/accounting/reports/balance-sheet" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">الميزانية العمومية</CardContent></Card></Link>
-              <Link href="/accountant/accounting/reports/ar" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">المدينون</CardContent></Card></Link>
+              <Link href="/accountant/accounting/accounts" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">Ø¯Ù„ÙŠÙ„ Ø§Ù„Ø­Ø³Ø§Ø¨Ø§Øª</CardContent></Card></Link>
+              <Link href="/accountant/accounting/journals" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">Ø§Ù„Ù‚ÙŠÙˆØ¯ Ø§Ù„ÙŠÙˆÙ…ÙŠØ©</CardContent></Card></Link>
+              <Link href="/accountant/accounting/periods" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">Ø§Ù„ÙØªØ±Ø§Øª Ø§Ù„Ù…Ø­Ø§Ø³Ø¨ÙŠØ©</CardContent></Card></Link>
+              <Link href="/accountant/accounting/reports/trial-balance" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">Ù…ÙŠØ²Ø§Ù† Ø§Ù„Ù…Ø±Ø§Ø¬Ø¹Ø©</CardContent></Card></Link>
+              <Link href="/accountant/accounting/reports/general-ledger" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">Ø¯ÙØªØ± Ø§Ù„Ø£Ø³ØªØ§Ø°</CardContent></Card></Link>
+              <Link href="/accountant/accounting/reports/profit-loss" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">Ù‚Ø§Ø¦Ù…Ø© Ø§Ù„Ø¯Ø®Ù„</CardContent></Card></Link>
+              <Link href="/accountant/accounting/reports/balance-sheet" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">Ø§Ù„Ù…ÙŠØ²Ø§Ù†ÙŠØ© Ø§Ù„Ø¹Ù…ÙˆÙ…ÙŠØ©</CardContent></Card></Link>
+              <Link href="/accountant/accounting/reports/ar" className="block"><Card className="hover:bg-muted/40 transition-colors cursor-pointer"><CardContent className="p-4 text-center text-sm font-medium">Ø§Ù„Ù…Ø¯ÙŠÙ†ÙˆÙ†</CardContent></Card></Link>
             </div>
           </>
         ) : (
-          <div className="py-12 text-center text-muted-foreground">لا توجد بيانات</div>
+          <div className="py-12 text-center text-muted-foreground">Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¨ÙŠØ§Ù†Ø§Øª</div>
         )}
       </div>
     </DashboardLayout>

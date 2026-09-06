@@ -255,7 +255,6 @@ export const PERMISSIONS = {
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
 export type Role =
-  | 'super_admin'
   | 'hospital_admin'
   | 'accountant'
   | 'receptionist'
@@ -268,8 +267,7 @@ export type Role =
   | 'inventory_manager'
   | 'procurement_officer'
   | 'insurance_officer'
-  | 'staff' // legacy
-  | 'admin'; // legacy
+  | 'cashier';
 
 /* Phase 8 bundles - mirror of backend constants (declared first: no TDZ) */
 const HR_SELF_SERVICE_PERMS: Permission[] = [
@@ -294,7 +292,6 @@ const HR_FINANCE_PERMS: Permission[] = [
 ];
 
 export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
-  super_admin: ['audit.view', 'users.manage', 'hospital.settings.manage', 'doctors.view', 'employees.view', 'appointments.view', 'patients.view'],
   hrSelfService: HR_SELF_SERVICE_PERMS,
   hrFinance: HR_FINANCE_PERMS,
   hospital_admin: [
@@ -446,13 +443,6 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     PERMISSIONS.ANALYTICS_VIEW, PERMISSIONS.ANALYTICS_VIEW_CLINICAL,
     PERMISSIONS.ANALYTICS_VIEW_DOCTORS,
   ],
-  staff: [
-    PERMISSIONS.APPOINTMENTS_VIEW, PERMISSIONS.PATIENTS_VIEW, PERMISSIONS.PATIENTS_SEARCH,
-    PERMISSIONS.MEDICAL_RECORDS_VIEW, PERMISSIONS.MEDICAL_RECORDS_CREATE, PERMISSIONS.MEDICAL_RECORDS_UPDATE,
-    PERMISSIONS.PRESCRIPTIONS_VIEW, PERMISSIONS.PRESCRIPTIONS_CREATE, PERMISSIONS.DOCTORS_VIEW,
-    PERMISSIONS.DIAGNOSTICS_VIEW, PERMISSIONS.DIAGNOSTICS_CREATE, PERMISSIONS.DIAGNOSTICS_REVIEW,
-    ...HR_SELF_SERVICE_PERMS,
-  ],
   lab_technician: [
     PERMISSIONS.DIAGNOSTICS_VIEW, PERMISSIONS.DIAGNOSTICS_ACCEPT, PERMISSIONS.DIAGNOSTICS_PERFORM,
     PERMISSIONS.DIAGNOSTICS_RESULT, PERMISSIONS.DIAGNOSTICS_AMEND,
@@ -493,7 +483,6 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
 };
 
 export function normalizeRole(role?: string): string {
-  if (role === 'admin') return 'hospital_admin';
   return role || '';
 }
 
