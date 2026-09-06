@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { DEFAULT_LIMIT, MAX_LIMIT } from '../utils/pagination';
+import { MAX_LIMIT } from '../utils/pagination';
 
 /**
  * Global request sanitizer for list endpoints.

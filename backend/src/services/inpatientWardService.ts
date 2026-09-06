@@ -1,9 +1,8 @@
 import mongoose from 'mongoose';
-import Ward, { WardType, IWardDocument } from '../models/Ward';
-import Room, { RoomType, RoomStatus, IRoomDocument } from '../models/Room';
-import Bed, { BedStatus, BedType, IBedDocument } from '../models/Bed';
+import Ward, { WardType } from '../models/Ward';
+import Room, { RoomType, RoomStatus } from '../models/Room';
+import Bed, { BedStatus, BedType } from '../models/Bed';
 import Branch from '../models/Branch';
-import InpatientAdmission from '../models/InpatientAdmission';
 import { AppError } from './invoiceService';
 import { logAudit } from './auditService';
 import { parsePagination, paginationMeta } from '../utils/pagination';

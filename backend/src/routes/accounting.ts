@@ -4,8 +4,6 @@ import { protect, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';
 import * as accountingService from '../services/accountingService';
-import * as mapper from '../services/financialAccountingMapper';
-import mongoose from 'mongoose';
 
 const router = Router();
 router.use(protect);

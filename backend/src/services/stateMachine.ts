@@ -2,8 +2,6 @@ import { AppointmentStatus } from '../types';
 import { PERMISSIONS } from '../constants/permissions';
 import { AuthRequest } from '../types';
 
-type TransitionMap = Record<string, AppointmentStatus[]>;
-
 /**
  * Allowed transitions per target status, with the permission(s) required
  * and which source statuses permit the move.

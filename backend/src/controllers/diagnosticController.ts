@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
-import DiagnosticOrder from '../models/DiagnosticOrder';
 import type { DiagnosticDomain } from '../models/DiagnosticOrder';
 import Patient from '../models/Patient';
 import Doctor from '../models/Doctor';

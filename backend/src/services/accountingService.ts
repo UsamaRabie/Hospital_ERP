@@ -11,16 +11,6 @@ import { escapeRegexSafe } from '../utils/helpers';
    HELPERS
    ═══════════════════════════════════════════════════════════════ */
 
-const supportsTransactions = async (): Promise<boolean> => {
-  try {
-    const hello = await mongoose.connection.db!.admin().command({ hello: 1 });
-    return typeof (hello as { msg?: string }).msg === 'string' &&
-      (hello as { msg?: string }).msg!.includes('replica set');
-  } catch {
-    return false;
-  }
-};
-
 function paginationMeta(total: number, page: number, limit: number) {
   return { total, page, limit, pages: Math.ceil(total / limit) };
 }
@@ -219,7 +209,6 @@ export async function createJournal(input: {
   if (accounts.length !== accountIds.length) {
     throw new AppError(400, 'أحد الحسابات غير موجودة', 'ACCOUNT_NOT_FOUND');
   }
-  const accountMap = new Map(accounts.map((a) => [String(a._id), a]));
 
   for (const account of accounts) {
     if (!account.isActive) {

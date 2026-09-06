@@ -1,5 +1,4 @@
 import { Response, NextFunction } from 'express';
-import bcrypt from 'bcryptjs';
 import User from '../models/User';
 import Patient from '../models/Patient';
 import Doctor from '../models/Doctor';

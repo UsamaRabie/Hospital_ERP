@@ -1,5 +1,4 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { AppointmentStatus } from '../types';
 
 export interface IAppointmentDocument extends Document {
   doctor: mongoose.Types.ObjectId;

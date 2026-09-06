@@ -2,7 +2,6 @@ import { Response, NextFunction } from 'express';
 import Patient from '../models/Patient';
 import Doctor from '../models/Doctor';
 import Appointment from '../models/Appointment';
-import User from '../models/User';
 import { AuthRequest } from '../types';
 import { logAudit } from '../services/auditService';
 

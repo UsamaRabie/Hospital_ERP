@@ -1,5 +1,4 @@
 import { Response, NextFunction } from 'express';
-import mongoose from 'mongoose';
 import Patient from '../models/Patient';
 import User from '../models/User';
 import { AuthRequest } from '../types';

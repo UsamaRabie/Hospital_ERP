@@ -113,7 +113,7 @@ export async function createOvertime(req: AuthRequest, actor: ActorContext, payl
   return doc;
 }
 
-export async function approveOvertime(req: AuthRequest, actor: ActorContext, id: string, approvedDays?: string) {
+export async function approveOvertime(req: AuthRequest, actor: ActorContext, id: string) {
   const updated = await OvertimeRequest.findOneAndUpdate(
     { _id: id, status: 'pending' },
     { $set: { status: 'approved', approvedBy: actor.id, approvedAt: new Date() } },

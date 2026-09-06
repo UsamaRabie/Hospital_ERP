@@ -41,7 +41,7 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
       permissions: getPermissionsForRole(role),
     };
     next();
-  } catch (error) {
+  } catch {
     res.status(401).json({ message: 'غير مصرح بالوصول. توكن غير صالح' });
   }
 };

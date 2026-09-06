@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { body, param, query } from 'express-validator';
+import { body, param } from 'express-validator';
 import { protect, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';

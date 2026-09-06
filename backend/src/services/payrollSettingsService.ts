@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import PayrollSettings from '../models/PayrollSettings';
 import { logAudit } from './auditService';
 import { AppError } from './invoiceService';

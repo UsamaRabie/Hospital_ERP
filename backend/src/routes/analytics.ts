@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response } from 'express';
 import { protect, requirePermission } from '../middleware/auth';
 import { PERMISSIONS } from '../constants/permissions';
 import * as analyticsService from '../services/analyticsService';

@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import InpatientAdmission from '../models/InpatientAdmission';
 import InpatientEncounter, { EncounterType, EncounterStatus } from '../models/InpatientEncounter';
 import ProgressNote from '../models/ProgressNote';

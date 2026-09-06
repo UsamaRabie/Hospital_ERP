@@ -1,7 +1,6 @@
 import { Response, NextFunction } from 'express';
 import AuditLog from '../models/AuditLog';
 import { AuthRequest } from '../types';
-import { PERMISSIONS } from '../constants/permissions';
 
 export const getAuditLogs = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {

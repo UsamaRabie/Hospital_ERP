@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import Dispensing, { IDispensingDocument } from '../models/Dispensing';
 import Prescription, { IPrescriptionDocument } from '../models/Prescription';
 import { AppError } from './invoiceService';
-import { statusAfterDispense, statusAfterRestore } from './prescriptionStateMachine';
+import { statusAfterRestore } from './prescriptionStateMachine';
 import { deductStock, receiveStock } from './inventoryService';
 import Warehouse from '../models/Warehouse';
 import InventoryItem from '../models/InventoryItem';
@@ -244,11 +244,9 @@ export async function dispensePrescription(input: DispenseInput): Promise<{
 
   const rxId = toOid(String(rx._id));
   const appliedRestorations: Array<{ itemId: Types.ObjectId; quantity: number }> = [];
-  let appliedIndex = -1;
 
   try {
     for (const p of planned) {
-      appliedIndex += 1;
       const newRemaining = await atomicDecrementItem(
         rxId,
         p.itemId,

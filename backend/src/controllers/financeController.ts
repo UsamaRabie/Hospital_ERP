@@ -1,7 +1,6 @@
 import { Response, NextFunction } from 'express';
 import Expense from '../models/Expense';
 import FinancialTransaction from '../models/FinancialTransaction';
-import Appointment from '../models/Appointment';
 import Invoice from '../models/Invoice';
 import { AuthRequest } from '../types';
 import { logAudit } from '../services/auditService';

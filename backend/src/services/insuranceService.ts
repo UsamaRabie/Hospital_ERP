@@ -113,7 +113,6 @@ export async function getCompanyStats(id: string): Promise<{ company: IInsurance
 
   const planQuery = { insurer: id, isActive: true };
   const policyQuery = { insurer: id, status: 'active' };
-  const claimQuery = { policy: { $in: [] }, status: { $nin: ['draft', 'cancelled'] } };
 
   const [activePlans, activePolicies] = await Promise.all([
     InsurancePlan.countDocuments(planQuery),

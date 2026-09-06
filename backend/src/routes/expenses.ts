@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { body, param, query } from 'express-validator';
+import { body, param } from 'express-validator';
 import { protect, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';
@@ -87,7 +87,7 @@ router.put(
   requirePermission(PERMISSIONS.EXPENSES_SUBMIT),
   validate([idParam]),
   async (req: Request, res: Response) => {
-    const expense = await expenseService.submitExpense(req.params.id, (req as any).user.id);
+    const expense = await expenseService.submitExpense(req.params.id);
     res.json({ data: expense });
   }
 );

@@ -154,7 +154,7 @@ export const getConversations = async (req: AuthRequest, res: Response, next: Ne
         const uid = typeof doc.user === 'object' ? (doc.user as any)._id?.toString() : doc.user.toString();
         doctorMap[uid] = doc._id.toString();
       }
-    } catch (_) { /* some users may not be doctors */ }
+    } catch { /* some users may not be doctors */ }
 
     const result = populatedConversations.map((c: any) => {
       const user = c._id ? (typeof c._id.toObject === 'function' ? c._id.toObject() : c._id) : null;

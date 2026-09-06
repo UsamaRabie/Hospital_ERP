@@ -10,10 +10,9 @@ import {
   addPerformedService,
   removePerformedService,
   completeVisit as completeVisitUseCase,
-  getOwnedVisitOrThrow,
   assertVisitEditable,
 } from '../services/visitService';
-import { createInvoiceFromVisit, AppError } from '../services/invoiceService';
+import { createInvoiceFromVisit } from '../services/invoiceService';
 import { assertDoctorPatientAccess } from '../services/careAccess';
 
 /**

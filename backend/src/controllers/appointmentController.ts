@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import Appointment from '../models/Appointment';
 import Doctor from '../models/Doctor';
 import Patient from '../models/Patient';
+import Review from '../models/Review';
 import User from '../models/User';
 import Visit from '../models/Visit';
 import { postCompletionRevenue } from '../services/visitService';
@@ -896,7 +897,6 @@ export const getPendingReviews = async (req: AuthRequest, res: Response, next: N
       populate: { path: 'user', select: 'name avatar' },
     });
 
-    const Review = require('../models/Review').default;
     const reviews = await Review.find({ patient: patient._id });
 
     const unreviewed = completedAppointments.filter((a) => {

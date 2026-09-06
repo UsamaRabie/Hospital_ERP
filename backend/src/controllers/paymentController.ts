@@ -1,7 +1,6 @@
 import { Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import Payment from '../models/Payment';
-import HospitalSettings from '../models/HospitalSettings';
 import Patient from '../models/Patient';
 import { AuthRequest } from '../types';
 import { AppError } from '../services/invoiceService';

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import Employee, { EmploymentStatus, IEmployeeDocument } from '../models/Employee';
 import JobPosition from '../models/JobPosition';
-import Contract, { ContractStatus, ContractType, IContractDocument } from '../models/Contract';
+import Contract, { ContractStatus, ContractType } from '../models/Contract';
 import User from '../models/User';
 import Department from '../models/Department';
 import Branch from '../models/Branch';

@@ -1,6 +1,4 @@
 import Appointment from '../models/Appointment';
-import User from '../models/User';
-import Doctor from '../models/Doctor';
 import Notification from '../models/Notification';
 import { logger } from './logger';
 import { formatArabicDate, formatTime12h } from './helpers';

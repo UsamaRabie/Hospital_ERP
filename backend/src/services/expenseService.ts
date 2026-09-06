@@ -108,7 +108,7 @@ export async function listExpenses(filters?: {
    EXPENSE WORKFLOW
    ═══════════════════════════════════════════════════════════════ */
 
-export async function submitExpense(id: string, userId: string): Promise<IExpenseDocument> {
+export async function submitExpense(id: string): Promise<IExpenseDocument> {
   const expense = await getExpense(id);
   if (expense.status !== 'draft') throw new AppError(400, 'المصروف ليس في صيغة مسودة', 'EXPENSE_NOT_DRAFT');
 

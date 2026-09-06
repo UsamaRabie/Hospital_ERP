@@ -5,9 +5,8 @@ import PayrollPeriod from '../models/PayrollPeriod';
 import { logAudit } from './auditService';
 import { AppError } from './invoiceService';
 import { parsePagination, paginationMeta } from '../utils/pagination';
-import { ActorContext, hasPermission } from './hrDto';
+import { ActorContext } from './hrDto';
 import type { AuthRequest } from '../types';
-import { PERMISSIONS } from '../constants/permissions';
 
 const ROUND2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 const TYPES: AdjustmentType[] = ['bonus', 'deduction', 'correction'];

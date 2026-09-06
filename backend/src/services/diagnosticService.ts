@@ -336,7 +336,7 @@ export async function cancelOrder(
 
 /* ---------------- RESULT / REPORT LIFECYCLE ---------------- */
 
-interface LabValueInput extends ILabValue {}
+type LabValueInput = ILabValue;
 
 export interface SubmitResultInput {
   values?: LabValueInput[];

@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Types } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 import { IPrescriptionItemSnapshot } from './Prescription';
 
 /* Dispensing is a separate bounded entity (see PHARMACY-ARCHITECTURE.md):

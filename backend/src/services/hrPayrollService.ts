@@ -1,4 +1,4 @@
-import mongoose, { AnyBulkWriteOperation, PipelineStage } from 'mongoose';
+import mongoose, { AnyBulkWriteOperation } from 'mongoose';
 import PayrollPeriod, { PayrollPeriodStatus } from '../models/PayrollPeriod';
 import PayrollRecord, { ISalarySnapshot, IPayrollRecordDocument } from '../models/PayrollRecord';
 import PayrollAdjustment from '../models/PayrollAdjustment';
@@ -21,8 +21,7 @@ import { ActorContext, sanitizePayrollForActor } from './hrDto';
 import type { AuthRequest } from '../types';
 import { computePayroll, countLeaveDays, round2 } from '../utils/payrollMath';
 import { holidaysInRange } from './hrAttendanceService';
-import { buildPayrollRules, buildOvertimeRules, getSettingsDoc } from './payrollSettingsService';
-import { PERMISSIONS } from '../constants/permissions';
+import { buildPayrollRules, buildOvertimeRules } from './payrollSettingsService';
 
 function dateOnly(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));

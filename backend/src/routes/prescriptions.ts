@@ -5,7 +5,6 @@ import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';
 import {
   createPrescription,
-  createVisitPrescription,
   updatePrescriptionDraft,
   issuePrescriptionEndpoint,
   getMyPrescriptions,

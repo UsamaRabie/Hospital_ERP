@@ -6,12 +6,9 @@ import Invoice from '../models/Invoice';
 import Payment from '../models/Payment';
 import InsuranceClaim from '../models/InsuranceClaim';
 import InsurancePolicy from '../models/InsurancePolicy';
-import InsuranceCompany from '../models/InsuranceCompany';
 import FinancialTransaction from '../models/FinancialTransaction';
-import JournalEntry from '../models/JournalEntry';
 import Expense from '../models/Expense';
 import SupplierSettlement from '../models/SupplierSettlement';
-import TreasuryAccount from '../models/TreasuryAccount';
 import CashMovement from '../models/CashMovement';
 import CashDrawer from '../models/CashDrawer';
 import CashierSession from '../models/CashierSession';
@@ -23,14 +20,12 @@ import Prescription from '../models/Prescription';
 import Service from '../models/Service';
 import Doctor from '../models/Doctor';
 import Department from '../models/Department';
-import Branch from '../models/Branch';
 
 import * as accountingService from './accountingService';
 import * as treasuryService from './treasuryService';
 import * as expenseService from './expenseService';
 import * as supplierSettlementService from './supplierSettlementService';
 import * as insuranceService from './insuranceService';
-import * as inventoryService from './inventoryService';
 import { round2 } from './billingMath';
 
 /* ═══════════════════════════════════════════════════════════════
@@ -79,7 +74,7 @@ function buildDateRangeMatch(
 function buildPreviousPeriodMatch(
   startDate?: string,
   endDate?: string,
-  dateField = 'createdAt'
+  _dateField = 'createdAt'
 ): { $gte: Date; $lt: Date } {
   const currentStart = startDate ? new Date(startDate) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const currentEnd = endDate ? new Date(endDate) : new Date();
@@ -96,10 +91,6 @@ function calculatePercentageChange(current: number, previous: number): number | 
   const result = ((current - previous) / previous) * 100;
   if (!isFinite(result)) return null;
   return round2(result);
-}
-
-function safeNumber(val: unknown): number {
-  return typeof val === 'number' && isFinite(val) ? val : 0;
 }
 
 function defaultPeriod(): PeriodRange {
@@ -157,7 +148,6 @@ export async function getExecutiveDashboard(params: AnalyticsParams): Promise<{
   const matchDate = buildDateRangeMatch(period.startDate, period.endDate, 'date');
   const matchCreated = buildDateRangeMatch(period.startDate, period.endDate, 'createdAt');
   const matchVisitDate = buildDateRangeMatch(period.startDate, period.endDate, 'visitDate');
-  const matchTxDate = buildDateRangeMatch(period.startDate, period.endDate, 'transactionDate');
 
   const branchFilter: Record<string, unknown> = {};
   const deptFilter: Record<string, unknown> = {};
@@ -980,7 +970,7 @@ export async function getFinancialOverview(params: AnalyticsParams): Promise<{
 }> {
   const period = resolvePeriod(params);
 
-  const [pnl, balanceSheet, arData, apData, treasuryDash, expenseDash, collectionAgg, revenueByCat, expByCat, revTrend, expTrend, colTrend] = await Promise.all([
+  const [pnl, _balanceSheet, arData, apData, treasuryDash, _expenseDash, collectionAgg, revenueByCat, expByCat, revTrend, expTrend, colTrend] = await Promise.all([
     accountingService.getProfitAndLoss({ dateFrom: period.startDate, dateTo: period.endDate }),
     accountingService.getBalanceSheet({ asOfDate: period.endDate }),
     accountingService.getAccountsReceivable(),
@@ -1687,7 +1677,7 @@ export async function getInventoryAnalytics(params: AnalyticsParams): Promise<{
 }> {
   const period = resolvePeriod(params);
 
-  const [valueAgg, lowStock, outOfStock, movementVolume, byCategory, byBranch, topConsumed] = await Promise.all([
+  const [valueAgg, lowStock, outOfStock, movementVolume, byCategory, _byBranch, topConsumed] = await Promise.all([
     StockBatch.aggregate([
       { $match: { status: 'active' } },
       {

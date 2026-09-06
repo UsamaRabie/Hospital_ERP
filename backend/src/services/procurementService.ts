@@ -5,7 +5,7 @@ import PurchaseOrder from '../models/PurchaseOrder';
 import GoodsReceipt from '../models/GoodsReceipt';
 import FinancialTransaction from '../models/FinancialTransaction';
 import Warehouse from '../models/Warehouse';
-import { receiveStock, adjustStock, type ApplyMovementInput } from './inventoryService';
+import { receiveStock, adjustStock } from './inventoryService';
 import { AppError } from './invoiceService';
 import { round2 } from './billingMath';
 import { nextSequence, nextPRNumber, nextPONumber, nextGRNNumber, nextRFQNumber, nextQuotationNumber, nextReturnNumber, nextSupplierInvoiceNumber, nextBudgetNumber, nextEvaluationNumber } from './counterService';

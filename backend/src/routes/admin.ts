@@ -34,7 +34,7 @@ router.put(
         resource: 'User',
         resourceId: req.params.id,
       });
-    } catch (e) {
+    } catch {
       /* non-blocking */
     }
     next();

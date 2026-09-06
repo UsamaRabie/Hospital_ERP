@@ -56,7 +56,6 @@ export async function sendWhatsAppMessage(patientPhone: string, message: string)
       });
 
       if (!response.ok) {
-        const err = await response.text();
         logger.error('[WhatsApp] API error', { status: response.status });
         return false;
       }

@@ -59,7 +59,7 @@ interface WorkingPeriods {
 async function resolveWorkingPeriods(
   doctorId: string,
   date: Date,
-  slotDuration: number
+  _slotDuration: number
 ): Promise<{ working: boolean; periods: WorkingPeriods; reason?: string }> {
   const doctor = await Doctor.findById(doctorId).lean();
   if (!doctor) return { working: false, periods: { periods: [], breaks: [] }, reason: 'doctor_not_found' };

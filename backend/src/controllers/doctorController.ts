@@ -2,9 +2,8 @@ import { Response, NextFunction } from 'express';
 import Doctor from '../models/Doctor';
 import User from '../models/User';
 import Appointment from '../models/Appointment';
-import Review from '../models/Review';
 import { AuthRequest } from '../types';
-import { analyzeSymptomsWithAI, getLocalSpecialties, SPECIALTY_SYNONYMS } from '../utils/gemini';
+import { analyzeSymptomsWithAI, SPECIALTY_SYNONYMS } from '../utils/gemini';
 import { resolveDoctorForUser } from '../utils/doctorResolver';
 import { getRangeAvailability } from '../services/appointmentEngine';
 import { escapeRegexSafe } from '../utils/helpers';
@@ -311,7 +310,6 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     const [
       totalAppointments,

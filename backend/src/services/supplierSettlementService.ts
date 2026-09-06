@@ -86,7 +86,7 @@ export async function listSettlements(filters?: {
    SETTLEMENT WORKFLOW
    ═══════════════════════════════════════════════════════════════ */
 
-export async function submitSettlement(id: string, userId: string): Promise<ISupplierSettlementDocument> {
+export async function submitSettlement(id: string): Promise<ISupplierSettlementDocument> {
   const settlement = await getSettlement(id);
   if (settlement.status !== 'draft') throw new AppError(400, 'التسوية ليست في صيغة مسودة', 'SETTLEMENT_NOT_DRAFT');
 

@@ -5,7 +5,6 @@ import Employee from '../models/Employee';
 import Branch from '../models/Branch';
 import Bed, { BedStatus } from '../models/Bed';
 import Ward from '../models/Ward';
-import Room from '../models/Room';
 import AdmissionRequest, { AdmissionRequestStatus, AdmissionType, AdmissionPriority } from '../models/AdmissionRequest';
 import InpatientAdmission, { InpatientAdmissionStatus } from '../models/InpatientAdmission';
 import BedTransfer, { BedTransferStatus } from '../models/BedTransfer';

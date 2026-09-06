@@ -1,5 +1,4 @@
-import mongoose from 'mongoose';
-import InpatientAdmission, { DischargeDisposition, InpatientAdmissionStatus, IInpatientAdmissionDocument } from '../models/InpatientAdmission';
+import InpatientAdmission, { DischargeDisposition, InpatientAdmissionStatus } from '../models/InpatientAdmission';
 import DischargePlan, { DischargeReadiness } from '../models/DischargePlan';
 import DischargeSummary from '../models/DischargeSummary';
 import Bed from '../models/Bed';

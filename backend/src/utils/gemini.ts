@@ -29,18 +29,6 @@ function generateStems(word: string): string[] {
   return stems;
 }
 
-function normalizeArabic(text: string): string {
-  return text
-    .replace(/[إأآا]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/ؤ/g, 'و')
-    .replace(/ئ/g, 'ي')
-    .replace(/[^ا-ي\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 interface StemEntry {
   stems: string[];
   specialty: string;
@@ -93,44 +81,6 @@ const STEM_MAP: StemEntry[] = [
   // أورام (Oncology)
   { stems: ['ورم', 'اورام', 'أورام', 'سرطان', 'سرط', 'خبيث', 'حميد', 'انتشار', 'كتل', 'تكيس', 'كيمي', 'إشع', 'اشع', 'علاج', 'الاورام', 'الأورام'], specialty: 'أورام', weight: 9 },
 ];
-
-function matchLocal(symptoms: string): string | null {
-  const cleaned = symptoms.replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
-  const words = cleaned.split(/\s+/).filter((w) => w.length > 0 && !ARABIC_STOP_WORDS.has(w));
-
-  interface Score { specialty: string; count: number; totalWeight: number }
-  const scores = new Map<string, Score>();
-
-  for (const word of words) {
-    if (word.length < 2) continue;
-    const stems = generateStems(word);
-
-    for (const stem of stems) {
-      if (stem.length < 2) continue;
-
-      for (const entry of STEM_MAP) {
-        for (const target of entry.stems) {
-          const tn = target.replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-          if (stem.includes(tn) || tn.includes(stem) || stem === tn) {
-            const current = scores.get(entry.specialty);
-            const weight = entry.weight * (stem === tn ? 2 : 1);
-            scores.set(entry.specialty, {
-              specialty: entry.specialty,
-              count: (current?.count || 0) + 1,
-              totalWeight: (current?.totalWeight || 0) + weight,
-            });
-            break;
-          }
-        }
-      }
-    }
-  }
-
-  if (scores.size === 0) return null;
-
-  const sorted = Array.from(scores.values()).sort((a, b) => b.totalWeight - a.totalWeight);
-  return sorted[0].specialty;
-}
 
 function matchLocalTop(symptoms: string, minScore?: number): { specialty: string; score: number }[] {
   const cleaned = symptoms.replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
