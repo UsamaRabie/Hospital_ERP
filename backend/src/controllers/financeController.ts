@@ -4,6 +4,8 @@ import FinancialTransaction from '../models/FinancialTransaction';
 import Invoice from '../models/Invoice';
 import { AuthRequest } from '../types';
 import { logAudit } from '../services/auditService';
+import { nextExpenseNumber } from '../services/counterService';
+import { round2 } from '../services/billingMath';
 
 /* ============ EXPENSES ============ */
 
@@ -51,8 +53,20 @@ export const createExpense = async (req: AuthRequest, res: Response, next: NextF
     const body: Record<string, unknown> = {};
     for (const key of allowed) if ((req.body as Record<string, unknown>)[key] !== undefined) body[key] = (req.body as Record<string, unknown>)[key];
 
+    const amount = round2(Number(body.amount));
+    const taxAmount = round2(Number((body.taxAmount as number) ?? 0));
+    if (!Number.isFinite(amount) || amount <= 0) {
+      res.status(400).json({ success: false, message: 'مبلغ المصروف مطلوب وأكبر من صفر' });
+      return;
+    }
+
     const expense = await Expense.create({
       ...body,
+      amount,
+      taxAmount,
+      totalAmount: round2(amount + taxAmount),
+      expenseNumber: await nextExpenseNumber(),
+      requestedBy: req.user?.id,
       createdBy: req.user?.id,
     });
 

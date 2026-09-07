@@ -77,7 +77,6 @@ export default function ProfilePage() {
     setTgLoading(true);
     try {
       const res = await telegramApi.generateLink();
-      console.log('[TG] Generated link:', res.data.link);
       window.open(res.data.link, '_blank');
       toast.success('تم فتح Telegram. اضغط "Start" لربط الحساب.');
       setTimeout(() => loadTelegramStatus(), 5000);

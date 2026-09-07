@@ -79,5 +79,8 @@ financialTransactionSchema.index({ payment: 1 }, { unique: true, sparse: true })
 financialTransactionSchema.index({ reversedPayment: 1 }, { unique: true, sparse: true });
 financialTransactionSchema.index({ payroll: 1 }, { unique: true, sparse: true });
 financialTransactionSchema.index({ goodsReceipt: 1 }, { unique: true, sparse: true });
+/* analytics breakdowns (revenue-by-department/doctor over date ranges) */
+financialTransactionSchema.index({ department: 1, transactionDate: -1 });
+financialTransactionSchema.index({ doctor: 1, transactionDate: -1 });
 
 export default mongoose.model<IFinancialTransactionDocument>('FinancialTransaction', financialTransactionSchema);

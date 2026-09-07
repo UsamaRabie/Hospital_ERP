@@ -372,8 +372,10 @@ export async function confirmDeposit(input: {
   if (!deposit) throw new AppError(404, 'الإيداع غير موجود', 'DEPOSIT_NOT_FOUND');
   if (deposit.status !== 'pending') throw new AppError(400, 'الإيداع ليس قيد المراجعة', 'DEPOSIT_NOT_PENDING');
 
-  return CashDeposit.findByIdAndUpdate(
-    input.depositId,
+  /* Guarded flip + balance credit: only one confirmer wins; the amount is
+     credited to the destination treasury account so transfers can execute. */
+  const confirmed = await CashDeposit.findOneAndUpdate(
+    { _id: input.depositId, status: 'pending' },
     {
       $set: {
         status: 'confirmed',
@@ -382,7 +384,15 @@ export async function confirmDeposit(input: {
       },
     },
     { new: true }
-  ) as Promise<ICashDepositDocument>;
+  );
+  if (!confirmed) throw new AppError(409, 'تم البت في هذا الإيداع مسبقاً', 'DEPOSIT_ALREADY_DECIDED');
+
+  await TreasuryAccount.updateOne(
+    { _id: deposit.treasuryAccount },
+    { $inc: { balance: round2(deposit.amount) } }
+  );
+
+  return confirmed as unknown as ICashDepositDocument;
 }
 
 export async function rejectDeposit(input: {
@@ -585,28 +595,46 @@ export async function completeTransfer(input: {
   if (!transfer) throw new AppError(404, 'التحويل غير موجود', 'TRANSFER_NOT_FOUND');
   if (transfer.status !== 'approved') throw new AppError(400, 'التحويل ليس معتمداً', 'TRANSFER_NOT_APPROVED');
 
-  const fromAcc = await TreasuryAccount.findById(transfer.fromAccount);
-  const toAcc = await TreasuryAccount.findById(transfer.toAccount);
-  if (!fromAcc || !toAcc) throw new AppError(404, 'حساب خزني غير موجود', 'TREASURY_ACCOUNT_NOT_FOUND');
-  if (fromAcc.balance < transfer.amount) throw new AppError(400, 'الرصيد غير كافٍ', 'INSUFFICIENT_BALANCE');
+  /* Atomic balance step — MongoDB serializes match+modify per document, so
+     two racing completions can never both pass the balance guard. */
+  const deducted = await TreasuryAccount.updateOne(
+    { _id: transfer.fromAccount, balance: { $gte: transfer.amount } },
+    { $inc: { balance: -transfer.amount } }
+  );
+  if (deducted.matchedCount === 0) {
+    throw new AppError(400, 'الرصيد غير كافٍ', 'INSUFFICIENT_BALANCE');
+  }
 
-  fromAcc.balance = round2(fromAcc.balance - transfer.amount);
-  toAcc.balance = round2(toAcc.balance + transfer.amount);
-  await fromAcc.save();
-  await toAcc.save();
+  const credited = await TreasuryAccount.updateOne(
+    { _id: transfer.toAccount },
+    { $inc: { balance: transfer.amount } }
+  );
+  if (credited.matchedCount === 0) {
+    await TreasuryAccount.updateOne({ _id: transfer.fromAccount }, { $inc: { balance: transfer.amount } });
+    throw new AppError(404, 'حساب خزني غير موجود', 'TREASURY_ACCOUNT_NOT_FOUND');
+  }
 
-  return TreasuryTransfer.findByIdAndUpdate(
-      input.transferId,
-      {
-        $set: {
-          status: 'completed',
-          completedBy: new mongoose.Types.ObjectId(input.completedBy),
-          completedAt: new Date(),
-          bankReference: input.bankReference,
-        },
+  /* Flip guarded on original status — only one racer wins; the loser rolls
+     back the balances it just moved. */
+  const completed = await TreasuryTransfer.findOneAndUpdate(
+    { _id: input.transferId, status: 'approved' },
+    {
+      $set: {
+        status: 'completed',
+        completedBy: new mongoose.Types.ObjectId(input.completedBy),
+        completedAt: new Date(),
+        bankReference: input.bankReference,
       },
-      { new: true }
-    ) as Promise<ITreasuryTransferDocument>;
+    },
+    { new: true }
+  );
+  if (!completed) {
+    await TreasuryAccount.updateOne({ _id: transfer.fromAccount }, { $inc: { balance: transfer.amount } });
+    await TreasuryAccount.updateOne({ _id: transfer.toAccount }, { $inc: { balance: -transfer.amount } });
+    throw new AppError(409, 'تم تنفيذ التحويل بالفعل', 'TRANSFER_ALREADY_COMPLETED');
+  }
+
+  return completed as unknown as ITreasuryTransferDocument;
 }
 
 export async function cancelTransfer(input: {

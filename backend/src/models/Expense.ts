@@ -17,6 +17,7 @@ export interface IExpenseDocument extends Document {
   branch?: mongoose.Types.ObjectId;
   supplier?: mongoose.Types.ObjectId;
   invoiceRef?: string;
+  expenseDate: Date;
   dueDate?: Date;
   paymentMethod: string;
   status: ExpenseStatus;
@@ -63,6 +64,7 @@ const expenseSchema = new Schema<IExpenseDocument>(
     branch: { type: Schema.Types.ObjectId, ref: 'Branch' },
     supplier: { type: Schema.Types.ObjectId, ref: 'Supplier' },
     invoiceRef: { type: String, trim: true, maxlength: 100 },
+    expenseDate: { type: Date, default: Date.now },
     dueDate: { type: Date },
     paymentMethod: { type: String, enum: ['cash', 'card', 'bank_transfer', 'check', 'other'], default: 'cash' },
     status: {
@@ -98,6 +100,7 @@ expenseSchema.index({ status: 1, category: 1 });
 expenseSchema.index({ requestedBy: 1 });
 expenseSchema.index({ department: 1, status: 1 });
 expenseSchema.index({ supplier: 1 });
+expenseSchema.index({ expenseDate: -1 });
 expenseSchema.index({ createdAt: -1 });
 
 export default mongoose.model<IExpenseDocument>('Expense', expenseSchema);

@@ -117,4 +117,8 @@ userSchema.methods.toJSON = function () {
   return obj;
 };
 
+/* Admin list queries: filter by role/isActive, newest first */
+userSchema.index({ role: 1, createdAt: -1 });
+userSchema.index({ isActive: 1, createdAt: -1 });
+
 export default mongoose.model<IUserDocument>('User', userSchema);

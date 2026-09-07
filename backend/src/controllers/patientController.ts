@@ -426,11 +426,19 @@ export const getMyTreatments = async (req: AuthRequest, res: Response, next: Nex
       filter.familyMemberId = { $exists: false };
     }
 
-    const treatments = await Appointment.find(filter)
-      .populate({ path: 'doctor', populate: { path: 'user', select: 'name' } })
-      .select('date startTime treatment doctor familyMemberName')
-      .sort({ date: -1 });
+    const pageNum = Math.max(Number(req.query.page) || 1, 1);
+    const limitNum = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
+    const [treatments, total] = await Promise.all([
+      Appointment.find(filter)
+        .populate({ path: 'doctor', populate: { path: 'user', select: 'name' } })
+        .select('date startTime treatment doctor familyMemberName')
+        .sort({ date: -1 })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum)
+        .lean(),
+      Appointment.countDocuments(filter),
+    ]);
 
-    res.json({ success: true, treatments });
+    res.json({ success: true, treatments, pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) } });
   } catch (error) { next(error); }
 };

@@ -54,5 +54,6 @@ const reviewSchema = new Schema<IReviewDocument>(
 
 reviewSchema.index({ doctor: 1, rating: -1 });
 reviewSchema.index({ patient: 1 });
+reviewSchema.index({ createdAt: -1 });
 
 export default mongoose.model<IReviewDocument>('Review', reviewSchema);

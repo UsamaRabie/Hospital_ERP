@@ -121,12 +121,16 @@ export const toggleUserStatus = async (req: AuthRequest, res: Response, next: Ne
       return;
     }
 
-    user.isActive = !user.isActive;
-    await user.save();
+    /* Atomic flip — sequential toggles can't lose updates */
+    const updated = await User.findByIdAndUpdate(
+      req.params.id,
+      [{ $set: { isActive: { $not: '$isActive' } } }],
+      { new: true }
+    );
 
     res.json({
       success: true,
-      message: `تم ${user.isActive ? 'تفعيل' : 'تعطيل'} الحساب بنجاح`,
+      message: `تم ${updated?.isActive ? 'تفعيل' : 'تعطيل'} الحساب بنجاح`,
     });
   } catch (error) {
     next(error);
