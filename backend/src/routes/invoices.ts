@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { body, param } from 'express-validator';
-import { protect, requirePermission, authorize } from '../middleware/auth';
+import { protect, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';
 import {
@@ -20,7 +20,7 @@ const router = Router();
 router.use(protect);
 
 /* Patient self-service — MUST be declared before /:id */
-router.get('/my', authorize('patient'), getMyInvoices);
+router.get('/my', requirePermission(PERMISSIONS.PORTAL_BILLING), getMyInvoices);
 
 const itemRules = [
   body('items').isArray({ min: 1, max: 100 }).withMessage('بنود الفاتورة مطلوبة'),

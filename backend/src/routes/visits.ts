@@ -22,7 +22,7 @@ const router = Router();
 
 router.use(protect);
 
-router.get('/my', getMyVisits); // patient's own visits
+router.get('/my', requirePermission(PERMISSIONS.PORTAL_RECORDS), getMyVisits); // patient's own visits
 router.get('/queue', requirePermission(PERMISSIONS.QUEUE_VIEW), getConsultationQueue);
 router.get(
   '/patient/:patientId',

@@ -5,11 +5,12 @@ import {
   respondToReview,
   deleteReview,
 } from '../controllers/reviewController';
-import { protect, authorize } from '../middleware/auth';
+import { protect, authorize, requirePermission } from '../middleware/auth';
+import { PERMISSIONS } from '../constants/permissions';
 
 const router = Router();
 
-router.post('/', protect, authorize('patient'), createReview);
+router.post('/', protect, requirePermission(PERMISSIONS.PORTAL_APPOINTMENTS), createReview);
 router.get('/doctor/:doctorId', getDoctorReviews);
 router.put('/:id/respond', protect, authorize('doctor'), respondToReview);
 router.delete('/:id', protect, authorize('hospital_admin', 'patient'), deleteReview);

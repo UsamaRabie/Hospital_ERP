@@ -159,8 +159,13 @@ router.post(
 );
 
 /* -------- Patient self-service -------- */
-router.get('/my/results', myResultsHandler);
-router.get('/my/results/:id', validate([param('id').isMongoId().withMessage('معرف غير صالح')]), myResultDetailHandler);
+router.get('/my/results', requirePermission(PERMISSIONS.PORTAL_RESULTS), myResultsHandler);
+router.get(
+  '/my/results/:id',
+  requirePermission(PERMISSIONS.PORTAL_RESULTS),
+  validate([param('id').isMongoId().withMessage('معرف غير صالح')]),
+  myResultDetailHandler
+);
 
 /* -------- Medical-record timeline (bounded references) -------- */
 router.get(

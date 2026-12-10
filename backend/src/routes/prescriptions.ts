@@ -38,6 +38,7 @@ const itemLineValidators = [
 /* Patient's own prescriptions — MUST be declared before /:id */
 router.get(
   '/my',
+  requirePermission(PERMISSIONS.PORTAL_PRESCRIPTIONS),
   validate([
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),

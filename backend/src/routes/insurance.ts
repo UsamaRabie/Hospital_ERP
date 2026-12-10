@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { body, param, query } from 'express-validator';
 import { PERMISSIONS } from '../constants/permissions';
 import { protect, requirePermission } from '../middleware/auth';
@@ -536,29 +536,44 @@ router.get(
 /* ==================== PATIENT (own data) ==================== */
 router.get(
   '/my-policies',
-  async (req: Request, res: Response) => {
-    const result = await insuranceService.getMyPolicies((req as any).user.id);
-    res.json({ data: result });
+  requirePermission(PERMISSIONS.PORTAL_INSURANCE),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await insuranceService.getMyPolicies((req as any).user.id);
+      res.json({ data: result });
+    } catch (error) {
+      next(error);
+    }
   }
 );
 
 router.get(
   '/my-claims',
-  async (req: Request, res: Response) => {
-    const result = await insuranceService.getMyClaims((req as any).user.id, {
-      page: req.query.page ? Number(req.query.page) : undefined,
-      limit: req.query.limit ? Number(req.query.limit) : undefined,
-    });
-    res.json({ data: result.data, pagination: result.pagination });
+  requirePermission(PERMISSIONS.PORTAL_INSURANCE),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await insuranceService.getMyClaims((req as any).user.id, {
+        page: req.query.page ? Number(req.query.page) : undefined,
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
+      });
+      res.json({ data: result.data, pagination: result.pagination });
+    } catch (error) {
+      next(error);
+    }
   }
 );
 
 router.get(
   '/my-claims/:id',
+  requirePermission(PERMISSIONS.PORTAL_INSURANCE),
   validate([idParam]),
-  async (req: Request, res: Response) => {
-    const result = await insuranceService.getMyClaimDetail((req as any).user.id, req.params.id);
-    res.json({ data: result });
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await insuranceService.getMyClaimDetail((req as any).user.id, req.params.id);
+      res.json({ data: result });
+    } catch (error) {
+      next(error);
+    }
   }
 );
 

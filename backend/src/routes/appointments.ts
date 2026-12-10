@@ -33,9 +33,9 @@ const bookingRules = [
   body('reason').optional().trim().isLength({ max: 500 }).withMessage('سبب الزيارة طويل جداً'),
 ];
 
-router.post('/', rateLimiters.booking, protect, authorize('patient'), validate(bookingRules), bookAppointment);
-router.get('/my-appointments', protect, authorize('patient'), getPatientAppointments);
-router.get('/pending-reviews', protect, authorize('patient'), getPendingReviews);
+router.post('/', rateLimiters.booking, protect, requirePermission(PERMISSIONS.PORTAL_APPOINTMENTS), validate(bookingRules), bookAppointment);
+router.get('/my-appointments', protect, requirePermission(PERMISSIONS.PORTAL_APPOINTMENTS), getPatientAppointments);
+router.get('/pending-reviews', protect, requirePermission(PERMISSIONS.PORTAL_APPOINTMENTS), getPendingReviews);
 
 /* Reception / staff listing */
 router.get('/all', protect, requirePermission(PERMISSIONS.APPOINTMENTS_VIEW), getAllAppointments);
@@ -49,7 +49,7 @@ router.put('/:id/status', protect, transitionAppointment);
 router.put('/:id/reschedule', protect, rescheduleAppointment);
 
 /* Patient self-cancellation */
-router.put('/:id/cancel', protect, cancelAppointment);
+router.put('/:id/cancel', protect, requirePermission(PERMISSIONS.PORTAL_APPOINTMENTS), cancelAppointment);
 
 /* NOTE: money is collected ONLY through the invoice domain
    (POST /invoices/:id/payments). There is no appointment-level

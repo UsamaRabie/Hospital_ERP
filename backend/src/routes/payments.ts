@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { body, param } from 'express-validator';
-import { protect, requirePermission, authorize } from '../middleware/auth';
+import { protect, requirePermission, requireAnyPermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';
 import { listPayments, getPaymentById, getReceipt, reversePayment } from '../controllers/paymentController';
@@ -11,7 +11,7 @@ const router = Router();
 router.use(protect);
 
 /* Patient self-service — MUST be declared before /:id */
-router.get('/my', authorize('patient'), getMyPayments);
+router.get('/my', requirePermission(PERMISSIONS.PORTAL_BILLING), getMyPayments);
 
 router.get('/', requirePermission(PERMISSIONS.PAYMENTS_VIEW), listPayments);
 router.get(
@@ -24,6 +24,9 @@ router.get(
    fine-grained ownership is enforced inside the controller */
 router.get(
   '/:id/receipt',
+  /* Staff with payments.view, or the owning patient. Ownership is enforced
+     inside the controller; the permission decides who may ask at all. */
+  requireAnyPermission(PERMISSIONS.PAYMENTS_VIEW, PERMISSIONS.PORTAL_BILLING),
   validate([param('id').isMongoId().withMessage('معرف غير صالح')]),
   getReceipt
 );
