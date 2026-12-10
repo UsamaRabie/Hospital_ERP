@@ -127,6 +127,41 @@ const DAY_INDEX: Record<string, number> = {
   sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6,
 };
 
+/** Sum a period's money straight from its slips: the period total is never a
+ *  stored figure that can drift from the records it describes. */
+export async function computePeriodTotals(periodId: mongoose.Types.ObjectId | string) {
+  const [totalsAgg] = await PayrollRecord.aggregate<{
+    employeeCount: number;
+    grossTotal: number;
+    deductionTotal: number;
+    netTotal: number;
+  }>([
+    { $match: { payrollPeriod: new mongoose.Types.ObjectId(String(periodId)) } },
+    {
+      $group: {
+        _id: null,
+        employeeCount: { $sum: 1 },
+        grossTotal: { $sum: { $toDouble: '$grossSalary' } },
+        deductionTotal: { $sum: { $toDouble: '$totalDeductions' } },
+        netTotal: { $sum: { $toDouble: '$netSalary' } },
+      },
+    },
+  ]);
+  return {
+    employeeCount: totalsAgg?.employeeCount ?? 0,
+    grossTotal: round2(totalsAgg?.grossTotal ?? 0),
+    deductionTotal: round2(totalsAgg?.deductionTotal ?? 0),
+    netTotal: round2(totalsAgg?.netTotal ?? 0),
+  };
+}
+
+/** Re-derive a period's totals after a slip changed (an adjustment, a bonus). */
+export async function refreshPeriodTotals(periodId: mongoose.Types.ObjectId | string) {
+  const totals = await computePeriodTotals(periodId);
+  await PayrollPeriod.updateOne({ _id: periodId }, { $set: { totals } });
+  return totals;
+}
+
 export async function calculatePeriod(req: AuthRequest, actor: ActorContext, periodId: string) {
   /* Serialize concurrent calculations through a guarded draft/calculated →
      processing flip: exactly one calculator can hold the period at a time.
@@ -380,29 +415,7 @@ export async function calculatePeriod(req: AuthRequest, actor: ActorContext, per
     /* The period's totals were never filled in, so the payroll list showed a
        zero head-count and zero money for a period that had just produced
        slips. Derive them from the slips themselves. */
-    const [totalsAgg] = await PayrollRecord.aggregate<{
-      employeeCount: number;
-      grossTotal: number;
-      deductionTotal: number;
-      netTotal: number;
-    }>([
-      { $match: { payrollPeriod: period._id } },
-      {
-        $group: {
-          _id: null,
-          employeeCount: { $sum: 1 },
-          grossTotal: { $sum: { $toDouble: '$grossSalary' } },
-          deductionTotal: { $sum: { $toDouble: '$totalDeductions' } },
-          netTotal: { $sum: { $toDouble: '$netSalary' } },
-        },
-      },
-    ]);
-    const periodTotals = {
-      employeeCount: totalsAgg?.employeeCount ?? 0,
-      grossTotal: round2(totalsAgg?.grossTotal ?? 0),
-      deductionTotal: round2(totalsAgg?.deductionTotal ?? 0),
-      netTotal: round2(totalsAgg?.netTotal ?? 0),
-    };
+    const periodTotals = await computePeriodTotals(period._id);
 
     await flipPeriod(String(period._id), ['processing'], 'calculated', { totals: periodTotals });
     await logAudit(req, {

@@ -3,6 +3,7 @@ import PayrollAdjustment, { AdjustmentType } from '../models/PayrollAdjustment';
 import PayrollRecord from '../models/PayrollRecord';
 import PayrollPeriod from '../models/PayrollPeriod';
 import { logAudit } from './auditService';
+import { refreshPeriodTotals } from './hrPayrollService';
 import { AppError } from './invoiceService';
 import { parsePagination, paginationMeta } from '../utils/pagination';
 import { ActorContext } from './hrDto';
@@ -77,6 +78,8 @@ export async function createAdjustment(req: AuthRequest, actor: ActorContext, pa
     { _id: record._id },
     { $set: { adjustmentTotal: newAdjTotal, netSalary: Math.max(newNet, 0) } }
   );
+  /* the period total is the sum of its slips, so it has to move with them */
+  await refreshPeriodTotals(String(record.payrollPeriod));
 
   await logAudit(req, {
     action: 'hr.payroll_adjustment_created',
@@ -115,6 +118,7 @@ export async function revertAdjustment(req: AuthRequest, actor: ActorContext, id
     { _id: record._id },
     { $set: { adjustmentTotal: newAdjTotal, netSalary: Math.max(newNet, 0) } }
   );
+  await refreshPeriodTotals(String(record.payrollPeriod));
 
   await logAudit(req, {
     action: 'hr.payroll_adjustment_reverted',
