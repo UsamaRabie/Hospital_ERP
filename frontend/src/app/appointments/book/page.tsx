@@ -56,7 +56,10 @@ export default function BookAppointmentPage() {
     setSelectedSlot(null);
     appointmentApi
       .getAvailability(doctorId, date)
-      .then((res) => setSlots(res.data.slots || res.data.data?.slots || []))
+      /* The API answers { success, availability: { date, slots } }; reading
+         only res.data.slots left this screen permanently at "no slots
+         available", so a patient could never pick a time. */
+      .then((res) => setSlots(res.data.availability?.slots || res.data.slots || res.data.data?.slots || []))
       .catch(() => setSlots([]))
       .finally(() => setSlotLoading(false));
   }, [doctorId, date]);
