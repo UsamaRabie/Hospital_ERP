@@ -18,7 +18,7 @@ import {
   getPatientFullHistoryForDoctor,
   getMyTreatments,
 } from '../controllers/patientController';
-import { protect, authorize, requirePermission } from '../middleware/auth';
+import { protect, authorize, requirePermission, requireDoctorProfile } from '../middleware/auth';
 import { PERMISSIONS } from '../constants/permissions';
 import { uploadLabFile } from '../middleware/upload';
 
@@ -45,7 +45,7 @@ router.post('/chronic-diseases', protect, requirePermission(PERMISSIONS.PORTAL_R
 
 router.get('/treatments', protect, requirePermission(PERMISSIONS.PORTAL_RECORDS), getMyTreatments);
 
-router.get('/:patientId/shared', protect, authorize('doctor'), getSharedPatientData);
-router.get('/:patientId/full-history', protect, authorize('doctor'), getPatientFullHistoryForDoctor);
+router.get('/:patientId/shared', protect, authorize('doctor'), requireDoctorProfile(), getSharedPatientData);
+router.get('/:patientId/full-history', protect, authorize('doctor'), requireDoctorProfile(), getPatientFullHistoryForDoctor);
 
 export default router;

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { body, query } from 'express-validator';
-import { protect, requirePermission, requireAnyPermission } from '../middleware/auth';
+import { protect, requirePermission, requireAnyPermission, requireDoctorProfile } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';
 import {
@@ -55,6 +55,7 @@ router.get(
 router.get(
   '/doctor',
   requirePermission(PERMISSIONS.PRESCRIPTIONS_CREATE),
+  requireDoctorProfile(),
   getPrescriptionsForDoctor
 );
 
@@ -82,7 +83,12 @@ router.put(
   updatePrescriptionDraft
 );
 
-router.post('/:id/issue', requirePermission(PERMISSIONS.PRESCRIPTIONS_CREATE), issuePrescriptionEndpoint);
+router.post(
+  '/:id/issue',
+  requirePermission(PERMISSIONS.PRESCRIPTIONS_CREATE),
+  requireDoctorProfile(),
+  issuePrescriptionEndpoint
+);
 
 /* Withdrawal: prescriber or hospital admin (ownership checked in the service) */
 router.post(

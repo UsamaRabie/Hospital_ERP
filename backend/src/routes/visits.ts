@@ -14,7 +14,7 @@ import {
   generateVisitInvoice,
 } from '../controllers/visitController';
 import { createVisitPrescription } from '../controllers/prescriptionController';
-import { protect, requirePermission, requireAnyPermission } from '../middleware/auth';
+import { protect, requirePermission, requireAnyPermission, requireDoctorProfile } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';
 
@@ -23,10 +23,11 @@ const router = Router();
 router.use(protect);
 
 router.get('/my', requirePermission(PERMISSIONS.PORTAL_RECORDS), getMyVisits); // patient's own visits
-router.get('/queue', requirePermission(PERMISSIONS.QUEUE_VIEW), getConsultationQueue);
+router.get('/queue', requirePermission(PERMISSIONS.QUEUE_VIEW), requireDoctorProfile(), getConsultationQueue);
 router.get(
   '/patient/:patientId',
   requireAnyPermission(PERMISSIONS.MEDICAL_RECORDS_CREATE),
+  requireDoctorProfile(),
   getVisitsForPatient
 );
 router.get(
@@ -40,6 +41,7 @@ router.get(
 router.post(
   '/',
   requirePermission(PERMISSIONS.MEDICAL_RECORDS_CREATE),
+  requireDoctorProfile(),
   validate([
     body('patientId').optional().isMongoId(),
     body('appointmentId').optional({ values: 'falsy' }).isMongoId(),
@@ -50,6 +52,7 @@ router.post(
 router.put(
   '/:id',
   requirePermission(PERMISSIONS.MEDICAL_RECORDS_UPDATE),
+  requireDoctorProfile(),
   validate([
     param('id').isMongoId(),
     body('status').not().exists().withMessage('استخدم نقطة نهاية الإكمال لتغيير الحالة'),
@@ -82,6 +85,7 @@ router.delete(
 router.post(
   '/:id/complete',
   requirePermission(PERMISSIONS.MEDICAL_RECORDS_UPDATE),
+  requireDoctorProfile(),
   validate([param('id').isMongoId()]),
   completeVisit
 );

@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
+import Doctor from '../models/Doctor';
 import { AuthRequest, UserRole } from '../types';
 import { getPermissionsForRole } from '../constants/permissions';
 import { config } from '../config/env';
@@ -134,5 +135,30 @@ export const requireAppointmentTransition = () => {
       return;
     }
     next();
+  };
+};
+
+/**
+ * Identity guard: the caller must have a Doctor profile.
+ *
+ * A permission says what a role may do; several clinical routes also need the
+ * caller to *be* a doctor, and that refusal used to surface from inside the
+ * handler (hospital_admin holds medical_records.create but has no Doctor
+ * record). Keeping it here makes the rule visible in the route chain; the
+ * handler keeps its own lookup because it needs the document, not just the id.
+ */
+export const requireDoctorProfile = () => {
+  return async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const doctor = await Doctor.findOne({ user: req.user?.id }).select('_id');
+      if (!doctor) {
+        res.status(403).json({ message: 'غير مصرح' });
+        return;
+      }
+      (req as any).doctorId = String(doctor._id);
+      next();
+    } catch (error) {
+      next(error);
+    }
   };
 };

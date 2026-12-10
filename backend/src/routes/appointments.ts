@@ -20,6 +20,7 @@ import {
   requirePermission,
   requireAnyPermission,
   requireAppointmentTransition,
+  requireDoctorProfile,
   authorize,
 } from '../middleware/auth';
 import { rateLimiters } from '../middleware/rateLimiter';
@@ -75,6 +76,6 @@ router.put('/:id/cancel', protect, requirePermission(PERMISSIONS.PORTAL_APPOINTM
    payment endpoint — reception works from the invoice screen. */
 
 /* Legacy treatment notes (doctor) */
-router.put('/:id/treatment', protect, authorize('doctor'), addTreatment);
+router.put('/:id/treatment', protect, authorize('doctor'), requireDoctorProfile(), addTreatment);
 
 export default router;
