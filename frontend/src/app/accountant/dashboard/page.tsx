@@ -85,22 +85,9 @@ export default function AccountantDashboardPage() {
               </Card>
             )}
 
-            {f && f.unpaidSalaries.count > 0 && (
-              <Card className="border-yellow-500 bg-yellow-50 dark:bg-yellow-950">
-                <CardContent className="p-4 flex items-center justify-between">
-                  <div>
-                    <p className="font-semibold text-yellow-800 dark:text-yellow-200 flex items-center gap-2"><Landmark className="h-4 w-4" /> رواتب غير مدفوعة</p>
-                    <p className="text-sm text-yellow-600 dark:text-yellow-400">{f.unpaidSalaries.count} سجل بإجمالي {formatPrice(f.unpaidSalaries.total)}</p>
-                  </div>
-                  <Link href="/accountant/salaries"><Button size="sm">متابعة</Button></Link>
-                </CardContent>
-              </Card>
-            )}
-
             <div className="flex flex-wrap gap-3">
               <Link href="/accountant/report"><Button>التقرير المالي التفصيلي</Button></Link>
               <Link href="/accountant/expenses"><Button variant="outline">إدارة المصروفات</Button></Link>
-              <Link href="/accountant/salaries"><Button variant="outline">الرواتب</Button></Link>
               <Link href="/employees"><Button variant="outline">الموظفون</Button></Link>
             </div>
           </>

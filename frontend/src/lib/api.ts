@@ -145,11 +145,6 @@ export const employeeApi = {
     api.get('/employees', { params }),
   create: (data: any) => api.post('/employees', data),
   update: (id: string, data: any) => api.put(`/employees/${id}`, data),
-  getSalaries: (params?: Record<string, string | number>) =>
-    api.get('/employees/salaries', { params }),
-  upsertSalary: (data: any) => api.post('/employees/salaries', data),
-  markSalaryPaid: (id: string, paymentMethod: string) =>
-    api.put(`/employees/salaries/${id}/pay`, { paymentMethod }),
 };
 
 export const financeApi = {
@@ -709,8 +704,6 @@ export const analyticsApi = {
   getPatients: (params?: Record<string, string | number>) => api.get('/analytics/patients', { params }),
   getAppointments: (params?: Record<string, string | number>) => api.get('/analytics/appointments', { params }),
   getExpenses: (params?: Record<string, string | number>) => api.get('/analytics/expenses', { params }),
-  export: (endpoint: string, params?: Record<string, string | number>) =>
-    api.get(`/analytics/export/${endpoint}`, { params, responseType: 'blob' }),
 };
 
 /* ================= Supplier Settlements (Phase 12) ================= */
