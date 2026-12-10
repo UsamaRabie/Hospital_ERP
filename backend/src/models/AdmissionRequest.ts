@@ -22,6 +22,8 @@ export interface IAdmissionRequestDocument extends Document {
   approvedAt?: Date;
   rejectedBy?: mongoose.Types.ObjectId;
   rejectedAt?: Date;
+  cancelledBy?: mongoose.Types.ObjectId;
+  cancelledAt?: Date;
   rejectionReason?: string;
   convertedAdmission?: mongoose.Types.ObjectId;
   status: AdmissionRequestStatus;
@@ -48,6 +50,8 @@ const admissionRequestSchema = new Schema<IAdmissionRequestDocument>(
     approvedAt: { type: Date },
     rejectedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     rejectedAt: { type: Date },
+    cancelledBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    cancelledAt: { type: Date },
     rejectionReason: { type: String, maxlength: 500 },
     convertedAdmission: { type: Schema.Types.ObjectId, ref: 'InpatientAdmission' },
     status: { type: String, enum: ['requested', 'approved', 'rejected', 'cancelled', 'converted'], default: 'requested' },

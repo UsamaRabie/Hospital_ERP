@@ -131,7 +131,11 @@ export async function cancelAdmissionRequest(req: AuthRequest, actor: ActorConte
   const target = await AdmissionRequest.findById(id);
   if (!target) throw new AppError(404, 'طلب التنويم غير موجود', 'REQUEST_NOT_FOUND');
   if (target.status !== 'requested') throw new AppError(409, 'لا يمكن إلغاء هذا الطلب في حالته الحالية', 'REQUEST_NOT_CANCELLABLE');
-  const updated = await AdmissionRequest.findByIdAndUpdate(id, { $set: { status: 'cancelled', rejectedBy: actor.id, rejectedAt: new Date() } }, { new: true });
+  const updated = await AdmissionRequest.findByIdAndUpdate(
+    id,
+    { $set: { status: 'cancelled', cancelledBy: actor.id, cancelledAt: new Date() } },
+    { new: true }
+  );
   await logAudit(req, { action: 'inpatient.admission_request.cancelled', resource: 'AdmissionRequest', resourceId: id, metadata: { requestNumber: target.requestNumber } });
   return updated;
 }
