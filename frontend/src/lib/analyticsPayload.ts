@@ -200,7 +200,41 @@ export function executiveData(body: Any) {
     patientTrend: trend(trends.patients),
     topDoctors: [] as Array<Record<string, unknown>>,
     topDepartments: [] as Array<Record<string, unknown>>,
-    periodComparison: body.comparison as Record<string, Record<string, number>> | undefined,
+    /* The API returns comparison flat ({revenue, expenses, patients,
+       appointments}); the comparison card wants current/previous/change. Shape
+       it here so the card never receives undefined for a period. */
+    periodComparison: (() => {
+      const comparison = body.comparison as Any;
+      if (!comparison || typeof comparison !== 'object') return undefined;
+      const hasSplit = comparison.current || comparison.previous || comparison.change;
+      if (hasSplit) {
+        return {
+          current: (comparison.current ?? {}) as Record<string, number>,
+          previous: (comparison.previous ?? {}) as Record<string, number>,
+          change: (comparison.change ?? {}) as Record<string, number | null>,
+        };
+      }
+      /* The executive endpoint answers per metric:
+         {revenue: {current, previous, change}, expenses: {...}, ...} */
+      const entries = Object.entries(comparison);
+      if (entries.length && entries.every(([, value]) => value && typeof value === 'object')) {
+        const current: Record<string, number> = {};
+        const previous: Record<string, number> = {};
+        const change: Record<string, number | null> = {};
+        for (const [key, value] of entries) {
+          const metric = value as Any;
+          current[key] = typeof metric.current === 'number' ? metric.current : 0;
+          previous[key] = typeof metric.previous === 'number' ? metric.previous : 0;
+          change[key] = typeof metric.change === 'number' ? metric.change : null;
+        }
+        return { current, previous, change };
+      }
+      const flatCurrent: Record<string, number> = {};
+      for (const [key, value] of entries) {
+        if (typeof value === 'number') flatCurrent[key] = value;
+      }
+      return { current: flatCurrent, previous: {}, change: {} };
+    })(),
   };
 }
 

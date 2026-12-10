@@ -638,6 +638,10 @@ const accountantPermissions: Permission[] = [
      the role, so the pages rendered empty. Grant what the pages promise. */
   PERMISSIONS.ANALYTICS_VIEW_BRANCHES,
   PERMISSIONS.ANALYTICS_VIEW_DOCTORS,
+  /* Inventory analytics is stock value and consumption - the same numbers the
+     accountant already reads on the procurement dashboard - and the page was
+     visible while the endpoint refused the role, so it rendered zeros. */
+  PERMISSIONS.ANALYTICS_VIEW_INVENTORY,
   PERMISSIONS.ANALYTICS_EXPORT,
   /* Phase 16: Accountant sees inpatient financials + analytics — never clinical writing */
   ...inpatientFinancial,

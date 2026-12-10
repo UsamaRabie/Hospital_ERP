@@ -25,8 +25,13 @@ const LABELS: Record<string, string> = {
   expenses: 'المصروفات',
 };
 
-export default function PeriodComparison({ current, previous, change }: PeriodComparisonProps) {
-  const keys = Object.keys(current);
+export default function PeriodComparison({
+  current = {},
+  previous = {},
+  change = {},
+}: Partial<PeriodComparisonProps>) {
+  /* A period the API could not fill must not take the page down with it. */
+  const keys = Object.keys(current ?? {});
 
   return (
     <Card>
