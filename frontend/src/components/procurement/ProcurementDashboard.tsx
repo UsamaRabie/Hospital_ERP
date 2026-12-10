@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatCard } from '@/components/shared/StatCard';
 import { procurementApi } from '@/lib/api';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
@@ -25,13 +25,17 @@ export default function ProcurementDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [recentPos, setRecentPos] = useState<Array<Record<string, any>>>([]);
 
   const load = async (silent = false) => {
     if (!silent) setLoading(true);
     setRefreshing(true);
     try {
       const res = await procurementApi.getDashboard();
-      setData(res.data as DashboardData);
+      /* the endpoint answers { data: {...} }; reading res.data directly made
+         every card show zero while the data was right there */
+      const body = res.data as { data?: DashboardData } & DashboardData;
+      setData((body.data ?? body) as DashboardData);
     } catch {
       toast.error('تعذر تحميل مؤشرات لوحة المشتريات');
     } finally {
@@ -41,6 +45,18 @@ export default function ProcurementDashboard() {
   };
 
   useEffect(() => { void load(); }, []);
+
+  /* the cards alone leave the screen half empty; the last orders are the work
+     this role actually does, straight from the purchase-order list */
+  useEffect(() => {
+    procurementApi
+      .listPOs({ limit: 5 })
+      .then((res) => {
+        const body = res.data as { data?: unknown[] };
+        setRecentPos((((body.data ?? res.data) as unknown) as Array<Record<string, any>>).slice(0, 5));
+      })
+      .catch(() => {});
+  }, []);
 
   if (!canView) {
     return (
@@ -111,6 +127,34 @@ export default function ProcurementDashboard() {
           description={data?.budgets ? `المخصص ${data.budgets.allocated.toLocaleString('ar-EG')}` : 'لا توجد ميزانيات نشطة'}
         />
       </div>
+
+      {recentPos.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle className="text-base">أحدث أوامر الشراء</CardTitle></CardHeader>
+          <CardContent className="p-0">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-muted-foreground">
+                <tr>
+                  <th className="text-right p-3 font-medium">رقم الأمر</th>
+                  <th className="text-right p-3 font-medium">المورد</th>
+                  <th className="text-right p-3 font-medium">الحالة</th>
+                  <th className="text-right p-3 font-medium">الإجمالي</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentPos.map((po) => (
+                  <tr key={String(po._id)} className="border-t">
+                    <td className="p-3 font-mono text-xs">{po.poNumber || '—'}</td>
+                    <td className="p-3">{po.supplier?.name || '—'}</td>
+                    <td className="p-3 text-muted-foreground">{po.status || '—'}</td>
+                    <td className="p-3">{Number(po.total || po.totalValue || 0).toLocaleString('ar-EG')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

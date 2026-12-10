@@ -448,7 +448,16 @@ export const hrPhase15Api = {
 /* ================= Inventory & Procurement (Phase 9) ================= */
 
 export const inventoryApi = {
-  getStock: (params?: Record<string, unknown>) => api.get('/inventory/stock', { params }),
+  /* The endpoint answers { data, pagination }. The inventory screens were
+     written against a `stock` key, so they rendered an empty table while the
+     pagination said "21 items". Normalise here, once, so every screen reads
+     the same shape. */
+  getStock: (params?: Record<string, unknown>) =>
+    api.get('/inventory/stock', { params }).then((res) => {
+      const body = res.data || {};
+      const rows = body.stock ?? body.data ?? [];
+      return { ...res, data: { ...body, stock: rows } };
+    }),
   getMovements: (params?: Record<string, unknown>) => api.get('/inventory/movements', { params }),
   getLowStock: () => api.get('/inventory/low-stock'),
   getExpiring: (params?: Record<string, unknown>) => api.get('/inventory/expiring', { params }),

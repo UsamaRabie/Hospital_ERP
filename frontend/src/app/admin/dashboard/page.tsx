@@ -2,15 +2,44 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Users, UserCheck, Calendar, DollarSign, Briefcase, TrendingDown } from 'lucide-react';
+import { Users, UserCheck, Calendar, DollarSign, Briefcase, TrendingDown, ArrowLeft } from 'lucide-react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { StatCard } from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { dashboardApi } from '@/lib/api';
+import { auditApi, dashboardApi } from '@/lib/api';
 import { useAppSelector } from '@/hooks/redux';
-import { normalizeRole, hasAnyPermission, PERMISSIONS } from '@/lib/permissions';
-import { formatPrice } from '@/lib/utils';
+import { normalizeRole, hasAnyPermission, hasPermission, PERMISSIONS } from '@/lib/permissions';
+import { formatPrice, formatArabicDate } from '@/lib/utils';
+
+interface AuditRow {
+  _id: string;
+  action: string;
+  resource: string;
+  ip?: string;
+  createdAt: string;
+}
+
+/* the audit log stores machine action names; the dashboard shows what the
+   action did in words, and falls back to the stored name for anything new */
+const ACTION_LABELS: Record<string, string> = {
+  'auth.login': 'تسجيل دخول',
+  'auth.logout': 'تسجيل خروج',
+  'auth.register': 'حساب جديد',
+  'invoice.create': 'إنشاء فاتورة',
+  'payment.create': 'تحصيل دفعة',
+  'visit.create': 'تسجيل زيارة',
+  'patient.create': 'ملف مريض جديد',
+  'prescription.create': 'روشتة جديدة',
+  'hr.payroll_calculated': 'حساب دورة رواتب',
+  'hr.payroll_adjustment_created': 'تسوية راتب',
+  'inventory.receive': 'استلام مخزون',
+  'procurement.purchase_order_created': 'أمر شراء',
+  'user.update': 'تعديل مستخدم',
+  'settings.update': 'تعديل إعدادات',
+};
+const actionLabel = (action: string) => ACTION_LABELS[action] || action;
 
 interface AdminDashboard {
   role: string;
@@ -36,6 +65,7 @@ export default function AdminDashboardPage() {
   const canSeeFinance = hasAnyPermission(user?.permissions, [PERMISSIONS.FINANCE_VIEW]);
   const [summary, setSummary] = useState<AdminDashboard | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activity, setActivity] = useState<AuditRow[]>([]);
 
   useEffect(() => {
     dashboardApi.getSummary()
@@ -43,6 +73,17 @@ export default function AdminDashboardPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  /* The audit trail is the hospital's own record of what just happened, so the
+     dashboard shows the real last actions instead of leaving the space under
+     the cards empty. */
+  useEffect(() => {
+    if (!hasPermission(user?.permissions, PERMISSIONS.AUDIT_VIEW)) return;
+    auditApi
+      .getLogs({ limit: 8 })
+      .then((res) => setActivity(res.data.logs || []))
+      .catch(() => {});
+  }, [user?.permissions]);
 
   return (
     <DashboardLayout allowedRoles={['hospital_admin']}>
@@ -74,6 +115,37 @@ export default function AdminDashboardPage() {
               <StatCard title="أطباء نشطون" value={summary?.operations.activeDoctors ?? 0} icon={<UserCheck className="h-6 w-6" />} />
               <StatCard title="موظفون نشطون" value={summary?.operations.activeEmployees ?? 0} icon={<Briefcase className="h-6 w-6" />} />
             </div>
+
+            {activity.length > 0 && (
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle className="text-base">آخر النشاط</CardTitle>
+                  <Link href="/admin/audit-logs"><Button variant="ghost" size="sm">سجل التدقيق <ArrowLeft className="h-4 w-4 mr-1" /></Button></Link>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/50 text-muted-foreground">
+                      <tr>
+                        <th className="text-right p-3 font-medium">الوقت</th>
+                        <th className="text-right p-3 font-medium">الإجراء</th>
+                        <th className="text-right p-3 font-medium">السجل</th>
+                        <th className="text-right p-3 font-medium">المصدر</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activity.map((row) => (
+                        <tr key={row._id} className="border-t">
+                          <td className="p-3 whitespace-nowrap text-muted-foreground">{formatArabicDate(row.createdAt)}</td>
+                          <td className="p-3">{actionLabel(row.action)}</td>
+                          <td className="p-3 text-muted-foreground">{row.resource}</td>
+                          <td className="p-3 text-muted-foreground">{row.ip || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+            )}
 
             {(summary?.operations.awayDoctors ?? 0) > 0 && (
               <Link href="/admin/doctors">
