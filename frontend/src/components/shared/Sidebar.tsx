@@ -30,7 +30,6 @@ const patientNav: NavItem[] = [
 const doctorNav: NavItem[] = [
   { label: 'لوحة التحكم', href: '/doctor/dashboard', icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
   { label: 'طابور الكشوفات', href: '/doctor/queue', icon: <ClipboardList className="h-[18px] w-[18px]" /> },
-  { label: 'المواعيد', href: '/appointments', icon: <Calendar className="h-[18px] w-[18px]" /> },
   { label: 'جدول المواعيد', href: '/schedule', icon: <Clock className="h-[18px] w-[18px]" /> },
   { label: 'المرضى', href: '/patients', icon: <Users className="h-[18px] w-[18px]" /> },
   { label: 'الزيارات والتقارير', href: '/doctor/visits', icon: <Stethoscope className="h-[18px] w-[18px]" /> },
@@ -40,8 +39,8 @@ const doctorNav: NavItem[] = [
   { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
 ];
 
-/* Reception / nursing console */
-const receptionNav: NavItem[] = [
+/* Reception console — front desk, billing, insurance policies, ward requests */
+const receptionistNav: NavItem[] = [
   { label: 'لوحة التحكم', href: '/reception/dashboard', icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
   { label: 'حجز موعد', href: '/reception/book', icon: <DoorOpen className="h-[18px] w-[18px]" /> },
   { label: 'جميع المواعيد', href: '/reception/appointments', icon: <Calendar className="h-[18px] w-[18px]" /> },
@@ -50,8 +49,22 @@ const receptionNav: NavItem[] = [
   { label: 'الفواتير', href: '/reception/invoices', icon: <FileText className="h-[18px] w-[18px]" /> },
   { label: 'المدفوعات', href: '/reception/payments', icon: <Banknote className="h-[18px] w-[18px]" /> },
   { label: 'أطباء المستشفى', href: '/admin/doctors', icon: <Stethoscope className="h-[18px] w-[18px]" /> },
-  { label: 'التأمين', href: '/admin/insurance', icon: <Shield className="h-[18px] w-[18px]" /> },
   { label: 'بوليصات التأمين', href: '/admin/insurance/policies', icon: <CreditCard className="h-[18px] w-[18px]" /> },
+  { label: 'الأجنحة والأسرّة', href: '/admin/inpatient/wards', icon: <Hospital className="h-5 w-5" /> },
+  { label: 'لوحة الأسرّة', href: '/admin/inpatient/beds', icon: <BedDouble className="h-5 w-5" /> },
+  { label: 'طلبات التنويم', href: '/admin/inpatient/requests', icon: <ClipboardList className="h-5 w-5" /> },
+  { label: 'التنويم الحالي', href: '/admin/inpatient/admissions', icon: <BedDouble className="h-5 w-5" /> },
+  { label: 'التحويلات', href: '/admin/inpatient/transfers', icon: <ArrowLeftRight className="h-5 w-5" /> },
+  { label: 'موظفي', href: '/my-hr', icon: <UserRound className="h-[18px] w-[18px]" /> },
+  { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
+];
+
+/* Nursing console — check-in and the ward, no billing, no insurance desk */
+const nurseNav: NavItem[] = [
+  { label: 'لوحة التحكم', href: '/reception/dashboard', icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
+  { label: 'جميع المواعيد', href: '/reception/appointments', icon: <Calendar className="h-[18px] w-[18px]" /> },
+  { label: 'تسجيل الحضور', href: '/reception/checkin', icon: <ClipboardList className="h-[18px] w-[18px]" /> },
+  { label: 'المرضى', href: '/reception/patients', icon: <UserCircle className="h-[18px] w-[18px]" /> },
   { label: 'الأجنحة والأسرّة', href: '/admin/inpatient/wards', icon: <Hospital className="h-5 w-5" /> },
   { label: 'لوحة الأسرّة', href: '/admin/inpatient/beds', icon: <BedDouble className="h-5 w-5" /> },
   { label: 'طلبات التنويم', href: '/admin/inpatient/requests', icon: <ClipboardList className="h-5 w-5" /> },
@@ -71,7 +84,6 @@ const accountantNav: NavItem[] = [
   { label: 'المصروفات', href: '/accountant/expenses', icon: <Wallet className="h-[18px] w-[18px]" /> },
   { label: 'دورات الرواتب', href: '/admin/hr/payroll', icon: <FileSpreadsheet className="h-[18px] w-[18px]" /> },
   { label: 'الموظفون', href: '/employees', icon: <Briefcase className="h-[18px] w-[18px]" /> },
-  { label: 'المخزون', href: '/admin/inventory', icon: <Package className="h-5 w-5" /> },
   { label: 'الموردون', href: '/admin/procurement/suppliers', icon: <Truck className="h-5 w-5" /> },
   { label: 'أوامر الشراء', href: '/admin/procurement/orders', icon: <FileText className="h-5 w-5" /> },
   { label: 'طلبات عروض الأسعار', href: '/admin/procurement/rfqs', icon: <FileCheck className="h-5 w-5" /> },
@@ -264,8 +276,8 @@ export function Sidebar() {
       case 'hospital_admin': return adminNav;
       case 'insurance_officer': return insuranceNav;
       case 'accountant': return accountantNav;
-      case 'receptionist':
-      case 'nurse': return receptionNav;
+      case 'receptionist': return receptionistNav;
+      case 'nurse': return nurseNav;
       case 'pharmacist': return pharmacistNav;
       case 'lab_technician': return labNav;
       case 'radiology_technician': return radiologyNav;
