@@ -5,6 +5,7 @@ import Patient from '../models/Patient';
 import Review from '../models/Review';
 import User from '../models/User';
 import Visit from '../models/Visit';
+import { getConsultationPrice } from '../services/pricingService';
 import { AuthRequest, AppointmentStatus } from '../types';
 import { sendEmail } from '../config/nodemailer';
 import { formatArabicDate } from '../utils/helpers';
@@ -96,7 +97,7 @@ export const bookAppointment = async (req: AuthRequest, res: Response, next: Nex
       reason,
       source: 'online',
       createdBy: req.user?.id,
-      amount: doctor.consultationFee || 0,
+      amount: await getConsultationPrice(),
       department: doctor.department?.toString(),
       specialty: doctor.specialtyRef?.toString(),
       branch: doctor.branch?.toString(),
@@ -184,7 +185,7 @@ export const createReceptionAppointment = async (req: AuthRequest, res: Response
       familyMemberRelation,
       source: 'reception',
       createdBy: req.user?.id,
-      amount: doctor.consultationFee || 0,
+      amount: await getConsultationPrice(),
       department: doctor.department?.toString(),
       specialty: doctor.specialtyRef?.toString(),
       branch: doctor.branch?.toString(),

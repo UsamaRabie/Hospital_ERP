@@ -61,7 +61,6 @@ export interface IDoctor {
   experience: number;
   bio: string;
   clinicLocation: string;
-  consultationFee: number;
   slotDuration: number;
   gender?: 'male' | 'female';
   isApproved: boolean;

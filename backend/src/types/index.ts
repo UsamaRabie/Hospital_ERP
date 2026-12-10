@@ -65,7 +65,6 @@ export interface IDoctor {
   experience: number;
   bio: string;
   clinicLocation: string;
-  consultationFee: number;
   isApproved: boolean;
   rating: number;
   totalReviews: number;

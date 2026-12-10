@@ -154,7 +154,6 @@ export default function MessagesPage() {
                       </div>
                       <div className="flex items-center gap-3 text-xs text-muted-foreground mr-11">
                         <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{doc.clinicLocation}</span>
-                        <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" />{formatPrice(doc.consultationFee)}</span>
                       </div>
                     </button>
                   );

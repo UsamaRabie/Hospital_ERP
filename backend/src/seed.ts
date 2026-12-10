@@ -182,7 +182,6 @@ async function seed() {
       experience: 15,
       bio: 'استشاري أمراض القلب والقسطرة التداخلية',
       clinicLocation: 'القاهرة - المهندسين - شارع جامعة الدول',
-      consultationFee: 300,
       slotDuration: 30,
       isApproved: true,
       rating: 0,

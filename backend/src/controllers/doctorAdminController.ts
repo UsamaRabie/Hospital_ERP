@@ -83,7 +83,6 @@ export const createDoctor = async (req: AuthRequest, res: Response, next: NextFu
       experience,
       bio,
       clinicLocation,
-      consultationFee,
       slotDuration,
     } = req.body;
 
@@ -138,7 +137,6 @@ export const createDoctor = async (req: AuthRequest, res: Response, next: NextFu
       experience: Number(experience) || 0,
       bio: bio || '',
       clinicLocation: clinicLocation || '',
-      consultationFee: Number(consultationFee) || 0,
       slotDuration: Number(slotDuration) || 30,
       employmentStatus: 'active',
       isApproved: true, // created by admin => active immediately; no self-registration gate
@@ -188,7 +186,6 @@ export const updateDoctor = async (req: AuthRequest, res: Response, next: NextFu
       'experience',
       'bio',
       'clinicLocation',
-      'consultationFee',
       'slotDuration',
     ];
     for (const field of doctorFields) {

@@ -22,7 +22,6 @@ export const doctorProfileSchema = z.object({
   experience: z.number().min(0, 'سنوات الخبرة يجب أن تكون 0 أو أكثر'),
   bio: z.string().max(2000, 'السيرة الذاتية طويلة جداً').optional(),
   clinicLocation: z.string().min(1, 'موقع العيادة مطلوب'),
-  consultationFee: z.number().min(0, 'رسوم الاستشارة يجب أن تكون 0 أو أكثر'),
 });
 
 export const patientProfileSchema = z.object({

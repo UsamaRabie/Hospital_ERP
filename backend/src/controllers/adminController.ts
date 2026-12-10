@@ -232,7 +232,6 @@ export const getAdminAnalytics = async (req: AuthRequest, res: Response, next: N
             _id: '$specialty',
             count: { $sum: 1 },
             avgRating: { $avg: '$rating' },
-            avgFee: { $avg: '$consultationFee' },
           },
         },
         { $sort: { count: -1 } },

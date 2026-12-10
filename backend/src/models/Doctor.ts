@@ -20,7 +20,6 @@ export interface IDoctorDocument extends Document {
   experience: number;
   bio: string;
   clinicLocation: string;
-  consultationFee: number;
   slotDuration: number;
   employmentStatus: 'active' | 'suspended' | 'on_leave' | 'terminated';
   isApproved: boolean; // legacy gate kept so old data still behaves
@@ -84,11 +83,6 @@ const doctorSchema = new Schema<IDoctorDocument>(
       type: String,
       default: '',
     },
-    consultationFee: {
-      type: Number,
-      default: 0,
-      min: [0, 'رسوم الاستشارة يجب أن تكون 0 أو أكثر'],
-    },
     slotDuration: {
       type: Number,
       default: 30,
@@ -136,7 +130,6 @@ doctorSchema.set('toJSON', { virtuals: true });
 
 doctorSchema.index({ specialty: 1, 'clinicLocation': 1 });
 doctorSchema.index({ rating: -1 });
-doctorSchema.index({ consultationFee: 1 });
 doctorSchema.index({ department: 1, specialtyRef: 1, branch: 1 });
 
 export default mongoose.model<IDoctorDocument>('Doctor', doctorSchema);

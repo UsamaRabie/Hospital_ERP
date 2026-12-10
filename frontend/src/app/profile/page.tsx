@@ -23,7 +23,7 @@ export default function ProfilePage() {
   const [formData, setFormData] = useState({
     name: user?.name || '', email: user?.email || '', phone: user?.phone || '',
     dateOfBirth: '', gender: '', bloodGroup: '',
-    specialty: '', qualifications: '', certifications: '', experience: 0, bio: '', clinicLocation: '', consultationFee: 0,
+    specialty: '', qualifications: '', certifications: '', experience: 0, bio: '', clinicLocation: '',
   });
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
 
@@ -46,7 +46,7 @@ export default function ProfilePage() {
       const res = await doctorApi.getMyProfile();
       const doc = res.data.doctor;
       setDoctor(doc);
-      setFormData((prev) => ({ ...prev, specialty: doc?.specialty || '', qualifications: doc?.qualifications?.join(', ') || '', certifications: doc?.certifications?.join(', ') || '', experience: doc?.experience || 0, bio: doc?.bio || '', clinicLocation: doc?.clinicLocation || '', consultationFee: doc?.consultationFee || 0 }));
+      setFormData((prev) => ({ ...prev, specialty: doc?.specialty || '', qualifications: doc?.qualifications?.join(', ') || '', certifications: doc?.certifications?.join(', ') || '', experience: doc?.experience || 0, bio: doc?.bio || '', clinicLocation: doc?.clinicLocation || '' }));
     } catch (error) { console.error(error); }
   };
 
@@ -132,7 +132,6 @@ export default function ProfilePage() {
         docForm.append('experience', String(formData.experience));
         docForm.append('bio', formData.bio);
         docForm.append('clinicLocation', formData.clinicLocation);
-        docForm.append('consultationFee', String(formData.consultationFee));
         await doctorApi.updateProfile(docForm);
       }
 
@@ -167,7 +166,7 @@ export default function ProfilePage() {
                 <Input label="البريد الإلكتروني" value={formData.email} disabled />
                 <Input label="رقم الهاتف" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="05xxxxxxxx" />
                 {!isDoctor && (<><Input label="تاريخ الميلاد" type="date" value={formData.dateOfBirth} onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })} /><Select label="الجنس" options={[{ value: 'ذكر', label: 'ذكر' }, { value: 'أنثى', label: 'أنثى' }]} placeholder="اختر" value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })} /><Select label="فصيلة الدم (اختياري)" options={bloodGroups.map((bg) => ({ value: bg, label: bg }))} placeholder="لا أعرف" value={formData.bloodGroup} onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })} /></>)}
-                {isDoctor && (<><Select label="التخصص" options={specialties} placeholder="اختر التخصص" value={formData.specialty} onChange={(e) => setFormData({ ...formData, specialty: e.target.value })} /><Input label="سنوات الخبرة" type="number" value={formData.experience} onChange={(e) => setFormData({ ...formData, experience: Number(e.target.value) })} /><Input label="رسوم الاستشارة" type="number" value={formData.consultationFee} onChange={(e) => setFormData({ ...formData, consultationFee: Number(e.target.value) })} /><Input label="موقع العيادة" value={formData.clinicLocation} onChange={(e) => setFormData({ ...formData, clinicLocation: e.target.value })} /></>)}
+                {isDoctor && (<><Select label="التخصص" options={specialties} placeholder="اختر التخصص" value={formData.specialty} onChange={(e) => setFormData({ ...formData, specialty: e.target.value })} /><Input label="سنوات الخبرة" type="number" value={formData.experience} onChange={(e) => setFormData({ ...formData, experience: Number(e.target.value) })} /><Input label="موقع العيادة" value={formData.clinicLocation} onChange={(e) => setFormData({ ...formData, clinicLocation: e.target.value })} /></>)}
               </div>
               {isDoctor && (<><Input label="المؤهلات (افصل بينها بفاصلة)" value={formData.qualifications} onChange={(e) => setFormData({ ...formData, qualifications: e.target.value })} placeholder="بكالوريوس طب، ماجستير جراحة" /><Input label="الشهادات (افصل بينها بفاصلة)" value={formData.certifications} onChange={(e) => setFormData({ ...formData, certifications: e.target.value })} placeholder="البورد الأمريكي، الزمالة السعودية" /><div><label className="block text-sm font-medium mb-1.5">السيرة الذاتية</label><textarea className="w-full rounded-lg border border-input bg-background p-3 text-sm rtl-input min-h-[120px]" placeholder="اكتب سيرتك الذاتية..." value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} /></div></>)}
               <Button type="submit" className="w-full" loading={loading}>حفظ التغييرات</Button>

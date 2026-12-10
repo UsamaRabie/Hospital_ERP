@@ -69,7 +69,7 @@ export default function DoctorsPage() {
                 <Select label="التخصص" options={specialties} placeholder="كل التخصصات" value={specialty} onChange={(e) => setSpecialty(e.target.value)} />
                 <Input label="الموقع" placeholder="المدينة أو المنطقة" value={location} onChange={(e) => setLocation(e.target.value)} />
                 <Select label="جنس الطبيب" options={[{ value: '', label: 'الكل' }, { value: 'male', label: 'ذكر' }, { value: 'female', label: 'أنثى' }]} value={gender} onChange={(e) => setGender(e.target.value)} />
-                <Select label="ترتيب حسب" options={[{ value: '-rating', label: 'التقييم' }, { value: '-experience', label: 'سنوات الخبرة' }, { value: 'consultationFee', label: 'أقل رسوم' }, { value: '-consultationFee', label: 'أعلى رسوم' }]} value={sort} onChange={(e) => setSort(e.target.value)} />
+                <Select label="ترتيب حسب" options={[{ value: '-rating', label: 'التقييم' }, { value: '-experience', label: 'سنوات الخبرة' }]} value={sort} onChange={(e) => setSort(e.target.value)} />
               </div>
             </CardContent>
           </Card>
@@ -100,7 +100,7 @@ export default function DoctorsPage() {
                       <div className="space-y-2 text-sm">
                         <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="h-4 w-4" /><span className="truncate">{doctor.clinicLocation}</span></div>
                         <div className="flex items-center gap-2"><Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /><span className="font-medium">{doctor.rating.toFixed(1)}</span><span className="text-muted-foreground">({doctor.totalReviews} تقييم)</span></div>
-                        <div className="flex items-center gap-4"><span className="text-muted-foreground">{doctor.experience} سنة خبرة</span><span className="text-primary font-semibold">{formatPrice(doctor.consultationFee)}</span></div>
+                        <div className="flex items-center gap-4"><span className="text-muted-foreground">{doctor.experience} سنة خبرة</span></div>
                       </div>
                       <div className="mt-4"><Badge variant="secondary" className="w-full justify-center py-1.5">عرض الملف الشخصي</Badge></div>
                     </CardContent></Card>

@@ -207,7 +207,6 @@ export default function DoctorDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-primary" /><div><p className="text-sm text-muted-foreground">موقع العيادة</p><p className="font-medium">{doctor.clinicLocation}</p></div></div>
-                <div className="flex items-center gap-3"><DollarSign className="h-5 w-5 text-primary" /><div><p className="text-sm text-muted-foreground">رسوم الاستشارة</p><p className="font-medium">{formatPrice(doctor.consultationFee)}</p></div></div>
                 <div className="flex items-center gap-3"><Award className="h-5 w-5 text-primary" /><div><p className="text-sm text-muted-foreground">الخبرة</p><p className="font-medium">{doctor.experience} سنة</p></div></div>
               </div>
               <div className="space-y-4">

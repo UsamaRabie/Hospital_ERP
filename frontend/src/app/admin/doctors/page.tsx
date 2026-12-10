@@ -46,7 +46,7 @@ export default function AdminDoctorsPage() {
   /* create modal */
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', specialty: '', experience: '', consultationFee: '', bio: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', specialty: '', experience: '', bio: '' });
 
   /* schedule modal */
   const [scheduleDoctor, setScheduleDoctor] = useState<any>(null);
@@ -77,7 +77,6 @@ export default function AdminDoctorsPage() {
         phone: form.phone || undefined,
         specialty: form.specialty,
         experience: Number(form.experience) || 0,
-        consultationFee: Number(form.consultationFee) || 0,
         bio: form.bio || undefined,
         gender: 'male',
         qualifications: [],
@@ -86,7 +85,7 @@ export default function AdminDoctorsPage() {
       });
       toast.success('تم إنشاء الطبيب بنجاح');
       setCreateOpen(false);
-      setForm({ name: '', email: '', password: '', phone: '', specialty: '', experience: '', consultationFee: '', bio: '' });
+      setForm({ name: '', email: '', password: '', phone: '', specialty: '', experience: '', bio: '' });
       load();
     } catch { /* handled */ } finally {
       setSaving(false);
@@ -214,7 +213,7 @@ export default function AdminDoctorsPage() {
             <Input label="التخصص *" value={form.specialty} onChange={(e: any) => setForm({ ...form, specialty: e.target.value })} />
             <div className="grid grid-cols-2 gap-3">
               <Input label="سنوات الخبرة" type="number" value={form.experience} onChange={(e: any) => setForm({ ...form, experience: e.target.value })} />
-              <Input label="سعر الكشف" type="number" value={form.consultationFee} onChange={(e: any) => setForm({ ...form, consultationFee: e.target.value })} />
+              <p className="text-xs text-muted-foreground">سعر الكشف يأتي من كتالوج الخدمات (خدمة CONSULTATION) — عدّله من صفحة الخدمات</p>
             </div>
             <Input label="نبذة (اختياري)" value={form.bio} onChange={(e: any) => setForm({ ...form, bio: e.target.value })} />
             <div className="flex gap-2 justify-end pt-2">

@@ -15,8 +15,6 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
       location,
       minExperience,
       maxExperience,
-      minFee,
-      maxFee,
       minRating,
       search,
       page = '1',
@@ -37,11 +35,6 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
       query.experience = {};
       if (minExperience) query.experience.$gte = Number(minExperience);
       if (maxExperience) query.experience.$lte = Number(maxExperience);
-    }
-    if (minFee || maxFee) {
-      query.consultationFee = {};
-      if (minFee) query.consultationFee.$gte = Number(minFee);
-      if (maxFee) query.consultationFee.$lte = Number(maxFee);
     }
     if (minRating) query.rating = { $gte: Number(minRating) };
     if (search) {
@@ -64,8 +57,6 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
     const sortAllowlist: Record<string, string> = {
       '-rating': '-rating',
       'rating': 'rating',
-      '-consultationFee': '-consultationFee',
-      'consultationFee': 'consultationFee',
       '-experience': '-experience',
       'experience': 'experience',
       '-createdAt': '-createdAt',
@@ -152,8 +143,8 @@ export const updateDoctorProfile = async (req: AuthRequest, res: Response, next:
       return;
     }
 
-    /* consultationFee is admin-controlled (via /api/doctors-admin) —
-       deliberately NOT editable by the doctor here; attempts are ignored */
+    /* The consultation price comes from the services catalog, never from the
+       doctor record — nothing here may set or change it */
     const updateFields = [
       'specialty', 'qualifications', 'certifications', 'experience',
       'bio', 'clinicLocation',
