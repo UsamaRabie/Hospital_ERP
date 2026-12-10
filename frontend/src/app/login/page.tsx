@@ -9,6 +9,7 @@ import { Eye, EyeOff, Stethoscope } from 'lucide-react';
 import { loginSchema, LoginFormData } from '@/lib/validations';
 import { useAppDispatch, useAppSelector } from '@/hooks/redux';
 import { login, googleAuth } from '@/store/slices/authSlice';
+import { authApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import toast from 'react-hot-toast';
@@ -79,12 +80,30 @@ export default function LoginPage() {
     } catch (error: any) { toast.error(error || 'فشل تسجيل الدخول عبر Google'); }
   };
 
+  const [needsVerification, setNeedsVerification] = useState('');
+
   const onSubmit = async (data: LoginFormData) => {
     try {
       const result = await dispatch(login(data)).unwrap();
       toast.success('تم تسجيل الدخول بنجاح');
       router.push(getHomeRedirect(result.user?.role));
-    } catch (error: any) { toast.error(error || 'فشل تسجيل الدخول'); }
+    } catch (error: any) {
+      if (error?.code === 'EMAIL_NOT_VERIFIED') {
+        setNeedsVerification(error.email || data.email);
+        toast.error(error.message);
+        return;
+      }
+      toast.error(typeof error === 'string' ? error : error?.message || 'فشل تسجيل الدخول');
+    }
+  };
+
+  const resendVerification = async () => {
+    try {
+      await authApi.resendVerification({ email: needsVerification });
+      toast.success('لو الحساب موجود وغير مؤكد، وصلك رابط جديد.');
+    } catch {
+      toast.error('تعذر إرسال الرسالة، حاول لاحقاً');
+    }
   };
 
   return (
@@ -111,10 +130,17 @@ export default function LoginPage() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="rounded border-gray-300" /> تذكرني</label>
+            <div className="flex items-center justify-end">
               <Link href="/forgot-password" className="text-sm text-primary hover:underline">نسيت كلمة المرور؟</Link>
             </div>
+            {needsVerification && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                بريدك لم يُؤكَّد بعد.
+                <button type="button" onClick={resendVerification} className="mr-2 font-medium text-primary underline">
+                  إعادة إرسال رابط التأكيد
+                </button>
+              </div>
+            )}
             <Button type="submit" className="w-full h-11" size="lg" loading={loading}>تسجيل الدخول</Button>
           </form>
           <p className="text-center text-sm text-muted-foreground">ليس لديك حساب؟ <Link href="/register" className="text-primary font-medium hover:underline">إنشاء حساب جديد</Link></p>

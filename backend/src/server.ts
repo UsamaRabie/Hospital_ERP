@@ -16,6 +16,7 @@ import connectDB from './config/database';
 import { config } from './config/env';
 import configureCloudinary from './config/cloudinary';
 import { errorHandler, notFound } from './middleware/errorHandler';
+import { csrfProtect } from './middleware/csrf';
 import { normalizePagination } from './middleware/pagination';
 import { setIO } from './utils/socket';
 import { logger } from './utils/logger';
@@ -83,6 +84,8 @@ app.use(cors({ origin: config.frontendUrl, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(mongoSanitize());
+/* Cookie-authenticated writes must echo the CSRF token; see middleware/csrf. */
+app.use('/api', csrfProtect);
 app.use(hpp());
 /* Keep money decimal fields as plain numbers on the wire */
 app.use(decimalJsonResponse);

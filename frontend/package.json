@@ -10,22 +10,20 @@
     "permissions:sync": "node scripts/sync-permissions.mjs",
     "permissions:check": "node scripts/sync-permissions.mjs --check",
     "prebuild": "npm run permissions:sync",
-    "predev": "npm run permissions:sync"
+    "predev": "node ../scripts/check-node.js && npm run permissions:sync"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
     "@reduxjs/toolkit": "^2.2.7",
     "@types/node": "^22.5.0",
-    "@types/react": "^18.3.5",
-    "@types/react-dom": "^18.3.0",
     "axios": "^1.7.5",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.441.0",
-    "next": "^15.5.29",
+    "next": "^16.5.1",
     "next-themes": "^0.3.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-hook-form": "^7.53.0",
     "react-hot-toast": "^2.4.1",
     "react-redux": "^9.1.2",
@@ -38,8 +36,13 @@
   },
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.15",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.45",
     "tailwindcss": "^3.4.10"
+  },
+  "overrides": {
+    "ws": "^8.23.2"
   }
 }

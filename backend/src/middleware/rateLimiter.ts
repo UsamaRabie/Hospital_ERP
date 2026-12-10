@@ -1,11 +1,16 @@
 import rateLimit from 'express-rate-limit';
+import MongoRateLimitStore from './mongoRateLimitStore';
 
 const windowMs = 15 * 60 * 1000;
 
+/* Every limiter keeps its counters in the shared store, so two API instances
+   enforce one budget instead of one each. The store falls back to memory only
+   when Mongo is unreachable or RATE_LIMIT_STORE=memory (single dev process). */
 export const rateLimiters = {
   global: rateLimit({
     windowMs,
     max: 600,
+    store: new MongoRateLimitStore(windowMs, 'global'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'عدد كبير من الطلبات، يرجى المحاولة لاحقاً' },
@@ -13,6 +18,7 @@ export const rateLimiters = {
   login: rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,
+    store: new MongoRateLimitStore(15 * 60 * 1000, 'login'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'محاولات دخول كثيرة جداً، يرجى المحاولة بعد 15 دقيقة' },
@@ -20,6 +26,7 @@ export const rateLimiters = {
   register: rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 10,
+    store: new MongoRateLimitStore(60 * 60 * 1000, 'register'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'تم تجاوز الحد المسموح للتسجيل، حاول لاحقاً' },
@@ -29,6 +36,7 @@ export const rateLimiters = {
   publicRead: rateLimit({
     windowMs: 10 * 60 * 1000,
     max: 40,
+    store: new MongoRateLimitStore(10 * 60 * 1000, 'publicRead'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'عدد كبير من الطلبات، يرجى المحاولة لاحقاً' },
@@ -36,6 +44,7 @@ export const rateLimiters = {
   googleAuth: rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,
+    store: new MongoRateLimitStore(15 * 60 * 1000, 'googleAuth'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'محاولات دخول كثيرة جداً، يرجى المحاولة بعد 15 دقيقة' },
@@ -43,6 +52,7 @@ export const rateLimiters = {
   messages: rateLimit({
     windowMs: 10 * 60 * 1000,
     max: 30,
+    store: new MongoRateLimitStore(10 * 60 * 1000, 'messages'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'أرسلت رسائل كثيرة في وقت قصير، انتظر قليلاً' },
@@ -51,6 +61,7 @@ export const rateLimiters = {
   passwordReset: rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 10,
+    store: new MongoRateLimitStore(60 * 60 * 1000, 'passwordReset'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'طلبات كثيرة لإعادة تعيين كلمة المرور، حاول بعد ساعة' },
@@ -58,6 +69,7 @@ export const rateLimiters = {
   telegramTest: rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 5,
+    store: new MongoRateLimitStore(15 * 60 * 1000, 'telegramTest'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'محاولات كثيرة لإرسال رسالة اختبار، انتظر 15 دقيقة' },
@@ -65,6 +77,7 @@ export const rateLimiters = {
   booking: rateLimit({
     windowMs: 10 * 60 * 1000,
     max: 40,
+    store: new MongoRateLimitStore(10 * 60 * 1000, 'booking'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'عدد كبير من محاولات الحجز، انتظر قليلاً' },

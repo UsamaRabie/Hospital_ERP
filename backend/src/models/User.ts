@@ -32,6 +32,12 @@ export interface IUserDocument extends Document {
   /* Bumped on logout / password change / password reset: every JWT carries the
      value it was issued with, so bumping it revokes all older sessions. */
   tokenVersion?: number;
+  /* false only for accounts that still have to confirm their address; every
+     account that existed before this field, and every seeded demo account,
+     defaults to true so nothing locks out. */
+  emailVerified?: boolean;
+  emailVerificationTokenHash?: string;
+  emailVerificationExpires?: Date;
   resetPasswordTokenHash?: string;
   resetPasswordExpires?: Date;
   failedLoginAttempts?: number;
@@ -103,6 +109,18 @@ const userSchema = new Schema<IUserDocument>(
     tokenVersion: {
       type: Number,
       default: 0,
+      select: false,
+    },
+    emailVerified: {
+      type: Boolean,
+      default: true,
+    },
+    emailVerificationTokenHash: {
+      type: String,
+      select: false,
+    },
+    emailVerificationExpires: {
+      type: Date,
       select: false,
     },
     resetPasswordTokenHash: {

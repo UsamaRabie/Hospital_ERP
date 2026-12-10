@@ -12,7 +12,8 @@
     "test:matrix": "node tests/role-matrix.js",
     "test:booking": "ts-node --transpile-only tests/booking-flow.ts",
     "test:decimal": "ts-node --transpile-only tests/decimal-serialisation.ts",
-    "migrate:money": "ts-node --transpile-only src/scripts/migrate-money-decimals.ts"
+    "migrate:money": "ts-node --transpile-only src/scripts/migrate-money-decimals.ts",
+    "predev": "node ../scripts/check-node.js"
   },
   "dependencies": {
     "axios": "^1.18.1",

@@ -9,7 +9,11 @@
     "dev:frontend": "cd frontend && npm run dev",
     "build": "npm run check:encoding && cd backend && npm run build && cd ../frontend && npm run build",
     "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
-    "check:encoding": "python3 scripts/fix-mojibake.py --check"
+    "check:encoding": "python3 scripts/fix-mojibake.py --check",
+    "check:node": "node scripts/check-node.js",
+    "predev": "npm run check:node",
+    "prebuild": "npm run check:node",
+    "preinstall": "node scripts/check-node.js --quiet"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

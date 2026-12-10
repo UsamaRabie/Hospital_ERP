@@ -6,6 +6,8 @@ import Doctor from '../models/Doctor';
 import { OAuth2Client } from 'google-auth-library';
 import generateToken from '../utils/generateToken';
 import { setAuthCookie, clearAuthCookie } from '../utils/cookies';
+import { issueCsrfToken, clearCsrfToken } from '../middleware/csrf';
+import { isMailConfigured } from '../config/nodemailer';
 import { AuthRequest } from '../types';
 import { getPermissionsForRole } from '../constants/permissions';
 import { logAudit } from '../services/auditService';
@@ -56,6 +58,21 @@ async function sendExistingAccountNotice(email: string | undefined): Promise<voi
   }
 }
 
+async function sendVerificationEmail(email: string, rawToken: string): Promise<void> {
+  const link = `${config.frontendUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
+  const sent = await sendEmail(
+    email,
+    'تأكيد البريد الإلكتروني',
+    '<p>أهلاً بك.</p>' +
+      '<p>لتأكيد بريدك الإلكتروني اضغط الرابط التالي (صالح 24 ساعة):</p>' +
+      `<p><a href="${link}">تأكيد البريد</a></p>` +
+      '<p>لو لم تنشئ حساباً، تجاهل هذه الرسالة.</p>'
+  );
+  if (!sent) {
+    logger.error('[AUTH] verification email could not be sent', { email });
+  }
+}
+
 /**
  * PUBLIC REGISTRATION = PATIENTS ONLY.
  * Doctors and staff accounts are created exclusively by the Hospital Admin.
@@ -103,6 +120,22 @@ export const register = async (req: AuthRequest, res: Response, next: NextFuncti
 
     // Role is ALWAYS patient for public registration
     const user = await User.create({ name, email, password, role: 'patient', phone });
+
+    /* Address confirmation is enforced only where mail can actually be sent.
+       Without SMTP (a dev machine) the account is usable at once — otherwise
+       nobody could ever finish signing up. */
+    if (isMailConfigured()) {
+      const rawVerification = crypto.randomBytes(32).toString('hex');
+      user.emailVerified = false;
+      user.emailVerificationTokenHash = hashResetToken(rawVerification);
+      user.emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      await user.save();
+      await sendVerificationEmail(user.email, rawVerification);
+    } else {
+      logger.warn('[AUTH] SMTP not configured — new account created without email verification', {
+        email: user.email,
+      });
+    }
 
     await Patient.create({ user: user._id, source: 'self_registration' });
 
@@ -166,12 +199,23 @@ export const login = async (req: AuthRequest, res: Response, next: NextFunction)
       }
     }
 
+    if (user.emailVerified === false) {
+      await logAudit(req, { action: 'auth.login_unverified', resource: 'User', resourceId: user._id.toString() });
+      res.status(403).json({
+        success: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'يرجى تأكيد بريدك الإلكتروني أولاً. راجع الرسالة التي وصلتك أو اطلب رسالة جديدة.',
+      });
+      return;
+    }
+
     if (Number(user.failedLoginAttempts || 0) > 0 || user.lockUntil) {
       await User.updateOne({ _id: user._id }, { $set: { failedLoginAttempts: 0 }, $unset: { lockUntil: 1 } });
     }
 
     const token = generateToken(user._id.toString(), user.role, userTokenVersion(user));
     setAuthCookie(res, token);
+    issueCsrfToken(res);
 
     await logAudit(req, { action: 'auth.login', resource: 'User', resourceId: user._id.toString() });
 
@@ -251,6 +295,7 @@ export const googleAuth = async (req: AuthRequest, res: Response, next: NextFunc
 
     const token = generateToken(user._id.toString(), user.role, userTokenVersion(user));
     setAuthCookie(res, token);
+    issueCsrfToken(res);
 
     res.json({
       success: true,
@@ -343,6 +388,7 @@ export const updateProfile = async (req: AuthRequest, res: Response, next: NextF
     if (newPassword) {
       issuedToken = generateToken(user._id.toString(), user.role, userTokenVersion(user));
       setAuthCookie(res, issuedToken);
+      issueCsrfToken(res);
       await logAudit(req, {
         action: 'auth.password_changed',
         resource: 'User',
@@ -441,6 +487,64 @@ export const resetPassword = async (req: AuthRequest, res: Response, next: NextF
 };
 
 /* ── Logout ──────────────────────────────────────────────────────────────── */
+/* Confirms an address from the link in the mail. The token is single use and
+   short lived; the answer never says whether an account exists. */
+export const verifyEmail = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const raw = String(req.body?.token || '');
+    if (!raw) {
+      res.status(400).json({ success: false, message: 'رابط التأكيد غير صالح' });
+      return;
+    }
+    const hash = hashResetToken(raw);
+    const user = await User.findOne({
+      emailVerificationTokenHash: hash,
+      emailVerificationExpires: { $gt: new Date() },
+    }).select('+emailVerificationTokenHash +emailVerificationExpires');
+
+    if (!user) {
+      res.status(400).json({ success: false, message: 'رابط التأكيد غير صالح أو منتهي الصلاحية' });
+      return;
+    }
+
+    user.emailVerified = true;
+    user.emailVerificationTokenHash = undefined;
+    user.emailVerificationExpires = undefined;
+    await user.save();
+
+    await logAudit(req, { action: 'auth.email_verified', resource: 'User', resourceId: user._id.toString() });
+    res.json({ success: true, message: 'تم تأكيد البريد الإلكتروني. يمكنك تسجيل الدخول الآن.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/* Re-sends the confirmation link. Always the same answer, whatever the state
+   of the address, so it cannot be used to discover accounts. */
+export const resendVerification = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const neutral = { success: true, message: 'لو الحساب موجود وغير مؤكد، وصلك رابط جديد.' };
+    if (!email) {
+      res.json(neutral);
+      return;
+    }
+    const user = await User.findOne({ email }).select('+emailVerificationTokenHash');
+    if (!user || user.emailVerified !== false) {
+      res.json(neutral);
+      return;
+    }
+    const rawVerification = crypto.randomBytes(32).toString('hex');
+    user.emailVerificationTokenHash = hashResetToken(rawVerification);
+    user.emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await user.save();
+    await sendVerificationEmail(user.email, rawVerification);
+    res.json(neutral);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const logout = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     if (req.user?.id) {
@@ -448,6 +552,7 @@ export const logout = async (req: AuthRequest, res: Response, next: NextFunction
       await logAudit(req, { action: 'auth.logout', resource: 'User', resourceId: req.user.id });
     }
     clearAuthCookie(res);
+    clearCsrfToken(res);
     res.json({ success: true, message: 'تم تسجيل الخروج' });
   } catch (error) {
     next(error);

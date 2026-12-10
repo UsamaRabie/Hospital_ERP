@@ -9,6 +9,8 @@ import {
   forgotPassword,
   resetPassword,
   logout,
+  verifyEmail,
+  resendVerification,
 } from '../controllers/authController';
 import { protect } from '../middleware/auth';
 import { validate } from '../middleware/validate';
@@ -56,6 +58,16 @@ router.post('/google', rateLimiters.googleAuth, googleAuth);
 router.post('/forgot-password', rateLimiters.passwordReset, validate(forgotRules), forgotPassword);
 router.post('/reset-password', rateLimiters.passwordReset, validate(resetRules), resetPassword);
 router.post('/logout', protect, logout);
+
+/* Address confirmation. Both are token/email driven so an unverified account
+   can finish the flow before it has any other access. */
+router.post(
+  '/verify-email',
+  rateLimiters.passwordReset,
+  validate([body('token').isString().isLength({ min: 32, max: 200 }).withMessage('رابط التأكيد غير صالح')]),
+  verifyEmail
+);
+router.post('/resend-verification', rateLimiters.passwordReset, validate(forgotRules), resendVerification);
 
 router.get('/me', protect, getMe);
 router.put('/profile', protect, uploadSingleImage, updateProfile);

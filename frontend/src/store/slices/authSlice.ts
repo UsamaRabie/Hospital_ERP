@@ -26,7 +26,13 @@ export const login = createAsyncThunk(
       const response = await authApi.login(data);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'فشل تسجيل الدخول');
+      /* Keep the machine code: the page needs to tell "wrong password" from
+         "confirm your email first". */
+      return rejectWithValue({
+        message: error.response?.data?.message || 'فشل تسجيل الدخول',
+        code: error.response?.data?.code as string | undefined,
+        email: data.email,
+      });
     }
   }
 );

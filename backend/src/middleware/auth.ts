@@ -39,6 +39,22 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
       res.status(403).json({ message: 'تم حظر حسابك. يرجى التواصل مع الإدارة' });
       return;
     }
+    /* An account created while SMTP is configured has to confirm its address
+       before it can use the API. The few endpoints needed to finish that, plus
+       /auth/me and logout, stay reachable. */
+    if (user.emailVerified === false) {
+      const allowed = ['/api/auth/me', '/api/auth/logout', '/api/auth/verify-email', '/api/auth/resend-verification'];
+      const path = (req.originalUrl || '').split('?')[0];
+      if (!allowed.includes(path)) {
+        res.status(403).json({
+          success: false,
+          code: 'EMAIL_NOT_VERIFIED',
+          message: 'يرجى تأكيد بريدك الإلكتروني أولاً. راجع الرسالة التي وصلتك.',
+        });
+        return;
+      }
+    }
+
     /* Session revocation: logout, password change and password reset bump the
        stored version, so every token minted before that is refused here. */
     if (Number(decoded.tv || 0) !== Number(user.tokenVersion || 0)) {
