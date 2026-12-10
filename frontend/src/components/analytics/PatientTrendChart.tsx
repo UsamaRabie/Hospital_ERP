@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { analyticsApi } from '@/lib/api';
+import { analyticsBody, patientsData } from '@/lib/analyticsPayload';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
@@ -40,7 +41,7 @@ export default function PatientTrendChart() {
     setLoading(true);
     try {
       const res = await analyticsApi.getPatients(filters);
-      setData(res.data.data || res.data);
+      setData(patientsData(analyticsBody(res)) as unknown as PatientData);
     } catch {
       toast.error('فشل في تحميل بيانات المرضى');
     } finally {

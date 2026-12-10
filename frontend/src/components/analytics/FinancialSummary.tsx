@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { analyticsApi } from '@/lib/api';
+import { analyticsBody, financialData } from '@/lib/analyticsPayload';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
@@ -48,7 +49,7 @@ export default function FinancialSummary() {
     setLoading(true);
     try {
       const res = await analyticsApi.getFinancial(filters);
-      setData(res.data.data || res.data);
+      setData(financialData(analyticsBody(res)) as unknown as FinancialData);
     } catch {
       toast.error('فشل في تحميل البيانات');
     } finally {

@@ -29,7 +29,9 @@ export default function BedBoard() {
     setLoading(true);
     try {
       const res = await inpatientApi.availability();
-      setBoard(res.data as WardBoard[]);
+      /* /inpatient/beds answers { success, items, pagination } */
+      const payload = res.data as WardBoard[] | { items?: WardBoard[] };
+      setBoard(Array.isArray(payload) ? payload : payload.items || []);
     } catch {
       toast.error('تعذر تحميل لوحة الأسرّة');
     } finally {

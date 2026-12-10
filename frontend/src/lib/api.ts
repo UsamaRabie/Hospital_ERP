@@ -114,6 +114,7 @@ export const visitApi = {
   getQueue: () => api.get('/visits/queue'),
   getPatientVisits: (patientId: string) => api.get(`/visits/patient/${patientId}`),
   getMyVisits: () => api.get('/visits/my'),
+  getDoctorVisits: (params?: Record<string, string | number>) => api.get('/visits/mine', { params }),
   create: (data: any) => api.post('/visits', data),
   update: (id: string, data: any) => api.put(`/visits/${id}`, data),
   /* Phase 5 — clinical lifecycle */

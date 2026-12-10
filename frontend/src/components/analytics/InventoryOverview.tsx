@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { analyticsApi } from '@/lib/api';
+import { analyticsBody, inventoryData } from '@/lib/analyticsPayload';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
@@ -46,7 +47,7 @@ export default function InventoryOverview() {
     setLoading(true);
     try {
       const res = await analyticsApi.getInventory(filters);
-      setData(res.data.data || res.data);
+      setData(inventoryData(analyticsBody(res)) as unknown as InventoryData);
     } catch {
       toast.error('فشل في تحميل البيانات');
     } finally {

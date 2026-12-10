@@ -20,7 +20,13 @@ router.use(protect);
 /* NOTE: static paths must be declared before parameterized ones */
 
 /* Doctor management (hospital admin) */
-router.get('/', requireAnyPermission(PERMISSIONS.DOCTORS_CREATE, PERMISSIONS.EMPLOYEES_VIEW), getDoctorsAdmin);
+/* Read is DOCTORS_VIEW too: the front desk and the ward list doctors without
+   creating them, and /admin/doctors + /admin/schedules already allow those roles. */
+router.get(
+  '/',
+  requireAnyPermission(PERMISSIONS.DOCTORS_CREATE, PERMISSIONS.EMPLOYEES_VIEW, PERMISSIONS.DOCTORS_VIEW),
+  getDoctorsAdmin
+);
 router.post('/', requirePermission(PERMISSIONS.DOCTORS_CREATE), createDoctor);
 router.put('/:id', requirePermission(PERMISSIONS.DOCTORS_UPDATE), updateDoctor);
 router.patch('/:id/status', requirePermission(PERMISSIONS.DOCTORS_DEACTIVATE), setDoctorStatus);

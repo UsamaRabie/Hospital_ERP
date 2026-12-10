@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { analyticsApi } from '@/lib/api';
+import { analyticsBody, appointmentsData } from '@/lib/analyticsPayload';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
@@ -43,7 +44,7 @@ export default function AppointmentChart() {
     setLoading(true);
     try {
       const res = await analyticsApi.getAppointments(filters);
-      setData(res.data.data || res.data);
+      setData(appointmentsData(analyticsBody(res)) as unknown as AppointmentData);
     } catch {
       toast.error('فشل في تحميل بيانات المواعيد');
     } finally {

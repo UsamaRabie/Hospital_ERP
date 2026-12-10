@@ -107,7 +107,11 @@ export default function EmployeesManager({ canSeeMoney = false }: { canSeeMoney?
 
   useEffect(() => {
     hrApi.positions()
-      .then((r) => setPositions(((r.data as { positions?: Array<{ _id: string; code: string; name: string }> }).positions) || []))
+      .then((r) => {
+        /* /hr/positions answers { positions: { items, pagination } } */
+        const payload = (r.data as { positions?: { items?: Array<{ _id: string; code: string; name: string }> } }).positions;
+        setPositions(Array.isArray(payload) ? payload : payload?.items || []);
+      })
       .catch(() => undefined);
   }, []);
 

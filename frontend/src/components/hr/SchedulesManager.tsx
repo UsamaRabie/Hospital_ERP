@@ -65,8 +65,13 @@ export default function SchedulesManager() {
       ]);
       setRows(((s.data as { items?: ScheduleRow[] }).items) || []);
       if ((s.data as { pagination?: PaginationState }).pagination) setPageState((s.data as { pagination: PaginationState }).pagination);
-      setShifts(((sh.data as { shifts?: ShiftRow[] }).shifts) || []);
-      setHolidays(((h.data as { holidays?: Array<{ _id: string; name: string; date: string; scope: string }> }).holidays) || []);
+      const shiftPayload = (sh.data as { shifts?: ShiftRow[] | { items?: ShiftRow[] } }).shifts;
+      setShifts(Array.isArray(shiftPayload) ? shiftPayload : shiftPayload?.items || []);
+      const holidayPayload = (h.data as { holidays?: unknown }).holidays;
+      const holidayRows = Array.isArray(holidayPayload)
+        ? (holidayPayload as Array<{ _id: string; name: string; date: string; scope: string }>)
+        : ((holidayPayload as { items?: Array<{ _id: string; name: string; date: string; scope: string }> } | undefined)?.items || []);
+      setHolidays(holidayRows);
     } catch {
       toast.error('تعذر تحميل الجداول');
     } finally {

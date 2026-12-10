@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { body, param, query } from 'express-validator';
 import { PERMISSIONS } from '../constants/permissions';
-import { protect, requirePermission } from '../middleware/auth';
+import { protect, requireAnyPermission, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import * as inventoryService from '../services/inventoryService';
 import StockTransfer from '../models/StockTransfer';
@@ -46,7 +46,7 @@ router.get(
 /* ==================== STOCK BALANCE ==================== */
 router.get(
   '/stock',
-  requirePermission(PERMISSIONS.INVENTORY_VIEW),
+  requireAnyPermission(PERMISSIONS.INVENTORY_VIEW, PERMISSIONS.PROCUREMENT_VIEW),
   validate([
     queryObjectId('item'),
     queryObjectId('warehouse'),

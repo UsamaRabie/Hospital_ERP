@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { analyticsApi } from '@/lib/api';
+import { analyticsBody, performanceRows } from '@/lib/analyticsPayload';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
@@ -55,7 +56,7 @@ export default function DoctorPerformanceTable({ data: propData }: DoctorPerform
     setLoading(true);
     try {
       const res = await analyticsApi.getDoctors();
-      setData(res.data.data || res.data);
+      setData(performanceRows(analyticsBody(res), 'doctor') as unknown as DoctorPerformance[]);
     } catch {
       toast.error('فشل في تحميل بيانات الأطباء');
     } finally {

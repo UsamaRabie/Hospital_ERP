@@ -5,6 +5,7 @@ import {
   updateVisit,
   getVisitsForPatient,
   getMyVisits,
+  getMyDoctorVisits,
   getConsultationQueue,
   getVisitById,
   getBillingContextByAppointment,
@@ -23,6 +24,14 @@ const router = Router();
 router.use(protect);
 
 router.get('/my', requirePermission(PERMISSIONS.PORTAL_RECORDS), getMyVisits); // patient's own visits
+/* A doctor's own visits — same screen as /my, but scoped to the caller */
+router.get(
+  '/mine',
+  /* A doctor holds queue.view and medical_records.*, not visits.view */
+  requireAnyPermission(PERMISSIONS.VISITS_VIEW, PERMISSIONS.QUEUE_VIEW, PERMISSIONS.MEDICAL_RECORDS_VIEW),
+  requireDoctorProfile(),
+  getMyDoctorVisits
+);
 router.get('/queue', requirePermission(PERMISSIONS.QUEUE_VIEW), requireDoctorProfile(), getConsultationQueue);
 router.get(
   '/patient/:patientId',

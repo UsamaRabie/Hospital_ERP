@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { analyticsApi } from '@/lib/api';
+import { analyticsBody, performanceRows } from '@/lib/analyticsPayload';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
@@ -49,7 +50,7 @@ export default function DepartmentPerformanceTable({ data: propData }: Departmen
     setLoading(true);
     try {
       const res = await analyticsApi.getDepartments();
-      setData(res.data.data || res.data);
+      setData(performanceRows(analyticsBody(res), 'department') as unknown as DepartmentPerformance[]);
     } catch {
       toast.error('فشل في تحميل بيانات الأقسام');
     } finally {

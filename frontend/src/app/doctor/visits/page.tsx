@@ -14,7 +14,8 @@ export default function DoctorVisitsPage() {
   const [selected, setSelected] = useState<any>(null);
 
   useEffect(() => {
-    visitApi.getMyVisits()
+    /* /visits/my answers the patient portal; this is the doctor's own list */
+    visitApi.getDoctorVisits({ limit: 50 })
       .then((res) => setVisits(res.data.visits || []))
       .catch(() => {})
       .finally(() => setLoading(false));

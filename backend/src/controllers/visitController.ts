@@ -356,6 +356,43 @@ export const getVisitsForPatient = async (req: AuthRequest, res: Response, next:
   }
 };
 
+/* The doctor's own visits.
+ *
+ * /visits/my answers the patient portal (it resolves the caller's Patient and
+ * lists their visits), so a doctor calling it was refused with a 403 and the
+ * "visits and reports" screen showed nothing. This lists the visits where the
+ * caller is the doctor, which is the same screen's intent. */
+export const getMyDoctorVisits = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const doctorId = (req as AuthRequest & { doctorId?: string }).doctorId;
+    if (!doctorId) {
+      res.status(403).json({ message: 'غير مصرح' });
+      return;
+    }
+    const pageNum = Math.max(Number(req.query.page) || 1, 1);
+    const limitNum = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
+
+    const [visits, total] = await Promise.all([
+      Visit.find({ doctor: doctorId })
+        .populate({ path: 'patient', populate: { path: 'user', select: 'name phone avatar' } })
+        .populate({ path: 'prescription' })
+        .populate({ path: 'appointment', select: 'date startTime endTime status' })
+        .sort({ createdAt: -1 })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum),
+      Visit.countDocuments({ doctor: doctorId }),
+    ]);
+
+    res.json({
+      success: true,
+      visits,
+      pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getMyVisits = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const patient = await Patient.findOne({ user: req.user?.id });

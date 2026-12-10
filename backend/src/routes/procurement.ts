@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { body, param, query } from 'express-validator';
 import { PERMISSIONS } from '../constants/permissions';
-import { protect, requirePermission } from '../middleware/auth';
+import { protect, requireAnyPermission, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import * as procurementService from '../services/procurementService';
 
@@ -846,7 +846,7 @@ router.post(
 
 router.get(
   '/supplier-evaluations',
-  requirePermission(PERMISSIONS.PROCUREMENT_EVALUATE_SUPPLIER),
+  requireAnyPermission(PERMISSIONS.PROCUREMENT_EVALUATE_SUPPLIER, PERMISSIONS.PROCUREMENT_VIEW),
   validate([
     query('supplierId').optional({ values: 'falsy' }).isMongoId(),
     query('page').optional({ values: 'falsy' }).isInt({ min: 1 }).toInt(),

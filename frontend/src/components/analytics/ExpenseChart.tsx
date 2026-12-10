@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { analyticsApi } from '@/lib/api';
+import { analyticsBody, expensesData } from '@/lib/analyticsPayload';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
@@ -49,7 +50,7 @@ export default function ExpenseChart() {
     setLoading(true);
     try {
       const res = await analyticsApi.getExpenses(filters);
-      setData(res.data.data || res.data);
+      setData(expensesData(analyticsBody(res)) as unknown as ExpenseData);
     } catch {
       toast.error('فشل في تحميل بيانات المصروفات');
     } finally {
