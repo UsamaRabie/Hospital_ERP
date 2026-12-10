@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -202,7 +203,7 @@ export default function ReceptionBookPage() {
             <CardContent className="p-6 space-y-3">
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between"><span className="text-muted-foreground">المريض:</span><span className="font-semibold">{selectedPatient.user?.name}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">التاريخ:</span><span className="font-semibold">{new Date(date).toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">التاريخ:</span><span className="font-semibold">{new Date(date).toLocaleDateString(DATE_LOCALE, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">الوقت:</span><span className="font-semibold" dir="ltr">{selectedSlot.startTime} — {selectedSlot.endTime}</span></div>
               </div>
               <p className="text-xs text-muted-foreground">سيتم تأكيد الحجز تلقائياً وإشعار المريض والطبيب.</p>

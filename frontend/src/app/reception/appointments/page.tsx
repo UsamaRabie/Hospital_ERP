@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -165,7 +166,7 @@ function ReceptionAppointmentsInner() {
                         {apt.familyMemberName ? ` (${apt.familyMemberName})` : ''}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        {doctorName} • {new Date(apt.date).toLocaleDateString('ar-EG')} • {apt.startTime}-{apt.endTime}
+                        {doctorName} • {new Date(apt.date).toLocaleDateString(DATE_LOCALE)} • {apt.startTime}-{apt.endTime}
                         {apt.source ? ` • ${apt.source === 'online' ? 'أونلاين' : apt.source === 'reception' ? 'استقبال' : apt.source}` : ''}
                       </p>
                       {apt.reason && <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{apt.reason}</p>}

@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -103,7 +105,7 @@ export default function MovementList() {
     }
   };
 
-  const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   if (!canView) return null;
 
@@ -162,15 +164,15 @@ export default function MovementList() {
                     <td className={`py-2 px-3 font-semibold ${m.movementType === 'cash_out' || m.movementType === 'transfer_out' ? 'text-red-600' : 'text-green-600'}`}>
                       {m.movementType === 'cash_out' || m.movementType === 'transfer_out' ? '-' : '+'}{fmt(m.amount)}
                     </td>
-                    <td className="py-2 px-3">{new Date(m.createdAt).toLocaleDateString('ar-EG')}</td>
+                    <td className="py-2 px-3">{new Date(m.createdAt).toLocaleDateString(DATE_LOCALE)}</td>
                     <td className="py-2 px-3">{statusBadge(m.status)}</td>
-                    <td className="py-2 px-3">
+                    <td className="py-2 px-3"><RowActions>
                       {canReverse && m.status === 'completed' && (
                         <Button variant="ghost" size="sm" onClick={() => setReverseTarget(m)}>
                           <RotateCcw className="h-3.5 w-3.5" />
                         </Button>
                       )}
-                    </td>
+                    </RowActions></td>
                   </tr>
                 ))}
               </tbody>

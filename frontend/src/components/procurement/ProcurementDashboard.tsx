@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -106,7 +107,7 @@ export default function ProcurementDashboard() {
         />
         <StatCard
           title="قيمة أوامر الشراء"
-          value={(data?.purchaseOrders?.totalValue ?? 0).toLocaleString('ar-EG')}
+          value={(data?.purchaseOrders?.totalValue ?? 0).toLocaleString(NUMBER_LOCALE)}
           icon={<ShoppingCart className="h-6 w-6" />}
           description={`${data?.purchaseOrders?.total ?? 0} أمر شراء`}
         />
@@ -120,7 +121,7 @@ export default function ProcurementDashboard() {
           title="مرتجعات الشراء"
           value={data?.purchaseReturns?.total ?? 0}
           icon={<PackageX className="h-6 w-6" />}
-          description={`قيمة ${(data?.purchaseReturns?.totalValue ?? 0).toLocaleString('ar-EG')}`}
+          description={`قيمة ${(data?.purchaseReturns?.totalValue ?? 0).toLocaleString(NUMBER_LOCALE)}`}
         />
         <StatCard
           title="فواتير الموردين"
@@ -132,7 +133,7 @@ export default function ProcurementDashboard() {
           title="استخدام الميزانية"
           value={`${budgetUtilization}%`}
           icon={<Wallet className="h-6 w-6" />}
-          description={data?.budgets ? `المخصص ${data.budgets.allocated.toLocaleString('ar-EG')}` : 'لا توجد ميزانيات نشطة'}
+          description={data?.budgets ? `المخصص ${data.budgets.allocated.toLocaleString(NUMBER_LOCALE)}` : 'لا توجد ميزانيات نشطة'}
         />
       </div>
 
@@ -155,7 +156,7 @@ export default function ProcurementDashboard() {
                     <td className="p-3 font-mono text-xs">{po.poNumber || '—'}</td>
                     <td className="p-3">{po.supplier?.name || '—'}</td>
                     <td className="p-3 text-muted-foreground">{PO_STATUS[String(po.status)] || po.status || '—'}</td>
-                    <td className="p-3">{Number(po?.totals?.total ?? po.total ?? 0).toLocaleString('ar-EG')}</td>
+                    <td className="p-3">{Number(po?.totals?.total ?? po.total ?? 0).toLocaleString(NUMBER_LOCALE)}</td>
                   </tr>
                 ))}
               </tbody>

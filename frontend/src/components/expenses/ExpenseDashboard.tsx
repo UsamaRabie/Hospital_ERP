@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -84,7 +85,7 @@ const statusBadgeClass = (s: string) => {
   return map[s] || 'bg-gray-100 text-gray-700';
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function ExpenseDashboard() {
   const user = useAppSelector((s) => s.auth.user);
@@ -233,7 +234,7 @@ export default function ExpenseDashboard() {
                   <div key={e._id} className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
                     <div>
                       <p className="text-sm font-medium">{e.title}</p>
-                      <p className="text-xs text-muted-foreground">{e.expenseNumber} — {new Date(e.createdAt).toLocaleDateString('ar-EG')}</p>
+                      <p className="text-xs text-muted-foreground">{e.expenseNumber} — {new Date(e.createdAt).toLocaleDateString(DATE_LOCALE)}</p>
                     </div>
                     <div className="text-left">
                       <p className="text-sm font-bold">{fmt(e.totalAmount)}</p>

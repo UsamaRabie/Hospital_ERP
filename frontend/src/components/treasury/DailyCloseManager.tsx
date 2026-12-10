@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,7 +39,7 @@ const statusBadge = (s: string) => {
   return <Badge variant={info.variant}>{info.label}</Badge>;
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function DailyCloseManager() {
   const user = useAppSelector((s) => s.auth.user);
@@ -140,7 +142,7 @@ export default function DailyCloseManager() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r._id} className="border-b hover:bg-muted/30">
-                    <td className="py-2 px-3">{new Date(r.closeDate).toLocaleDateString('ar-EG')}</td>
+                    <td className="py-2 px-3">{new Date(r.closeDate).toLocaleDateString(DATE_LOCALE)}</td>
                     <td className="py-2 px-3">{statusBadge(r.status)}</td>
                     <td className="py-2 px-3 text-green-600">{fmt(r.totalRevenue)}</td>
                     <td className="py-2 px-3 text-red-600">{fmt(r.totalExpenses)}</td>
@@ -150,8 +152,7 @@ export default function DailyCloseManager() {
                       </span>
                     </td>
                     <td className="py-2 px-3">{r.closedBy?.name || '—'}</td>
-                    <td className="py-2 px-3">
-                      <div className="flex gap-1">
+                    <td className="py-2 px-3"><RowActions>
                         {r.status === 'open' && (
                           <Button variant="ghost" size="sm" onClick={() => setCloseTarget(r)}>
                             <CheckCircle className="h-3.5 w-3.5" />
@@ -162,7 +163,7 @@ export default function DailyCloseManager() {
                             <Eye className="h-3.5 w-3.5" />
                           </Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -178,7 +179,7 @@ export default function DailyCloseManager() {
         <div className="space-y-4">
           {closeTarget && (
             <div className="text-sm space-y-1">
-              <p>التاريخ: <span className="font-semibold">{new Date(closeTarget.closeDate).toLocaleDateString('ar-EG')}</span></p>
+              <p>التاريخ: <span className="font-semibold">{new Date(closeTarget.closeDate).toLocaleDateString(DATE_LOCALE)}</span></p>
               <p>إجمالي الإيرادات: <span className="text-green-600 font-semibold">{fmt(closeTarget.totalRevenue)}</span></p>
               <p>إجمالي المصروفات: <span className="text-red-600 font-semibold">{fmt(closeTarget.totalExpenses)}</span></p>
             </div>

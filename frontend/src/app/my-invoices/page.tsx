@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -24,7 +25,7 @@ const methodLabels: Record<string, string> = {
   other: 'أخرى',
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function MyInvoicesPage() {
   const [invoices, setInvoices] = useState<Array<{
@@ -77,7 +78,7 @@ export default function MyInvoicesPage() {
             <CardContent className="p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="font-mono text-sm">{inv.invoiceNumber}</span>
-                <span className="text-xs text-muted-foreground">{new Date(inv.createdAt).toLocaleDateString('ar-EG')}</span>
+                <span className="text-xs text-muted-foreground">{new Date(inv.createdAt).toLocaleDateString(DATE_LOCALE)}</span>
                 <Badge variant={inv.status === 'paid' ? 'default' : 'secondary'}>{statusLabels[inv.status] || inv.status}</Badge>
               </div>
               <ul className="text-sm space-y-1 mb-3">

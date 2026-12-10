@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -145,7 +147,7 @@ export default function DispensingHistory() {
                   rows.map((row) => (
                     <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40 align-top">
                       <td className="py-3 px-3 text-xs text-muted-foreground">
-                        {new Date(row.completedAt || row.createdAt || Date.now()).toLocaleString('ar-EG')}
+                        {new Date(row.completedAt || row.createdAt || Date.now()).toLocaleString(NUMBER_LOCALE)}
                       </td>
                       <td className="py-3 px-3 font-mono text-xs">
                         {row.prescriptionId?.prescriptionNumber || '—'}
@@ -169,13 +171,13 @@ export default function DispensingHistory() {
                           <p className="text-xs text-muted-foreground mt-1">{row.cancelReason}</p>
                         )}
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3"><RowActions>
                         {row.status === 'completed' && canCancel && (
                           <Button size="sm" variant="outline" onClick={() => setCancelTarget(row)}>
                             <Undo2 className="h-4 w-4 ml-1" /> إلغاء
                           </Button>
                         )}
-                      </td>
+                      </RowActions></td>
                     </tr>
                   ))
                 )}

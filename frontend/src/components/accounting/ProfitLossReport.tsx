@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -77,11 +78,11 @@ export default function ProfitLossReport() {
                     {data.revenue.accounts.map((a, i) => (
                       <tr key={i} className="border-b hover:bg-muted/20">
                         <td className="py-2 px-3"><span className="font-mono text-xs text-muted-foreground">{a.code}</span> {a.nameAr || a.name}</td>
-                        <td className="py-2 px-3 font-mono">{a.balance.toLocaleString('ar-EG')}</td>
+                        <td className="py-2 px-3 font-mono">{a.balance.toLocaleString(NUMBER_LOCALE)}</td>
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot><tr className="font-bold bg-emerald-50 dark:bg-emerald-950/20"><td className="py-2 px-3">إجمالي الإيرادات</td><td className="py-2 px-3 font-mono">{data.revenue.total.toLocaleString('ar-EG')}</td></tr></tfoot>
+                  <tfoot><tr className="font-bold bg-emerald-50 dark:bg-emerald-950/20"><td className="py-2 px-3">إجمالي الإيرادات</td><td className="py-2 px-3 font-mono">{data.revenue.total.toLocaleString(NUMBER_LOCALE)}</td></tr></tfoot>
                 </table>
               </div>
             </div>
@@ -96,11 +97,11 @@ export default function ProfitLossReport() {
                     {data.expenses.accounts.map((a, i) => (
                       <tr key={i} className="border-b hover:bg-muted/20">
                         <td className="py-2 px-3"><span className="font-mono text-xs text-muted-foreground">{a.code}</span> {a.nameAr || a.name}</td>
-                        <td className="py-2 px-3 font-mono">{a.balance.toLocaleString('ar-EG')}</td>
+                        <td className="py-2 px-3 font-mono">{a.balance.toLocaleString(NUMBER_LOCALE)}</td>
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot><tr className="font-bold bg-red-50 dark:bg-red-950/20"><td className="py-2 px-3">إجمالي المصروفات</td><td className="py-2 px-3 font-mono">{data.expenses.total.toLocaleString('ar-EG')}</td></tr></tfoot>
+                  <tfoot><tr className="font-bold bg-red-50 dark:bg-red-950/20"><td className="py-2 px-3">إجمالي المصروفات</td><td className="py-2 px-3 font-mono">{data.expenses.total.toLocaleString(NUMBER_LOCALE)}</td></tr></tfoot>
                 </table>
               </div>
             </div>
@@ -109,7 +110,7 @@ export default function ProfitLossReport() {
             <div className="border-t-2 pt-4 flex justify-between items-center">
               <span className="text-lg font-bold">صافي الدخل</span>
               <span className={`text-lg font-bold ${data.netIncome >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                {data.netIncome.toLocaleString('ar-EG')}
+                {data.netIncome.toLocaleString(NUMBER_LOCALE)}
               </span>
             </div>
           </div>

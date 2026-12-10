@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -165,7 +166,7 @@ export default function StockMovementLedger() {
                     const typeInfo = movementTypeLabels[row.type] || { label: row.type, variant: 'outline' as const };
                     return (
                       <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="py-2 px-3 text-xs whitespace-nowrap">{new Date(row.createdAt).toLocaleDateString('ar-EG')}</td>
+                        <td className="py-2 px-3 text-xs whitespace-nowrap">{new Date(row.createdAt).toLocaleDateString(DATE_LOCALE)}</td>
                         <td className="py-2 px-3 font-mono text-xs">{row.movementNumber}</td>
                         <td className="py-2 px-3">{row.item?.name || '-'}<span className="block text-xs text-muted-foreground">{row.item?.code}</span></td>
                         <td className="py-2 px-3">{row.warehouse?.name || '-'}</td>

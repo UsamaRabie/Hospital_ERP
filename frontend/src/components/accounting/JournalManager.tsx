@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -187,15 +189,14 @@ export default function JournalManager() {
                   {rows.map((r) => (
                     <tr key={r._id} className="border-b hover:bg-muted/30">
                       <td className="py-2 px-3 font-mono text-xs">{r.journalNumber}</td>
-                      <td className="py-2 px-3">{new Date(r.date).toLocaleDateString('ar-EG')}</td>
+                      <td className="py-2 px-3">{new Date(r.date).toLocaleDateString(DATE_LOCALE)}</td>
                       <td className="py-2 px-3"><Badge variant="outline">{sourceLabels[r.source] || r.source}</Badge></td>
                       <td className="py-2 px-3 max-w-xs truncate">{r.description}</td>
-                      <td className="py-2 px-3 font-mono">{r.totalDebit.toLocaleString('ar-EG')}</td>
-                      <td className="py-2 px-3 font-mono">{r.totalCredit.toLocaleString('ar-EG')}</td>
+                      <td className="py-2 px-3 font-mono">{r.totalDebit.toLocaleString(NUMBER_LOCALE)}</td>
+                      <td className="py-2 px-3 font-mono">{r.totalCredit.toLocaleString(NUMBER_LOCALE)}</td>
                       <td className="py-2 px-3">{statusBadge(r.status)}</td>
                       <td className="py-2 px-3">{r.createdBy?.name}</td>
-                      <td className="py-2 px-3">
-                        <div className="flex items-center gap-1">
+                      <td className="py-2 px-3"><RowActions>
                           <Link href={`/accountant/accounting/journals/${r._id}`}>
                             <Button variant="ghost" size="sm">عرض</Button>
                           </Link>
@@ -209,7 +210,7 @@ export default function JournalManager() {
                               <RotateCcw className="h-3.5 w-3.5" />
                             </Button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   ))}

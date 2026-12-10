@@ -1,4 +1,5 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
 
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -130,8 +131,7 @@ export default function EmployeesPage() {
                       {(canSeeSalary || canSeeSalaryServer) && (
                         <td className="p-3 font-semibold">{e.salary ? `${formatPrice(e.salary)}` : '—'}</td>
                       )}
-                      <td className="p-3">
-                        <div className="flex gap-1 justify-end">
+                      <td className="p-3"><RowActions>
                           {canUpdate && (
                             <>
                               <Button size="sm" variant="ghost" onClick={() => setEditing(e)}><Pencil className="h-4 w-4" /></Button>
@@ -148,7 +148,7 @@ export default function EmployeesPage() {
                               )}
                             </>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   ))}

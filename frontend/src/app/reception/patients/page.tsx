@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -101,7 +102,7 @@ export default function ReceptionPatientsPage() {
                       <td className="p-3 font-medium">{(p.user as any)?.name}</td>
                       <td className="p-3" dir="ltr"><span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{(p.user as any)?.phone || '—'}</span></td>
                       <td className="p-3" dir="ltr">{p.mrn || '—'}</td>
-                      <td className="p-3 text-muted-foreground">{new Date(p.createdAt).toLocaleDateString('ar-EG')}</td>
+                      <td className="p-3 text-muted-foreground">{new Date(p.createdAt).toLocaleDateString(DATE_LOCALE)}</td>
                     </tr>
                   ))}
                 </tbody>

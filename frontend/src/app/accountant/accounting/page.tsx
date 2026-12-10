@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { useCallback, useEffect, useState } from 'react';
@@ -9,7 +10,7 @@ import { Calculator, BookOpen, FileText, Calendar, Scale, TrendingUp, Landmark }
 
 import Link from 'next/link';
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /* GET /accounting/reports/dashboard returns today's posted movement, the open
    period, the active account count and the draft count. The balance-sheet and

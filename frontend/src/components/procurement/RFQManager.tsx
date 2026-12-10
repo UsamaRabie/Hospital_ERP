@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -249,7 +251,7 @@ export default function RFQManager() {
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.rfqNumber}</td>
                     <td className="py-2 px-3">{row.title}</td>
-                    <td className="py-2 px-3 text-xs">{new Date(row.responseDeadline).toLocaleDateString('ar-EG')}</td>
+                    <td className="py-2 px-3 text-xs">{new Date(row.responseDeadline).toLocaleDateString(DATE_LOCALE)}</td>
                     <td className="py-2 px-3">
                       <div className="flex flex-wrap gap-1">
                         {(row.suppliers || []).map((s, idx) => (
@@ -265,8 +267,7 @@ export default function RFQManager() {
                       </div>
                     </td>
                     <td className="py-2 px-3"><Badge variant={statusVariant[row.status] as 'default' | 'destructive' | 'secondary' | 'success' | 'warning'}>{statusLabels[row.status] || row.status}</Badge></td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                    <td className="py-2 px-3"><RowActions>
                         {row.status === 'draft' && canIssue && (
                           <Button variant="default" size="sm" onClick={() => void issueRFQ(row)}><Send className="h-3.5 w-3.5 ml-1" /> إصدار</Button>
                         )}
@@ -279,7 +280,7 @@ export default function RFQManager() {
                         {(row.status === 'draft' || row.status === 'issued') && canManage && (
                           <Button variant="destructive" size="sm" onClick={() => setCancelTarget(row)}><XCircle className="h-3.5 w-3.5 ml-1" /> إلغاء</Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -368,7 +369,7 @@ export default function RFQManager() {
                     {compareData.overallComparison.map((c: any, idx: number) => (
                       <tr key={idx} className="border-b last:border-0">
                         <td className="py-2 px-3">{resolveSupplierName(c.supplier)}</td>
-                        <td className="py-2 px-3">{c.totalAmount?.toLocaleString('ar-EG')}</td>
+                        <td className="py-2 px-3">{c.totalAmount?.toLocaleString(NUMBER_LOCALE)}</td>
                         <td className="py-2 px-3">{c.leadTimeDays ?? '-'}</td>
                         <td className="py-2 px-3">{c.itemCoverage}</td>
                       </tr>

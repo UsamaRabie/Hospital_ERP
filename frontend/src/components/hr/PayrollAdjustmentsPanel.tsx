@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -142,16 +144,16 @@ export default function PayrollAdjustmentsPanel({ recordId, employeeName, canSee
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3"><Badge variant={typeVariant[row.type] || 'secondary'}>{typeLabels[row.type] || row.type}</Badge></td>
                     <td className="py-2 px-3">{row.label}<span className="block text-xs text-muted-foreground" title={row.reason}>{row.reason || ''}</span></td>
-                    {showMoney && <td className="py-2 px-3 font-medium">{row.amount.toLocaleString('ar-EG')}</td>}
+                    {showMoney && <td className="py-2 px-3 font-medium">{row.amount.toLocaleString(NUMBER_LOCALE)}</td>}
                     <td className="py-2 px-3"><Badge variant={row.status === 'applied' ? 'default' : 'outline'}>{row.status === 'applied' ? 'مطبق' : 'مرجع'}</Badge></td>
                     {canAdjust && (
-                      <td className="py-2 px-3">
+                      <td className="py-2 px-3"><RowActions>
                         {row.status === 'applied' && (
                           <Button size="sm" variant="outline" onClick={() => { setRevertFor(row); setRevertReason(''); }}>
                             <RotateCcw className="h-3.5 w-3.5 ml-1" /> تراجع
                           </Button>
                         )}
-                      </td>
+                      </RowActions></td>
                     )}
                   </tr>
                 ))}

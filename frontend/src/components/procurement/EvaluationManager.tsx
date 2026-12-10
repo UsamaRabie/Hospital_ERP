@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -158,16 +160,16 @@ export default function EvaluationManager() {
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.evaluationNumber}</td>
                     <td className="py-2 px-3">{row.supplier?.name || '-'}</td>
-                    <td className="py-2 px-3 text-xs">{new Date(row.evaluationDate).toLocaleDateString('ar-EG')}</td>
+                    <td className="py-2 px-3 text-xs">{new Date(row.evaluationDate).toLocaleDateString(DATE_LOCALE)}</td>
                     <td className="py-2 px-3">{row.qualityScore}</td>
                     <td className="py-2 px-3">{row.deliveryScore}</td>
                     <td className="py-2 px-3">{row.priceScore}</td>
                     <td className="py-2 px-3">{row.serviceScore}</td>
                     <td className="py-2 px-3">{row.complianceScore}</td>
                     <td className="py-2 px-3"><Badge variant="outline" className={scoreColor(row.overallScore)}>{row.overallScore}</Badge></td>
-                    <td className="py-2 px-3">
+                    <td className="py-2 px-3"><RowActions>
                       <Button variant="outline" size="sm" onClick={() => setDetail(row)}>عرض</Button>
-                    </td>
+                    </RowActions></td>
                   </tr>
                 ))}
               </tbody>
@@ -203,7 +205,7 @@ export default function EvaluationManager() {
             <div className="text-center">
               <p className="text-muted-foreground text-sm">الدرجة الإجمالية</p>
               <p className={`text-4xl font-bold ${scoreColor(detail.overallScore)}`}>{detail.overallScore}</p>
-              <p className="text-xs text-muted-foreground mt-1">{detail.evaluationNumber} — {new Date(detail.evaluationDate).toLocaleDateString('ar-EG')}</p>
+              <p className="text-xs text-muted-foreground mt-1">{detail.evaluationNumber} — {new Date(detail.evaluationDate).toLocaleDateString(DATE_LOCALE)}</p>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center text-sm">
               <div className="rounded-lg border p-3"><p className="text-muted-foreground">الجودة</p><p className="text-lg font-bold">{detail.qualityScore}</p></div>

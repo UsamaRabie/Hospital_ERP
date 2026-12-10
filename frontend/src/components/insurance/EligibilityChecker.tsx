@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -117,7 +118,7 @@ export default function EligibilityChecker() {
                     <td className="py-2 px-3">{row.patient?.user?.name || '-'}</td>
                     <td className="py-2 px-3 font-mono text-xs">{row.policy?.memberNumber || '-'}</td>
                     <td className="py-2 px-3">{statusBadge(row.status)}</td>
-                    <td className="py-2 px-3 text-xs">{row.checkedAt ? new Date(row.checkedAt).toLocaleDateString('ar-EG') : '-'}</td>
+                    <td className="py-2 px-3 text-xs">{row.checkedAt ? new Date(row.checkedAt).toLocaleDateString(DATE_LOCALE) : '-'}</td>
                   </tr>
                 ))}
               </tbody>

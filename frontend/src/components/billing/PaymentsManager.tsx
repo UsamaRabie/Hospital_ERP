@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,7 +20,7 @@ const methodLabels: Record<string, string> = {
   other: 'أخرى',
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 interface PaymentRow {
   _id: string;
@@ -152,8 +154,8 @@ export default function PaymentsManager({ canReverse = false }: { canReverse?: b
                         : <span className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-700">مكتمل</span>}
                     </td>
                     <td className="p-3">{p.receivedBy?.name || '—'}</td>
-                    <td className="p-3 text-xs">{new Date(p.receivedAt).toLocaleDateString('ar-EG')}</td>
-                    <td className="p-3 flex items-center gap-1">
+                    <td className="p-3 text-xs">{new Date(p.receivedAt).toLocaleDateString(DATE_LOCALE)}</td>
+                    <td className="p-3 flex items-center gap-1"><RowActions>
                       {canReverse && p.status !== 'reversed' && (
                         <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setReverseTarget(p)} title="عكس التحصيل">
                           <Undo2 className="h-4 w-4" />
@@ -162,7 +164,7 @@ export default function PaymentsManager({ canReverse = false }: { canReverse?: b
                       <a href={`/receipts/${p._id}`} target="_blank" rel="noreferrer">
                         <Button variant="ghost" size="sm"><ReceiptText className="h-4 w-4" /></Button>
                       </a>
-                    </td>
+                    </RowActions></td>
                   </tr>
                 ))}
               </tbody>

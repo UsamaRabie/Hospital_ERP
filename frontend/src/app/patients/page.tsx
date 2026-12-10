@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Users, User, Calendar as CalendarIcon, Droplets } from 'lucide-react';
@@ -40,7 +41,7 @@ export default function PatientsPage() {
                 <div className="space-y-2 text-sm text-muted-foreground">
                   {patient.gender && <p className="flex items-center gap-2"><User className="h-4 w-4" />{patient.gender}</p>}
                   {patient.bloodGroup && <p className="flex items-center gap-2"><Droplets className="h-4 w-4 text-red-500" />{patient.bloodGroup}</p>}
-                  {patient.dateOfBirth && <p className="flex items-center gap-2"><CalendarIcon className="h-4 w-4" />{new Date(patient.dateOfBirth).toLocaleDateString('ar-SA')}</p>}
+                  {patient.dateOfBirth && <p className="flex items-center gap-2"><CalendarIcon className="h-4 w-4" />{new Date(patient.dateOfBirth).toLocaleDateString(DATE_LOCALE)}</p>}
                 </div>
                 {patient.medicalHistory && patient.medicalHistory.length > 0 && <div className="mt-3 p-2 rounded-lg bg-muted text-xs"><span className="font-medium">أحدث تشخيص: </span>{patient.medicalHistory[patient.medicalHistory.length - 1]?.diagnosis}</div>}
               </CardContent></Card>

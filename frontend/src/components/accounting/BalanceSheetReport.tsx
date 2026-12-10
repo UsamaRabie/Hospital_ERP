@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -79,12 +80,12 @@ export default function BalanceSheetReport() {
                   <span className="font-mono text-xs text-muted-foreground">{a.account?.code ?? a.code ?? ''}</span>{' '}
                   {a.account?.nameAr || a.account?.name || a.nameAr || a.name || ''}
                 </td>
-                <td className="py-2 px-3 font-mono">{a.balance.toLocaleString('ar-EG')}</td>
+                <td className="py-2 px-3 font-mono">{a.balance.toLocaleString(NUMBER_LOCALE)}</td>
               </tr>
             ))}
             {section.accounts.length === 0 && <tr><td colSpan={2} className="py-3 text-center text-muted-foreground text-xs">لا توجد حسابات</td></tr>}
           </tbody>
-          <tfoot><tr className="font-bold bg-muted/20"><td className="py-2 px-3">الإجمالي</td><td className="py-2 px-3 font-mono">{section.total.toLocaleString('ar-EG')}</td></tr></tfoot>
+          <tfoot><tr className="font-bold bg-muted/20"><td className="py-2 px-3">الإجمالي</td><td className="py-2 px-3 font-mono">{section.total.toLocaleString(NUMBER_LOCALE)}</td></tr></tfoot>
         </table>
       </div>
     </div>
@@ -114,16 +115,16 @@ export default function BalanceSheetReport() {
             <div className="border-t-2 pt-4 space-y-2">
               <div className="flex justify-between items-center">
                 <span className="font-bold">إجمالي الأصول</span>
-                <span className="font-mono font-bold">{data.assets.total.toLocaleString('ar-EG')}</span>
+                <span className="font-mono font-bold">{data.assets.total.toLocaleString(NUMBER_LOCALE)}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="font-bold">إجمالي الخصوم + حقوق الملكية</span>
-                <span className="font-mono font-bold">{liabilitiesAndEquity.toLocaleString('ar-EG')}</span>
+                <span className="font-mono font-bold">{liabilitiesAndEquity.toLocaleString(NUMBER_LOCALE)}</span>
               </div>
               <div className="flex justify-between items-center border-t pt-2">
                 <span className="text-lg font-bold">الفرق</span>
                 <span className={`text-lg font-bold ${balanced ? 'text-emerald-600' : 'text-red-600'}`}>
-                  {difference.toLocaleString('ar-EG')}
+                  {difference.toLocaleString(NUMBER_LOCALE)}
                 </span>
               </div>
               {!balanced && <p className="text-destructive text-sm">تنبيه: الميزانية غير متوازنة!</p>}

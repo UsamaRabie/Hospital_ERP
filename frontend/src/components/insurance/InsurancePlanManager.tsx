@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -175,10 +177,9 @@ export default function InsurancePlanManager() {
                     <td className="py-2 px-3">{row.insurer?.name || '-'}</td>
                     <td className="py-2 px-3"><Badge variant="secondary">{coverageLabel(row.planType)}</Badge></td>
                     <td className="py-2 px-3">{row.coveragePercent}%</td>
-                    <td className="py-2 px-3">{(row.annualLimit ?? 0).toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{(row.annualLimit ?? 0).toLocaleString(NUMBER_LOCALE)}</td>
                     <td className="py-2 px-3"><Badge variant={row.isActive ? 'default' : 'destructive'}>{row.isActive ? 'نشط' : 'معطل'}</Badge></td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-2 px-3"><RowActions>
                         {canManage && <Button variant="outline" size="sm" onClick={() => openEdit(row)}>تعديل</Button>}
                         {canManage && (
                           <Button variant={row.isActive ? 'destructive' : 'outline'} size="sm" onClick={() => void toggleActive(row)}>
@@ -186,7 +187,7 @@ export default function InsurancePlanManager() {
                             {row.isActive ? 'تعطيل' : 'تنشيط'}
                           </Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}

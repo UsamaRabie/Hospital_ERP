@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -125,7 +126,7 @@ export default function BookAppointmentPage() {
               <Wallet className="h-4 w-4 text-primary" />
               <span>سعر الكشف: </span>
               <span className="font-semibold">
-                {price === null ? '—' : `${price.toLocaleString('ar-EG')} ج.م`}
+                {price === null ? '—' : `${price.toLocaleString(NUMBER_LOCALE)} ج.م`}
               </span>
               <span className="text-muted-foreground">(من كتالوج الخدمات)</span>
             </div>

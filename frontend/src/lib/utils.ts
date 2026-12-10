@@ -1,3 +1,4 @@
+import { CURRENCY_LOCALE, LONG_DATE_LOCALE } from '@/lib/format';
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -6,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const formatArabicDate = (date: string | Date): string => {
-  return new Date(date).toLocaleDateString('ar-SA', {
+  return new Date(date).toLocaleDateString(LONG_DATE_LOCALE, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -22,7 +23,7 @@ export const formatTime12h = (time: string): string => {
 };
 
 export const formatPrice = (price: number): string => {
-  return new Intl.NumberFormat('ar-SA', {
+  return new Intl.NumberFormat(CURRENCY_LOCALE, {
     style: 'currency',
     currency: 'SAR',
   }).format(price);

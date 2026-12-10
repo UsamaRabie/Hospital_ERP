@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -288,12 +290,11 @@ export default function ClaimsBoard() {
                     <td className="py-2 px-3 font-mono text-xs">{row.claimNumber}</td>
                     <td className="py-2 px-3">{patientName(row.patient)}</td>
                     <td className="py-2 px-3">{row.policy?.insurer?.name || '-'}</td>
-                    <td className="py-2 px-3">{(row.totals?.totalBilled ?? 0).toLocaleString('ar-EG')}</td>
-                    <td className="py-2 px-3">{(row.totals?.totalApproved ?? 0).toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{(row.totals?.totalBilled ?? 0).toLocaleString(NUMBER_LOCALE)}</td>
+                    <td className="py-2 px-3">{(row.totals?.totalApproved ?? 0).toLocaleString(NUMBER_LOCALE)}</td>
                     <td className="py-2 px-3">{statusBadge(row.status)}</td>
-                    <td className="py-2 px-3 text-xs">{row.createdAt ? new Date(row.createdAt).toLocaleDateString('ar-EG') : '-'}</td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                    <td className="py-2 px-3 text-xs">{row.createdAt ? new Date(row.createdAt).toLocaleDateString(DATE_LOCALE) : '-'}</td>
+                    <td className="py-2 px-3"><RowActions>
                         <Link href={`/admin/insurance/claims/${row._id}`}>
                           <Button variant="outline" size="sm">عرض</Button>
                         </Link>
@@ -310,7 +311,7 @@ export default function ClaimsBoard() {
                             <Ban className="h-3.5 w-3.5 ml-1" /> إلغاء
                           </Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -358,7 +359,7 @@ export default function ClaimsBoard() {
             ))}
             {claimLines.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                الإجمالي: {claimLines.reduce((sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0), 0).toLocaleString('ar-EG')}
+                الإجمالي: {claimLines.reduce((sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0), 0).toLocaleString(NUMBER_LOCALE)}
               </p>
             )}
           </div>

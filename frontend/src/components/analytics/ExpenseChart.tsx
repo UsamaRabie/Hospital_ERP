@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -69,7 +70,7 @@ export default function ExpenseChart() {
             {loading ? <Skeleton className="h-8 w-32" /> : (
               <div className="flex items-center gap-3">
                 <DollarSign className="h-8 w-8 text-primary" />
-                <span className="text-2xl font-bold">${(data?.totalExpenses ?? 0).toLocaleString('ar-SA')}</span>
+                <span className="text-2xl font-bold">${(data?.totalExpenses ?? 0).toLocaleString(NUMBER_LOCALE)}</span>
               </div>
             )}
           </CardContent>
@@ -80,7 +81,7 @@ export default function ExpenseChart() {
             {loading ? <Skeleton className="h-8 w-32" /> : (
               <div className="flex items-center gap-3">
                 <Clock className="h-8 w-8 text-amber-500" />
-                <span className="text-2xl font-bold">${(data?.pendingExpenses ?? 0).toLocaleString('ar-SA')}</span>
+                <span className="text-2xl font-bold">${(data?.pendingExpenses ?? 0).toLocaleString(NUMBER_LOCALE)}</span>
               </div>
             )}
           </CardContent>
@@ -91,7 +92,7 @@ export default function ExpenseChart() {
             {loading ? <Skeleton className="h-8 w-32" /> : (
               <div className="flex items-center gap-3">
                 <CheckCircle className="h-8 w-8 text-medical" />
-                <span className="text-2xl font-bold">${(data?.paidExpenses ?? 0).toLocaleString('ar-SA')}</span>
+                <span className="text-2xl font-bold">${(data?.paidExpenses ?? 0).toLocaleString(NUMBER_LOCALE)}</span>
               </div>
             )}
           </CardContent>
@@ -197,7 +198,7 @@ export default function ExpenseChart() {
                         <td className="py-2 px-3 font-medium">{cat.name}</td>
                         <td className="py-2 px-3">{cat.count}</td>
                         <td className="py-2 px-3 text-destructive font-medium">
-                          ${cat.totalAmount.toLocaleString('ar-SA')}
+                          ${cat.totalAmount.toLocaleString(NUMBER_LOCALE)}
                         </td>
                       </tr>
                     ))}

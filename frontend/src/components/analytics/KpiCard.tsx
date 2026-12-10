@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -31,7 +32,7 @@ export default function KpiCard({ title, value, icon, change, prefix, suffix, lo
   }
 
   const formattedValue = typeof value === 'number'
-    ? `${prefix || ''}${value.toLocaleString('ar-SA')}${suffix || ''}`
+    ? `${prefix || ''}${value.toLocaleString(NUMBER_LOCALE)}${suffix || ''}`
     : `${prefix || ''}${value}${suffix || ''}`;
 
   return (

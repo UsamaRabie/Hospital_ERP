@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -95,7 +96,7 @@ export default function AdminLeavesPage() {
                         {(lv.doctor as any)?.user?.name ? `د. ${(lv.doctor as any).user.name}` : 'طبيب'}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        من {new Date(lv.startDate).toLocaleDateString('ar-EG')} إلى {new Date(lv.endDate).toLocaleDateString('ar-EG')}
+                        من {new Date(lv.startDate).toLocaleDateString(DATE_LOCALE)} إلى {new Date(lv.endDate).toLocaleDateString(DATE_LOCALE)}
                         {lv.reason ? ` • ${lv.reason}` : ''}
                       </p>
                     </div>
@@ -150,7 +151,7 @@ export default function AdminLeavesPage() {
               {lastAffected.map((a: any) => (
                 <div key={a._id} className="p-3 border rounded-lg text-sm flex justify-between">
                   <span>{(a.patient as any)?.user?.name || a.patient}</span>
-                  <span dir="ltr" className="text-muted-foreground">{new Date(a.date).toLocaleDateString('ar-EG')} • {a.startTime}</span>
+                  <span dir="ltr" className="text-muted-foreground">{new Date(a.date).toLocaleDateString(DATE_LOCALE)} • {a.startTime}</span>
                 </div>
               ))}
             </div>

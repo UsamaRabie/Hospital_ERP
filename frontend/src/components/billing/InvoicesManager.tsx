@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -81,7 +83,7 @@ interface LineItem {
   quantity: number;
 }
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function InvoicesManager({ perms }: { perms: BillingPermissions }) {
   const [rows, setRows] = useState<InvoiceRow[]>([]);
@@ -355,11 +357,11 @@ export default function InvoicesManager({ perms }: { perms: BillingPermissions }
                     <td className="p-3">{fmt(inv.amountPaid)}</td>
                     <td className={`p-3 font-semibold ${inv.balance > 0 ? 'text-destructive' : 'text-green-600'}`}>{fmt(inv.balance)}</td>
                     <td className="p-3"><span className={`px-2 py-1 rounded-full text-xs ${statusStyles[inv.status] || ''}`}>{statusLabels[inv.status] || inv.status}</span></td>
-                    <td className="p-3">
+                    <td className="p-3"><RowActions>
                       <Button variant="ghost" size="sm" onClick={() => openDetail(inv)}>
                         <Eye className="h-4 w-4" />
                       </Button>
-                    </td>
+                    </RowActions></td>
                   </tr>
                 ))}
               </tbody>

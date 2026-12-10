@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
@@ -248,7 +249,7 @@ export default function AdminUsersPage() {
                     </div>
                     <p className="text-sm text-muted-foreground">{u.email}</p>
                     <p className="text-xs text-muted-foreground">
-                      تاريخ التسجيل: {new Date(u.createdAt).toLocaleDateString('ar-EG')}
+                      تاريخ التسجيل: {new Date(u.createdAt).toLocaleDateString(DATE_LOCALE)}
                     </p>
                   </div>
                   {!PROTECTED_ROLES.includes(u.role) && canManageUsers && (

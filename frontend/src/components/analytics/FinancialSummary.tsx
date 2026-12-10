@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -227,7 +228,7 @@ export default function FinancialSummary() {
             {loading ? <Skeleton className="h-8 w-32" /> : (
               <div className="flex items-center gap-3">
                 <CreditCard className="h-8 w-8 text-primary" />
-                <span className="text-2xl font-bold">${(data?.accountsReceivable ?? 0).toLocaleString('ar-SA')}</span>
+                <span className="text-2xl font-bold">${(data?.accountsReceivable ?? 0).toLocaleString(NUMBER_LOCALE)}</span>
               </div>
             )}
           </CardContent>
@@ -238,7 +239,7 @@ export default function FinancialSummary() {
             {loading ? <Skeleton className="h-8 w-32" /> : (
               <div className="flex items-center gap-3">
                 <FileText className="h-8 w-8 text-destructive" />
-                <span className="text-2xl font-bold">${(data?.accountsPayable ?? 0).toLocaleString('ar-SA')}</span>
+                <span className="text-2xl font-bold">${(data?.accountsPayable ?? 0).toLocaleString(NUMBER_LOCALE)}</span>
               </div>
             )}
           </CardContent>

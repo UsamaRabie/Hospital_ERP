@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -190,7 +191,7 @@ export default function ClaimDetail({ claimId }: Props) {
           <CardContent className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-muted-foreground">رقم المطالبة</span><span className="font-mono">{claim.claimNumber}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">المريض</span><span>{patientName(claim.patient)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">تاريخ الإنشاء</span><span>{new Date(claim.createdAt).toLocaleDateString('ar-EG')}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">تاريخ الإنشاء</span><span>{new Date(claim.createdAt).toLocaleDateString(DATE_LOCALE)}</span></div>
           </CardContent>
         </Card>
         <Card>
@@ -221,19 +222,19 @@ export default function ClaimDetail({ claimId }: Props) {
                   <tr key={line._id} className="border-b last:border-0">
                     <td className="py-2 px-3">{line.descriptionSnapshot || '-'}{line.codeSnapshot ? <span className="text-xs text-muted-foreground mr-1">({line.codeSnapshot})</span> : null}</td>
                     <td className="py-2 px-3">{line.quantity}</td>
-                    <td className="py-2 px-3">{Number(line.unitPrice ?? 0).toLocaleString('ar-EG')}</td>
-                    <td className="py-2 px-3 font-medium">{Number(line.grossAmount ?? 0).toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{Number(line.unitPrice ?? 0).toLocaleString(NUMBER_LOCALE)}</td>
+                    <td className="py-2 px-3 font-medium">{Number(line.grossAmount ?? 0).toLocaleString(NUMBER_LOCALE)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="flex flex-col items-end gap-1 mt-4 pt-4 border-t text-sm">
-            <div className="flex justify-between w-64"><span className="text-muted-foreground">إجمالي المطالَب به</span><span>{Number(claim.totals?.totalBilled ?? 0).toLocaleString('ar-EG')}</span></div>
-            <div className="flex justify-between w-64"><span className="text-muted-foreground">المبلغ المعتمد</span><span className="font-bold text-emerald-600">{Number(claim.totals?.totalApproved ?? 0).toLocaleString('ar-EG')}</span></div>
-            <div className="flex justify-between w-64"><span className="text-muted-foreground">المبلغ المرفوض</span><span className="font-bold text-red-600">{Number(claim.totals?.totalRejected ?? 0).toLocaleString('ar-EG')}</span></div>
-            <div className="flex justify-between w-64"><span className="text-muted-foreground">حصة المريض</span><span>{Number(claim.totals?.patientResponsibility ?? 0).toLocaleString('ar-EG')}</span></div>
-            <div className="flex justify-between w-64"><span className="text-muted-foreground">حصة شركة التأمين</span><span className="font-bold text-primary">{Number(claim.totals?.insurerResponsibility ?? 0).toLocaleString('ar-EG')}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">إجمالي المطالَب به</span><span>{Number(claim.totals?.totalBilled ?? 0).toLocaleString(NUMBER_LOCALE)}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">المبلغ المعتمد</span><span className="font-bold text-emerald-600">{Number(claim.totals?.totalApproved ?? 0).toLocaleString(NUMBER_LOCALE)}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">المبلغ المرفوض</span><span className="font-bold text-red-600">{Number(claim.totals?.totalRejected ?? 0).toLocaleString(NUMBER_LOCALE)}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">حصة المريض</span><span>{Number(claim.totals?.patientResponsibility ?? 0).toLocaleString(NUMBER_LOCALE)}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">حصة شركة التأمين</span><span className="font-bold text-primary">{Number(claim.totals?.insurerResponsibility ?? 0).toLocaleString(NUMBER_LOCALE)}</span></div>
           </div>
         </CardContent>
       </Card>

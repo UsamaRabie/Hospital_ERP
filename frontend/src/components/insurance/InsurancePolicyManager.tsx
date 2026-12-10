@@ -1,4 +1,5 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -208,9 +209,9 @@ export default function InsurancePolicyManager() {
                     <td className="py-2 px-3 text-xs">{row.effectiveFrom?.slice(0, 10) || '-'}</td>
                     <td className="py-2 px-3 text-xs">{row.effectiveTo?.slice(0, 10) || '-'}</td>
                     <td className="py-2 px-3">{statusBadge(row.status)}</td>
-                    <td className="py-2 px-3">
+                    <td className="py-2 px-3"><RowActions>
                       {canManage && <Button variant="outline" size="sm" onClick={() => openEdit(row)}>تعديل</Button>}
-                    </td>
+                    </RowActions></td>
                   </tr>
                 ))}
               </tbody>

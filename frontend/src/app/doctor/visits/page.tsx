@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -60,7 +61,7 @@ export default function DoctorVisitsPage() {
                       {v.diagnosis && <p><span className="font-medium text-muted-foreground">التشخيص:</span> {v.diagnosis}</p>}
                       {v.treatmentPlan && <p><span className="font-medium text-muted-foreground">خطة العلاج:</span> {v.treatmentPlan}</p>}
                       {v.followUpDate && (
-                        <p><span className="font-medium text-muted-foreground">موعد المراجعة:</span> {new Date(v.followUpDate).toLocaleDateString('ar-EG')}</p>
+                        <p><span className="font-medium text-muted-foreground">موعد المراجعة:</span> {new Date(v.followUpDate).toLocaleDateString(DATE_LOCALE)}</p>
                       )}
                       {v.notes && <p className="text-muted-foreground">{v.notes}</p>}
                     </div>

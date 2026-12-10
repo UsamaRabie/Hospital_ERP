@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,7 +67,7 @@ const categoryBadge = (c: string) => {
   return <Badge variant="outline">{map[c] || c}</Badge>;
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const emptyForm = {
   title: '',
@@ -288,9 +290,8 @@ export default function ExpenseManager() {
                     <td className="p-3 font-semibold">{fmt(e.totalAmount)}</td>
                     <td className="p-3">{statusBadge(e.status)}</td>
                     <td className="p-3">{e.requestedBy?.name || '—'}</td>
-                    <td className="p-3">{new Date(e.createdAt).toLocaleDateString('ar-EG')}</td>
-                    <td className="p-3">
-                      <div className="flex gap-1">
+                    <td className="p-3">{new Date(e.createdAt).toLocaleDateString(DATE_LOCALE)}</td>
+                    <td className="p-3"><RowActions>
                         {e.status === 'draft' && canSubmit && (
                           <Button variant="ghost" size="sm" onClick={() => handleSubmit(e._id)} title="تقديم">
                             <Send className="h-3.5 w-3.5" />
@@ -316,7 +317,7 @@ export default function ExpenseManager() {
                             <RotateCcw className="h-3.5 w-3.5 text-orange-600" />
                           </Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}

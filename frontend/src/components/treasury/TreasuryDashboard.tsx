@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,7 +43,7 @@ interface DashboardData {
   }>;
 }
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const movementTypeLabel = (t: string) => {
   const map: Record<string, string> = {
@@ -184,7 +185,7 @@ export default function TreasuryDashboard() {
                       )}
                       <div>
                         <p className="text-sm font-medium">{movementTypeLabel(m.movementType)}</p>
-                        <p className="text-xs text-muted-foreground">{m.drawer?.drawerName || '—'} — {new Date(m.createdAt).toLocaleDateString('ar-EG')}</p>
+                        <p className="text-xs text-muted-foreground">{m.drawer?.drawerName || '—'} — {new Date(m.createdAt).toLocaleDateString(DATE_LOCALE)}</p>
                       </div>
                     </div>
                     <p className={`text-sm font-bold ${m.movementType === 'cash_out' || m.movementType === 'transfer_out' ? 'text-red-600' : 'text-green-600'}`}>

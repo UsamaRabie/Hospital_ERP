@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -168,8 +170,7 @@ export default function InsuranceCompanyManager() {
                     <td className="py-2 px-3">{row.contactName || '-'}</td>
                     <td className="py-2 px-3 text-xs">{row.email}{row.phone ? <span className="block">{row.phone}</span> : null}</td>
                     <td className="py-2 px-3"><Badge variant={row.isActive ? 'default' : 'destructive'}>{row.isActive ? 'نشط' : 'معطل'}</Badge></td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-2 px-3"><RowActions>
                         {canManage && <Button variant="outline" size="sm" onClick={() => openEdit(row)}>تعديل</Button>}
                         {canManage && (
                           <Button variant={row.isActive ? 'destructive' : 'outline'} size="sm" onClick={() => void toggleActive(row)}>
@@ -178,7 +179,7 @@ export default function InsuranceCompanyManager() {
                           </Button>
                         )}
                         <Button variant="outline" size="sm" onClick={() => void openStats(row)}><BarChart3 className="h-3.5 w-3.5 ml-1" /> إحصائيات</Button>
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -211,7 +212,7 @@ export default function InsuranceCompanyManager() {
             <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">الخطط النشطة</p><p className="text-xl font-bold">{statsData.activePlans}</p></div>
             <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">البوليصات النشطة</p><p className="text-xl font-bold">{statsData.activePolicies}</p></div>
             <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">المطالبات المرسلة</p><p className="text-xl font-bold">{statsData.submittedClaims}</p></div>
-            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">إجمالي المطالَب به</p><p className="text-xl font-bold">{Number(statsData.totalClaimedAmount ?? 0).toLocaleString('ar-EG')}</p></div>
+            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">إجمالي المطالَب به</p><p className="text-xl font-bold">{Number(statsData.totalClaimedAmount ?? 0).toLocaleString(NUMBER_LOCALE)}</p></div>
           </div>
         ) : (
           <p className="text-center text-muted-foreground py-4">جارٍ التحميل...</p>

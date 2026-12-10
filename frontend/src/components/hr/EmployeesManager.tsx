@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -285,8 +287,7 @@ export default function EmployeesManager({ canSeeMoney = false }: { canSeeMoney?
                           {statusLabels[row.employmentStatus] || row.employmentStatus}
                         </Badge>
                       </td>
-                      <td className="py-2 px-3">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-2 px-3"><RowActions>
                           <Button variant="outline" size="sm" onClick={() => void openContracts(row)}>
                             <FileSignature className="h-3.5 w-3.5 ml-1" /> العقود
                           </Button>
@@ -297,7 +298,7 @@ export default function EmployeesManager({ canSeeMoney = false }: { canSeeMoney?
                             </Button>
                           )}
                           {!canUpdate && !canStatus && canContractsManage && null}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   ))
@@ -341,8 +342,8 @@ export default function EmployeesManager({ canSeeMoney = false }: { canSeeMoney?
                   <span className="font-mono text-xs block">{c.contractNumber}</span>
                   <span>{contractTypeLabels[c.contractType] || c.contractType}</span>
                   <span className="text-xs text-muted-foreground block mt-0.5">
-                    من {new Date(c.startDate).toLocaleDateString('ar-EG')}
-                    {c.endDate ? ` إلى ${new Date(c.endDate).toLocaleDateString('ar-EG')}` : ' (مفتوح)'}
+                    من {new Date(c.startDate).toLocaleDateString(DATE_LOCALE)}
+                    {c.endDate ? ` إلى ${new Date(c.endDate).toLocaleDateString(DATE_LOCALE)}` : ' (مفتوح)'}
                     {canSeeMoney && typeof c.baseSalary === 'number' ? ` - الراتب: ${c.baseSalary}` : ''}
                   </span>
                 </div>

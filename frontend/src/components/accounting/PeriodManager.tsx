@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -110,17 +112,17 @@ export default function PeriodManager() {
                 {rows.map((r) => (
                   <tr key={r._id} className="border-b hover:bg-muted/30">
                     <td className="py-2 px-3 font-medium">{r.name}</td>
-                    <td className="py-2 px-3">{new Date(r.startDate).toLocaleDateString('ar-EG')}</td>
-                    <td className="py-2 px-3">{new Date(r.endDate).toLocaleDateString('ar-EG')}</td>
+                    <td className="py-2 px-3">{new Date(r.startDate).toLocaleDateString(DATE_LOCALE)}</td>
+                    <td className="py-2 px-3">{new Date(r.endDate).toLocaleDateString(DATE_LOCALE)}</td>
                     <td className="py-2 px-3">{statusBadge(r.status)}</td>
                     <td className="py-2 px-3">{r.closedBy?.name || '-'}</td>
-                    <td className="py-2 px-3">
+                    <td className="py-2 px-3"><RowActions>
                       {r.status === 'open' && canClose && (
                         <Button variant="ghost" size="sm" onClick={() => handleClose(r._id)}>
                           <Lock className="h-3.5 w-3.5 mr-1" /> إغلاق
                         </Button>
                       )}
-                    </td>
+                    </RowActions></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -88,7 +89,7 @@ export default function AuditLogPage() {
                   {logs.map((log) => (
                     <tr key={log._id} className="border-b last:border-0 hover:bg-muted/40">
                       <td className="p-3 whitespace-nowrap text-muted-foreground">
-                        {new Date(log.createdAt).toLocaleString('ar-EG')}
+                        {new Date(log.createdAt).toLocaleString(DATE_LOCALE)}
                       </td>
                       <td className="p-3">
                         <p>{log.actorName || 'غير معروف'}</p>

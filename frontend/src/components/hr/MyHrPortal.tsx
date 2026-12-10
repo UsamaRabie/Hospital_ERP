@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -167,8 +168,8 @@ export default function MyHrPortal() {
                   {todayRow.attendanceStatus === 'present' ? 'حاضر' : todayRow.attendanceStatus === 'late' ? 'متأخر' : todayRow.attendanceStatus}
                 </Badge>
                 <span className="text-muted-foreground mr-2">
-                  {todayRow.checkInAt ? `حضور ${new Date(todayRow.checkInAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}` : 'بدون حضور'}
-                  {todayRow.checkOutAt ? ` - انصراف ${new Date(todayRow.checkOutAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                  {todayRow.checkInAt ? `حضور ${new Date(todayRow.checkInAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : 'بدون حضور'}
+                  {todayRow.checkOutAt ? ` - انصراف ${new Date(todayRow.checkOutAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : ''}
                 </span>
               </>
             ) : (
@@ -222,7 +223,7 @@ export default function MyHrPortal() {
                       <div>
                         <span>{r.leaveType?.name}</span>
                         <span className="text-xs text-muted-foreground block">
-                          {new Date(r.startDate).toLocaleDateString('ar-EG')} - {new Date(r.endDate).toLocaleDateString('ar-EG')} ({r.requestedDays} أيام)
+                          {new Date(r.startDate).toLocaleDateString(DATE_LOCALE)} - {new Date(r.endDate).toLocaleDateString(DATE_LOCALE)} ({r.requestedDays} أيام)
                         </span>
                       </div>
                       <Badge variant={r.status === 'approved' ? 'default' : r.status === 'pending' ? 'secondary' : r.status === 'rejected' ? 'destructive' : 'outline'}>
@@ -259,10 +260,10 @@ export default function MyHrPortal() {
                   ) : (
                     history.map((row) => (
                       <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
-                        <td className="py-2 px-3">{new Date(row.attendanceDate).toLocaleDateString('ar-EG')}</td>
+                        <td className="py-2 px-3">{new Date(row.attendanceDate).toLocaleDateString(DATE_LOCALE)}</td>
                         <td className="py-2 px-3">{row.attendanceStatus === 'present' ? 'حاضر' : row.attendanceStatus === 'late' ? 'متأخر' : row.attendanceStatus === 'absent' ? 'غائب' : row.attendanceStatus}</td>
-                        <td className="py-2 px-3 text-xs">{row.checkInAt ? new Date(row.checkInAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
-                        <td className="py-2 px-3 text-xs">{row.checkOutAt ? new Date(row.checkOutAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
+                        <td className="py-2 px-3 text-xs">{row.checkInAt ? new Date(row.checkInAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
+                        <td className="py-2 px-3 text-xs">{row.checkOutAt ? new Date(row.checkOutAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
                         <td className="py-2 px-3">{typeof row.workedMinutes === 'number' ? Math.round(row.workedMinutes) : '-'}</td>
                       </tr>
                     ))

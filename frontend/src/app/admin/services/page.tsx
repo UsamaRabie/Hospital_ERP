@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -20,7 +22,7 @@ const categoryLabels: Record<string, string> = {
   other: 'أخرى',
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 interface ServiceRow {
   _id: string;
@@ -189,12 +191,11 @@ export default function AdminServicesPage() {
                           {svc.active ? 'مفعلة' : 'موقوفة'}
                         </span>
                       </td>
-                      <td className="p-3">
-                        <div className="flex gap-1">
+                      <td className="p-3"><RowActions>
                           <Button variant="ghost" size="sm" onClick={() => openEdit(svc)}><Pencil className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="sm" onClick={() => toggleActive(svc)}><Power className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="sm" onClick={() => remove(svc)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   ))}

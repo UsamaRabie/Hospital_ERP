@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -187,11 +189,10 @@ export default function SessionManager() {
                     <td className="py-2 px-3 font-mono">{s.sessionNumber}</td>
                     <td className="py-2 px-3">{s.drawer?.drawerName || '—'}</td>
                     <td className="py-2 px-3">{s.cashier?.name || '—'}</td>
-                    <td className="py-2 px-3">{Number(s.openingBalance).toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{Number(s.openingBalance).toLocaleString(NUMBER_LOCALE)}</td>
                     <td className="py-2 px-3">{statusBadge(s.status)}</td>
-                    <td className="py-2 px-3">{s.closedAt ? new Date(s.closedAt).toLocaleString('ar-EG') : '—'}</td>
-                    <td className="py-2 px-3">
-                      <div className="flex gap-1">
+                    <td className="py-2 px-3">{s.closedAt ? new Date(s.closedAt).toLocaleString(DATE_LOCALE) : '—'}</td>
+                    <td className="py-2 px-3"><RowActions>
                         {s.status === 'open' && canClose && (
                           <Button variant="ghost" size="sm" onClick={() => setCloseTarget(s)}>
                             <Lock className="h-3.5 w-3.5" />
@@ -202,7 +203,7 @@ export default function SessionManager() {
                             <CheckCircle className="h-3.5 w-3.5" />
                           </Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -235,7 +236,7 @@ export default function SessionManager() {
         <div className="space-y-4">
           {closeTarget && (
             <div className="text-sm text-muted-foreground">
-              جلسة <span className="font-semibold">{closeTarget.sessionNumber}</span> — الرصيد الافتتاحي: {Number(closeTarget.openingBalance).toLocaleString('ar-EG')}
+              جلسة <span className="font-semibold">{closeTarget.sessionNumber}</span> — الرصيد الافتتاحي: {Number(closeTarget.openingBalance).toLocaleString(NUMBER_LOCALE)}
             </div>
           )}
           <Input type="number" min="0" step="0.01" placeholder="الرصيد الفعلي في الخزنة" value={actualClosingBalance} onChange={(e) => setActualClosingBalance(e.target.value)} />

@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -247,18 +249,17 @@ export default function GoodsReceiptManager() {
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.receiptNumber}</td>
                     <td className="py-2 px-3 font-mono text-xs">{row.purchaseOrder?.poNumber || row.purchaseOrder?.orderNumber || '-'}</td>
-                    <td className="py-2 px-3 text-xs">{receiptDateOf(row) ? new Date(receiptDateOf(row) as string).toLocaleDateString('ar-EG') : '-'}</td>
-                    <td className="py-2 px-3">{receivedValueOf(row).toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3 text-xs">{receiptDateOf(row) ? new Date(receiptDateOf(row) as string).toLocaleDateString(DATE_LOCALE) : '-'}</td>
+                    <td className="py-2 px-3">{receivedValueOf(row).toLocaleString(NUMBER_LOCALE)}</td>
                     <td className="py-2 px-3"><Badge variant={statusVariant[row.status] as 'default' | 'destructive' | 'secondary'}>{statusLabels[row.status] || row.status}</Badge></td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-2 px-3"><RowActions>
                         {(row.status === 'received' || row.status === 'draft') && canReceive && (
                           <Button variant="default" size="sm" onClick={() => void postGRN(row)}><Send className="h-3.5 w-3.5 ml-1" /> حساب</Button>
                         )}
                         {(row.status === 'received' || row.status === 'draft') && canCancel && (
                           <Button variant="destructive" size="sm" onClick={() => setCancelTarget(row)}><XCircle className="h-3.5 w-3.5 ml-1" /> إلغاء</Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}

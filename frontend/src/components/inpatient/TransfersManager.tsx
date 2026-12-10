@@ -1,4 +1,5 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -130,7 +131,7 @@ export default function TransfersManager() {
                         <td className="py-2 px-3">{r.toWard?.name} / {r.toBed?.bedNumber}</td>
                         <td className="py-2 px-3 max-w-[220px] truncate">{r.reason}</td>
                         <td className="py-2 px-3"><Badge variant={m.variant}>{m.label}</Badge></td>
-                        <td className="py-2 px-3">
+                        <td className="py-2 px-3"><RowActions>
                           {r.status === 'requested' && canApprove && (
                             <div className="flex gap-1.5">
                               <Button size="sm" variant="success" onClick={() => void approve(r)}>اعتماد</Button>
@@ -140,7 +141,7 @@ export default function TransfersManager() {
                           {r.status === 'approved' && canApprove && (
                             <Button size="sm" variant="default" onClick={() => void complete(r)}>تنفيذ</Button>
                           )}
-                        </td>
+                        </RowActions></td>
                       </tr>
                     );
                   })

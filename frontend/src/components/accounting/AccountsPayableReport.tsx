@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,7 +50,7 @@ export default function AccountsPayableReport() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-base flex items-center gap-2"><UserX className="h-5 w-5 text-primary" /> حسابات الدائنين</CardTitle>
-        <Badge variant="outline" className="font-mono">الإجمالي: {total.toLocaleString('ar-EG')}</Badge>
+        <Badge variant="outline" className="font-mono">الإجمالي: {total.toLocaleString(NUMBER_LOCALE)}</Badge>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -72,8 +73,8 @@ export default function AccountsPayableReport() {
                   <tr key={r._id} className="border-b hover:bg-muted/30">
                     <td className="py-2 px-3 font-medium">{r.name}</td>
                     <td className="py-2 px-3">{r.billCount}</td>
-                    <td className="py-2 px-3">{new Date(r.oldestBillDate).toLocaleDateString('ar-EG')}</td>
-                    <td className="py-2 px-3 font-mono font-bold text-red-600">{r.outstandingAmount.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{new Date(r.oldestBillDate).toLocaleDateString(DATE_LOCALE)}</td>
+                    <td className="py-2 px-3 font-mono font-bold text-red-600">{r.outstandingAmount.toLocaleString(NUMBER_LOCALE)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -82,7 +83,7 @@ export default function AccountsPayableReport() {
                   <td className="py-3 px-3">الإجمالي</td>
                   <td className="py-3 px-3">{rows.reduce((s, r) => s + r.billCount, 0)}</td>
                   <td></td>
-                  <td className="py-3 px-3 font-mono">{total.toLocaleString('ar-EG')}</td>
+                  <td className="py-3 px-3 font-mono">{total.toLocaleString(NUMBER_LOCALE)}</td>
                 </tr>
               </tfoot>
             </table>

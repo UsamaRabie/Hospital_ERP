@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -38,7 +39,7 @@ export default function MyPrescriptionsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="font-semibold">د. {(rx.doctor as any)?.user?.name || 'طبيب'}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(rx.createdAt).toLocaleDateString('ar-EG')}</p>
+                      <p className="text-xs text-muted-foreground">{new Date(rx.createdAt).toLocaleDateString(DATE_LOCALE)}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       {rx.isCancelled && (

@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -63,7 +65,7 @@ const methodLabel = (m: string) => {
   return map[m] || m;
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const emptyForm = { supplierId: '', amount: '', paymentMethod: 'bank_transfer', invoiceRefs: '', notes: '' };
 
@@ -259,9 +261,8 @@ export default function SettlementManager() {
                     <td className="p-3 font-semibold">{fmt(s.amount)}</td>
                     <td className="p-3">{methodLabel(s.paymentMethod)}</td>
                     <td className="p-3">{statusBadge(s.status)}</td>
-                    <td className="p-3">{new Date(s.createdAt).toLocaleDateString('ar-EG')}</td>
-                    <td className="p-3">
-                      <div className="flex gap-1">
+                    <td className="p-3">{new Date(s.createdAt).toLocaleDateString(DATE_LOCALE)}</td>
+                    <td className="p-3"><RowActions>
                         {s.status === 'draft' && canCreate && (
                           <Button variant="ghost" size="sm" onClick={() => handleSubmit(s._id)} title="تقديم">
                             <Send className="h-3.5 w-3.5" />
@@ -287,7 +288,7 @@ export default function SettlementManager() {
                             <RotateCcw className="h-3.5 w-3.5 text-orange-600" />
                           </Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}

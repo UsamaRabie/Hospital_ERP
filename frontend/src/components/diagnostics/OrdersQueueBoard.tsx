@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -144,9 +146,8 @@ export default function OrdersQueueBoard({ domain, basePath }: { domain: 'lab' |
                     </Badge>
                   </td>
                   <td className="p-3">{STATUS_LABELS[o.status] || o.status}</td>
-                  <td className="p-3 whitespace-nowrap">{new Date(o.orderedAt).toLocaleDateString('ar-EG')}</td>
-                  <td className="p-3">
-                    <div className="flex flex-wrap gap-1.5">
+                  <td className="p-3 whitespace-nowrap">{new Date(o.orderedAt).toLocaleDateString(DATE_LOCALE)}</td>
+                  <td className="p-3"><RowActions>
                       {canOperate && o.status === 'ordered' && (
                         <Button size="sm" variant="outline" onClick={() => act(o._id, () => diagnosticsApi.accept(o._id), 'تم قبول الطلب')}>
                           قبول
@@ -181,7 +182,7 @@ export default function OrdersQueueBoard({ domain, basePath }: { domain: 'lab' |
                           فتح
                         </Button>
                       </Link>
-                    </div>
+                    </RowActions>
                   </td>
                 </tr>
               ))}

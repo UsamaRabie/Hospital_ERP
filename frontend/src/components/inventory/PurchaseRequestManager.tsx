@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -172,13 +174,12 @@ export default function PurchaseRequestManager() {
                 ) : rows.map((row) => (
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.requestNumber}</td>
-                    <td className="py-2 px-3 text-xs">{new Date(row.date).toLocaleDateString('ar-EG')}</td>
+                    <td className="py-2 px-3 text-xs">{new Date(row.date).toLocaleDateString(DATE_LOCALE)}</td>
                     <td className="py-2 px-3">{row.items?.length || 0}</td>
-                    <td className="py-2 px-3">{row.total?.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{row.total?.toLocaleString(NUMBER_LOCALE)}</td>
                     <td className="py-2 px-3">{row.requestedBy?.name || '-'}</td>
                     <td className="py-2 px-3"><Badge variant={statusVariant[row.status] as 'default' | 'destructive' | 'secondary'}>{statusLabels[row.status] || row.status}</Badge></td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-2 px-3"><RowActions>
                         {row.status === 'draft' && canCreate && (
                           <Button variant="outline" size="sm" onClick={() => void submitForApproval(row)}><Send className="h-3.5 w-3.5 ml-1" /> تقديم</Button>
                         )}
@@ -188,7 +189,7 @@ export default function PurchaseRequestManager() {
                             <Button variant="destructive" size="sm" onClick={() => setRejectTarget(row)}><XCircle className="h-3.5 w-3.5 ml-1" /> رفض</Button>
                           </>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}

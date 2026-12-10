@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -174,7 +175,7 @@ export default function JournalDetails({ journalId }: Props) {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-            <div><span className="text-muted-foreground">التاريخ: </span><span className="font-medium">{new Date(journal.date).toLocaleDateString('ar-EG')}</span></div>
+            <div><span className="text-muted-foreground">التاريخ: </span><span className="font-medium">{new Date(journal.date).toLocaleDateString(DATE_LOCALE)}</span></div>
             <div><span className="text-muted-foreground">المصدر: </span><span className="font-medium">{journal.source}</span></div>
             <div><span className="text-muted-foreground">أنشأه: </span><span className="font-medium">{journal.createdBy?.name}</span></div>
             <div><span className="text-muted-foreground">الوصف: </span><span className="font-medium">{journal.description}</span></div>
@@ -203,16 +204,16 @@ export default function JournalDetails({ journalId }: Props) {
                       <span className="mr-2">{l.account.nameAr || l.account.name}</span>
                     </td>
                     <td className="py-2 px-3">{l.description}</td>
-                    <td className="py-2 px-3 font-mono">{l.debit > 0 ? l.debit.toLocaleString('ar-EG') : '-'}</td>
-                    <td className="py-2 px-3 font-mono">{l.credit > 0 ? l.credit.toLocaleString('ar-EG') : '-'}</td>
+                    <td className="py-2 px-3 font-mono">{l.debit > 0 ? l.debit.toLocaleString(NUMBER_LOCALE) : '-'}</td>
+                    <td className="py-2 px-3 font-mono">{l.credit > 0 ? l.credit.toLocaleString(NUMBER_LOCALE) : '-'}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t font-bold">
                   <td colSpan={2} className="py-2 px-3 text-left">الإجمالي</td>
-                  <td className="py-2 px-3 font-mono">{journal.totalDebit.toLocaleString('ar-EG')}</td>
-                  <td className="py-2 px-3 font-mono">{journal.totalCredit.toLocaleString('ar-EG')}</td>
+                  <td className="py-2 px-3 font-mono">{journal.totalDebit.toLocaleString(NUMBER_LOCALE)}</td>
+                  <td className="py-2 px-3 font-mono">{journal.totalCredit.toLocaleString(NUMBER_LOCALE)}</td>
                 </tr>
               </tfoot>
             </table>

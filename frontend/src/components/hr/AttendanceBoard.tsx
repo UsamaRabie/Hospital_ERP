@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -172,8 +173,8 @@ export default function AttendanceBoard() {
                       <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                         <td className="py-2 px-3">{row.employee?.name}<span className="block text-xs text-muted-foreground font-mono">{row.employee?.employeeCode}</span></td>
                         <td className="py-2 px-3"><Badge variant={st.variant}>{st.label}</Badge></td>
-                        <td className="py-2 px-3 text-xs">{row.checkInAt ? new Date(row.checkInAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
-                        <td className="py-2 px-3 text-xs">{row.checkOutAt ? new Date(row.checkOutAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
+                        <td className="py-2 px-3 text-xs">{row.checkInAt ? new Date(row.checkInAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
+                        <td className="py-2 px-3 text-xs">{row.checkOutAt ? new Date(row.checkOutAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
                         <td className="py-2 px-3">{typeof row.workedMinutes === 'number' ? Math.round(row.workedMinutes) : '-'}</td>
                         <td className="py-2 px-3">{row.lateMinutes || 0}</td>
                         <td className="py-2 px-3 text-xs text-muted-foreground">{row.source === 'self_service' ? 'ذاتي' : row.source === 'system' ? 'نظام' : row.source === 'manual' ? 'يدوي' : row.source}</td>
@@ -201,8 +202,8 @@ export default function AttendanceBoard() {
                     <span className="font-medium">{c.requestedBy?.name || 'موظف'}</span>
                     <span className="text-xs text-muted-foreground block mt-0.5">
                       سبب: {c.reason || '-'}
-                      {c.proposedCheckInAt ? ` - حضور مقترح: ${new Date(c.proposedCheckInAt).toLocaleString('ar-EG')}` : ''}
-                      {c.proposedCheckOutAt ? ` - انصراف مقترح: ${new Date(c.proposedCheckOutAt).toLocaleString('ar-EG')}` : ''}
+                      {c.proposedCheckInAt ? ` - حضور مقترح: ${new Date(c.proposedCheckInAt).toLocaleString(DATE_LOCALE)}` : ''}
+                      {c.proposedCheckOutAt ? ` - انصراف مقترح: ${new Date(c.proposedCheckOutAt).toLocaleString(DATE_LOCALE)}` : ''}
                     </span>
                   </div>
                   <div className="flex gap-2">

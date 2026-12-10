@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -78,14 +79,14 @@ export default function BranchPerformanceTable() {
                     <td className="py-2 px-3">{branch.appointments}</td>
                     <td className="py-2 px-3">{branch.visits}</td>
                     <td className="py-2 px-3 text-medical font-medium">
-                      ${branch.revenue.toLocaleString('ar-SA')}
+                      ${branch.revenue.toLocaleString(NUMBER_LOCALE)}
                     </td>
                     <td className="py-2 px-3 text-destructive font-medium">
-                      ${branch.expenses.toLocaleString('ar-SA')}
+                      ${branch.expenses.toLocaleString(NUMBER_LOCALE)}
                     </td>
                     <td className="py-2 px-3 font-medium">
                       <Badge variant={branch.netIncome >= 0 ? 'success' : 'destructive'}>
-                        ${branch.netIncome.toLocaleString('ar-SA')}
+                        ${branch.netIncome.toLocaleString(NUMBER_LOCALE)}
                       </Badge>
                     </td>
                   </tr>

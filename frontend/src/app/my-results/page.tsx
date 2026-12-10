@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -101,7 +102,7 @@ export default function MyResultsPage() {
             </div>
             <p className="text-sm mb-1">{r.testNames.join('، ')}</p>
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">{r.finalizedAt && new Date(r.finalizedAt).toLocaleDateString('ar-EG')}</span>
+              <span className="text-xs text-muted-foreground">{r.finalizedAt && new Date(r.finalizedAt).toLocaleDateString(DATE_LOCALE)}</span>
               <Button size="sm" variant="outline" onClick={() => openDetail(r.orderId)}>عرض النتيجة</Button>
             </div>
 

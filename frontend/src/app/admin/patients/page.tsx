@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Ban, Check } from 'lucide-react';
@@ -55,7 +56,7 @@ export default function AdminPatientsPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2"><h3 className="font-semibold">{pat.user?.name}</h3><Badge variant={pat.user?.isActive ? 'success' : 'destructive'}>{pat.user?.isActive ? 'نشط' : 'موقوف'}</Badge></div>
                   <p className="text-sm text-muted-foreground">{pat.user?.email}</p>
-                  <p className="text-xs text-muted-foreground">{pat.gender || 'غير محدد'} | {pat.bloodGroup || 'غير محدد'} | {pat.dateOfBirth ? new Date(pat.dateOfBirth).toLocaleDateString('ar-SA') : 'غير محدد'}</p>
+                  <p className="text-xs text-muted-foreground">{pat.gender || 'غير محدد'} | {pat.bloodGroup || 'غير محدد'} | {pat.dateOfBirth ? new Date(pat.dateOfBirth).toLocaleDateString(DATE_LOCALE) : 'غير محدد'}</p>
                 </div>
                 <Button size="sm" variant={pat.user?.isActive ? 'destructive' : 'outline'} onClick={() => toggleStatus(pat.user?._id)}>
                   {pat.user?.isActive ? <Ban className="h-4 w-4 ml-1" /> : <Check className="h-4 w-4 ml-1" />}{pat.user?.isActive ? 'تعطيل' : 'تفعيل'}

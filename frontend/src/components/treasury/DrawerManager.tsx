@@ -1,4 +1,5 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -165,13 +166,13 @@ export default function DrawerManager() {
                     <td className="py-2 px-3">{r.location}</td>
                     <td className="py-2 px-3">{r.defaultCurrency}</td>
                     <td className="py-2 px-3">{statusBadge(r.status)}</td>
-                    <td className="py-2 px-3">
+                    <td className="py-2 px-3"><RowActions>
                       {canManage && (
                         <Button variant="ghost" size="sm" onClick={() => openEdit(r)}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                       )}
-                    </td>
+                    </RowActions></td>
                   </tr>
                 ))}
               </tbody>

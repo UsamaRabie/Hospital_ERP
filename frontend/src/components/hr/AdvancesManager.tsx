@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -188,17 +190,16 @@ export default function AdvancesManager() {
                     <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                       <td className="py-2 px-3 font-mono text-xs">{row.advanceNumber}</td>
                       <td className="py-2 px-3">{row.employee?.name}<span className="block text-xs text-muted-foreground font-mono">{row.employee?.employeeCode}</span></td>
-                      <td className="py-2 px-3 font-medium">{row.amount.toLocaleString('ar-EG')}</td>
+                      <td className="py-2 px-3 font-medium">{row.amount.toLocaleString(NUMBER_LOCALE)}</td>
                       <td className="py-2 px-3">{row.installments}</td>
-                      <td className="py-2 px-3">{row.installmentAmount.toLocaleString('ar-EG')}</td>
+                      <td className="py-2 px-3">{row.installmentAmount.toLocaleString(NUMBER_LOCALE)}</td>
                       <td className="py-2 px-3 text-xs max-w-[16rem] truncate" title={row.reason}>{row.reason || '-'}</td>
                       <td className="py-2 px-3">
                         <Badge variant={statusVariant[row.status] || 'outline'}>{statusText[row.status] || row.status}</Badge>
                         {row.status === 'rejected' && row.rejectionReason ? <span className="block text-xs text-muted-foreground mt-0.5" title={row.rejectionReason}>سبب الرفض: {row.rejectionReason}</span> : null}
                         {row.status === 'cancelled' && row.cancellationReason ? <span className="block text-xs text-muted-foreground mt-0.5" title={row.cancellationReason}>سبب الإلغاء: {row.cancellationReason}</span> : null}
                       </td>
-                      <td className="py-2 px-3">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-2 px-3"><RowActions>
                           {canApprove && row.status === 'pending' && (
                             <>
                               <Button size="sm" variant="success" onClick={() => void approve(row._id)}>
@@ -214,7 +215,7 @@ export default function AdvancesManager() {
                               <XOctagon className="h-3.5 w-3.5 ml-1" /> إلغاء
                             </Button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   ))
@@ -239,7 +240,7 @@ export default function AdvancesManager() {
           <Input label="السبب *" className="sm:col-span-2" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} placeholder="اذكر سبب السلفة..." />
         </div>
         {Number(form.amount) > 0 && Number(form.installments) > 0 && (
-          <p className="text-sm text-muted-foreground mt-3">قسط الدورة التقريبي: {(Number(form.amount) / Number(form.installments)).toLocaleString('ar-EG')}</p>
+          <p className="text-sm text-muted-foreground mt-3">قسط الدورة التقريبي: {(Number(form.amount) / Number(form.installments)).toLocaleString(NUMBER_LOCALE)}</p>
         )}
         <div className="flex justify-end gap-2 mt-4">
           <Button variant="outline" onClick={() => setCreateOpen(false)}>إلغاء</Button>

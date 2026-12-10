@@ -1,4 +1,5 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -198,7 +199,7 @@ export default function AdmissionRequestsManager() {
                         <td className="py-2 px-3">{r.admissionType || '-'}</td>
                         <td className="py-2 px-3">{r.priority || '-'}</td>
                         <td className="py-2 px-3"><Badge variant={m.variant}>{m.label}</Badge></td>
-                        <td className="py-2 px-3">
+                        <td className="py-2 px-3"><RowActions>
                           {r.status === 'requested' && (
                             <div className="flex gap-1.5">
                               {canApprove && <Button size="sm" variant="success" onClick={() => setApproveTarget(r)}>اعتماد</Button>}
@@ -209,7 +210,7 @@ export default function AdmissionRequestsManager() {
                           {(r.status === 'approved' || r.status === 'converted') && canManageBed && canViewBeds && (
                             <Button size="sm" disabled={r.status === 'converted'}>تنويم مباشر</Button>
                           )}
-                        </td>
+                        </RowActions></td>
                       </tr>
                     );
                   })

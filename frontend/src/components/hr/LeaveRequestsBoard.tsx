@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -176,11 +178,11 @@ export default function LeaveRequestsBoard() {
                       <td className="py-2 px-3">{row.employee?.name}<span className="block text-xs text-muted-foreground font-mono">{row.employee?.employeeCode}</span></td>
                       <td className="py-2 px-3">{row.leaveType?.name || '-'}{row.paid ? '' : <Badge variant="outline" className="mr-1 text-[10px]">بدون راتب</Badge>}</td>
                       <td className="py-2 px-3 text-xs">
-                        {new Date(row.startDate).toLocaleDateString('ar-EG')} - {new Date(row.endDate).toLocaleDateString('ar-EG')}
+                        {new Date(row.startDate).toLocaleDateString(DATE_LOCALE)} - {new Date(row.endDate).toLocaleDateString(DATE_LOCALE)}
                       </td>
                       <td className="py-2 px-3 font-medium">{row.requestedDays}</td>
                       <td className="py-2 px-3"><Badge variant={requestStatusLabels[row.status] || 'outline'}>{statusText[row.status] || row.status}</Badge></td>
-                      <td className="py-2 px-3">
+                      <td className="py-2 px-3"><RowActions>
                         {canApprove && row.status === 'pending' ? (
                           <div className="flex gap-1.5">
                             <Button size="sm" onClick={() => void act(row, 'approve')}><CheckCircle2 className="h-3.5 w-3.5 ml-1" /> اعتماد</Button>
@@ -189,7 +191,7 @@ export default function LeaveRequestsBoard() {
                         ) : canViewAll && row.status === 'pending' ? (
                           <span className="text-xs text-muted-foreground">بانتظار المعتمد</span>
                         ) : null}
-                      </td>
+                      </RowActions></td>
                     </tr>
                   ))
                 )}

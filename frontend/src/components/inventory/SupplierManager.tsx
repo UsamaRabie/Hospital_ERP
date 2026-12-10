@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -169,8 +171,7 @@ export default function SupplierManager() {
                     <td className="py-2 px-3 text-xs">{row.email}{row.phone ? <span className="block">{row.phone}</span> : null}</td>
                     <td className="py-2 px-3">{renderStars(row.rating)}</td>
                     <td className="py-2 px-3"><Badge variant={row.isActive ? 'default' : 'destructive'}>{row.isActive ? 'نشط' : 'معطل'}</Badge></td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-2 px-3"><RowActions>
                         {canManage && <Button variant="outline" size="sm" onClick={() => openEdit(row)}>تعديل</Button>}
                         {canManage && (
                           <Button variant={row.isActive ? 'destructive' : 'outline'} size="sm" onClick={() => void toggleActive(row)}>
@@ -179,7 +180,7 @@ export default function SupplierManager() {
                           </Button>
                         )}
                         <Button variant="outline" size="sm" onClick={() => void openPerformance(row)}><BarChart3 className="h-3.5 w-3.5 ml-1" /> أداء</Button>
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -215,7 +216,7 @@ export default function SupplierManager() {
             <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">إجمالي الطلبات</p><p className="text-xl font-bold">{perfData.totalOrders}</p></div>
             <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">التوصيل في الوقت</p><p className="text-xl font-bold">{perfData.onTimeDeliveries}</p></div>
             <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">متوسط أيام التوصيل</p><p className="text-xl font-bold">{perfData.averageDeliveryDays}</p></div>
-            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">القيمة الإجمالية</p><p className="text-xl font-bold">{perfData.totalValue.toLocaleString('ar-EG')}</p></div>
+            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">القيمة الإجمالية</p><p className="text-xl font-bold">{perfData.totalValue.toLocaleString(NUMBER_LOCALE)}</p></div>
             <div className="rounded-lg border p-3 text-center col-span-2"><p className="text-muted-foreground">نسبة العيوب</p><p className="text-xl font-bold">{perfData.defectRate}%</p></div>
           </div>
         ) : (

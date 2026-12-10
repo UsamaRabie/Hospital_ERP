@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,7 +46,7 @@ const statusBadge = (s: string) => {
   return <Badge className={info.className}>{info.label}</Badge>;
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const emptyForm = { fromAccount: '', toAccount: '', amount: '', purpose: '', notes: '' };
 
@@ -211,10 +213,9 @@ export default function TransferManager() {
                     <td className="py-2 px-3">{t.fromAccount?.accountName || '—'}</td>
                     <td className="py-2 px-3">{t.toAccount?.accountName || '—'}</td>
                     <td className="py-2 px-3 font-semibold">{fmt(t.amount)}</td>
-                    <td className="py-2 px-3">{new Date(t.createdAt).toLocaleDateString('ar-EG')}</td>
+                    <td className="py-2 px-3">{new Date(t.createdAt).toLocaleDateString(DATE_LOCALE)}</td>
                     <td className="py-2 px-3">{statusBadge(t.status)}</td>
-                    <td className="py-2 px-3">
-                      <div className="flex gap-1">
+                    <td className="py-2 px-3"><RowActions>
                         {t.status === 'pending' && canApprove && (
                           <Button variant="ghost" size="sm" onClick={() => handleApprove(t._id)} title="موافقة">
                             <CheckCircle className="h-3.5 w-3.5 text-green-600" />
@@ -230,7 +231,7 @@ export default function TransferManager() {
                             <Ban className="h-3.5 w-3.5 text-red-600" />
                           </Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}

@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,7 +61,7 @@ const emptyForm = {
   isDefault: false,
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function TreasuryAccountManager() {
   const user = useAppSelector((s) => s.auth.user);
@@ -180,13 +182,13 @@ export default function TreasuryAccountManager() {
                     <td className="py-2 px-3 font-semibold">{fmt(a.balance)}</td>
                     <td className="py-2 px-3">{a.currency}</td>
                     <td className="py-2 px-3">{statusBadge(a.status)}</td>
-                    <td className="py-2 px-3">
+                    <td className="py-2 px-3"><RowActions>
                       {canManage && (
                         <Button variant="ghost" size="sm" onClick={() => openEdit(a)}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                       )}
-                    </td>
+                    </RowActions></td>
                   </tr>
                 ))}
               </tbody>

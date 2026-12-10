@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -113,7 +114,7 @@ export default function TreasuryOverview() {
                 {data.treasuryAccounts.map((account) => (
                   <div key={account._id} className="p-4 rounded-lg border border-border/60 bg-muted/30">
                     <p className="text-sm text-muted-foreground">{account.name}</p>
-                    <p className="text-xl font-bold mt-1">${account.balance.toLocaleString('ar-SA')}</p>
+                    <p className="text-xl font-bold mt-1">${account.balance.toLocaleString(NUMBER_LOCALE)}</p>
                     <Badge variant="info" className="mt-2">{account.currency}</Badge>
                   </div>
                 ))}
@@ -150,7 +151,7 @@ export default function TreasuryOverview() {
                         <tr key={drawer._id} className="border-b border-border/30 hover:bg-muted/50">
                           <td className="py-2 px-3 font-medium">{drawer.name}</td>
                           <td className="py-2 px-3">{drawer.branch}</td>
-                          <td className="py-2 px-3 font-medium">${drawer.balance.toLocaleString('ar-SA')}</td>
+                          <td className="py-2 px-3 font-medium">${drawer.balance.toLocaleString(NUMBER_LOCALE)}</td>
                           <td className="py-2 px-3">
                             <Badge variant={drawer.status === 'open' ? 'success' : 'secondary'}>
                               {drawer.status === 'open' ? 'مفتوحة' : 'مغلقة'}
@@ -188,11 +189,11 @@ export default function TreasuryOverview() {
                         )}
                         <div>
                           <p className="text-sm font-medium">{movement.description}</p>
-                          <p className="text-xs text-muted-foreground">{new Date(movement.date).toLocaleDateString('ar-SA')}</p>
+                          <p className="text-xs text-muted-foreground">{new Date(movement.date).toLocaleDateString(DATE_LOCALE)}</p>
                         </div>
                       </div>
                       <span className={`text-sm font-bold ${movement.type === 'in' ? 'text-medical' : 'text-destructive'}`}>
-                        {movement.type === 'in' ? '+' : '-'}${movement.amount.toLocaleString('ar-SA')}
+                        {movement.type === 'in' ? '+' : '-'}${movement.amount.toLocaleString(NUMBER_LOCALE)}
                       </span>
                     </div>
                   ))}

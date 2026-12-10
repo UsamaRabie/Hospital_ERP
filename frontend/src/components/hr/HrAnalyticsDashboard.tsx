@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -78,7 +79,7 @@ export default function HrAnalyticsDashboard() {
   const o = data?.overtime || {};
   const av = data?.advances || {};
 
-  const fmt = (n?: number) => (typeof n === 'number' ? n.toLocaleString('ar-EG') : '—');
+  const fmt = (n?: number) => (typeof n === 'number' ? n.toLocaleString(NUMBER_LOCALE) : '—');
   const minToHr = (min?: number) => (typeof min === 'number' ? `${(min / 60).toFixed(1)} ساعة` : '—');
 
   return (

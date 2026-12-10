@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -222,7 +224,7 @@ export default function PayrollConsole() {
                       <Badge variant={periodStatusVariant[p.status] || 'outline'}>{periodStatusText[p.status] || p.status}</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(p.from).toLocaleDateString('ar-EG')} - {new Date(p.to).toLocaleDateString('ar-EG')}
+                      {new Date(p.from).toLocaleDateString(DATE_LOCALE)} - {new Date(p.to).toLocaleDateString(DATE_LOCALE)}
                     </p>
                     {action && (
                       <Button
@@ -279,14 +281,14 @@ export default function PayrollConsole() {
                             {row.status === 'paid' ? 'مدفوع' : row.status === 'approved' ? 'معتمد' : row.status === 'calculated' ? 'محتسب' : row.status}
                           </Badge>
                         </td>
-                        <td className="py-2 px-3">{typeof row.grossSalary === 'number' ? row.grossSalary.toLocaleString('ar-EG') : '•••'}</td>
-                        <td className="py-2 px-3">{typeof row.totalDeductions === 'number' ? row.totalDeductions.toLocaleString('ar-EG') : '•••'}</td>
-                        <td className="py-2 px-3 font-medium">{typeof row.netSalary === 'number' ? row.netSalary.toLocaleString('ar-EG') : '•••'}</td>
-                        <td className="py-2 px-3">
+                        <td className="py-2 px-3">{typeof row.grossSalary === 'number' ? row.grossSalary.toLocaleString(NUMBER_LOCALE) : '•••'}</td>
+                        <td className="py-2 px-3">{typeof row.totalDeductions === 'number' ? row.totalDeductions.toLocaleString(NUMBER_LOCALE) : '•••'}</td>
+                        <td className="py-2 px-3 font-medium">{typeof row.netSalary === 'number' ? row.netSalary.toLocaleString(NUMBER_LOCALE) : '•••'}</td>
+                        <td className="py-2 px-3"><RowActions>
                           <Button variant="ghost" size="sm" onClick={() => void openPayslip(row)}>
                             <BanknoteIcon className="h-4 w-4" />
                           </Button>
-                        </td>
+                        </RowActions></td>
                       </tr>
                     ))
                   )}

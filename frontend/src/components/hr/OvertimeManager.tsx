@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -189,7 +191,7 @@ export default function OvertimeManager() {
                     <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                       <td className="py-2 px-3 font-mono text-xs">{row.overtimeNumber}</td>
                       <td className="py-2 px-3">{row.employee?.name}<span className="block text-xs text-muted-foreground font-mono">{row.employee?.employeeCode}</span></td>
-                      <td className="py-2 px-3 text-xs">{new Date(row.date).toLocaleDateString('ar-EG')}</td>
+                      <td className="py-2 px-3 text-xs">{new Date(row.date).toLocaleDateString(DATE_LOCALE)}</td>
                       <td className="py-2 px-3 text-xs" dir="ltr">{row.startTime} - {row.endTime}</td>
                       <td className="py-2 px-3">{row.requestedMinutes}</td>
                       <td className="py-2 px-3 text-xs max-w-[16rem] truncate" title={row.reason}>{row.reason || '-'}</td>
@@ -198,8 +200,7 @@ export default function OvertimeManager() {
                         {row.status === 'rejected' && row.rejectionReason ? <span className="block text-xs text-muted-foreground mt-0.5" title={row.rejectionReason}>سبب الرفض: {row.rejectionReason}</span> : null}
                         {row.status === 'cancelled' && row.cancellationReason ? <span className="block text-xs text-muted-foreground mt-0.5" title={row.cancellationReason}>سبب الإلغاء: {row.cancellationReason}</span> : null}
                       </td>
-                      <td className="py-2 px-3">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-2 px-3"><RowActions>
                           {canApprove && row.status === 'pending' && (
                             <>
                               <Button size="sm" variant="success" onClick={() => void approve(row._id)}>
@@ -215,7 +216,7 @@ export default function OvertimeManager() {
                               <XOctagon className="h-3.5 w-3.5 ml-1" /> إلغاء
                             </Button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   ))

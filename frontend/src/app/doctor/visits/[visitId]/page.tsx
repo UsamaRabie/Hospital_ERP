@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -352,7 +353,7 @@ export default function ClinicalVisitWorkspacePage() {
             )}
             {!editable && visit.completedAt && (
               <p className="text-xs text-muted-foreground text-left" dir="ltr">
-                Completed {new Date(visit.completedAt).toLocaleString('ar-EG')}
+                Completed {new Date(visit.completedAt).toLocaleString(DATE_LOCALE)}
               </p>
             )}
           </CardContent>

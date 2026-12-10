@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -183,7 +185,7 @@ export default function BudgetManager() {
                       <td className="py-2 px-3 font-mono text-xs">{row.budgetNumber}</td>
                       <td className="py-2 px-3">{row.name}</td>
                       <td className="py-2 px-3">{row.fiscalYear}</td>
-                      <td className="py-2 px-3">{row.allocatedAmount?.toLocaleString('ar-EG')}</td>
+                      <td className="py-2 px-3">{row.allocatedAmount?.toLocaleString(NUMBER_LOCALE)}</td>
                       <td className="py-2 px-3">
                         <div className="flex items-center gap-2">
                           <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
@@ -192,10 +194,9 @@ export default function BudgetManager() {
                           <span className="text-xs">{utilization}%</span>
                         </div>
                       </td>
-                      <td className="py-2 px-3 text-xs">{new Date(row.startDate).toLocaleDateString('ar-EG')}<span className="block">{new Date(row.endDate).toLocaleDateString('ar-EG')}</span></td>
+                      <td className="py-2 px-3 text-xs">{new Date(row.startDate).toLocaleDateString(DATE_LOCALE)}<span className="block">{new Date(row.endDate).toLocaleDateString(DATE_LOCALE)}</span></td>
                       <td className="py-2 px-3"><Badge variant={statusVariant[row.status] as 'default' | 'destructive' | 'secondary' | 'success'}>{statusLabels[row.status] || row.status}</Badge></td>
-                      <td className="py-2 px-3">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-2 px-3"><RowActions>
                           {row.status === 'draft' && canManage && (
                             <Button variant="outline" size="sm" onClick={() => openEdit(row)}><RefreshCw className="h-3.5 w-3.5 ml-1" /> تعديل</Button>
                           )}
@@ -205,7 +206,7 @@ export default function BudgetManager() {
                           {row.status === 'active' && canApprove && (
                             <Button variant="outline" size="sm" onClick={() => void close(row)}><Lock className="h-3.5 w-3.5 ml-1" /> إغلاق</Button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );

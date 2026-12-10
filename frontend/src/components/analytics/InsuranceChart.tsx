@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -188,7 +189,7 @@ export default function InsuranceChart() {
                           <td className="py-2 px-3">
                             <Badge variant="destructive">{insurer.rejected}</Badge>
                           </td>
-                          <td className="py-2 px-3">${insurer.totalAmount.toLocaleString('ar-SA')}</td>
+                          <td className="py-2 px-3">${insurer.totalAmount.toLocaleString(NUMBER_LOCALE)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -205,7 +206,7 @@ export default function InsuranceChart() {
           <CardHeader><CardTitle className="text-sm">إجمالي مبالغ المطالبات</CardTitle></CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-32" /> : (
-              <span className="text-2xl font-bold">${(data?.totalClaimAmount ?? 0).toLocaleString('ar-SA')}</span>
+              <span className="text-2xl font-bold">${(data?.totalClaimAmount ?? 0).toLocaleString(NUMBER_LOCALE)}</span>
             )}
           </CardContent>
         </Card>
@@ -213,7 +214,7 @@ export default function InsuranceChart() {
           <CardHeader><CardTitle className="text-sm">المبالغ المقبولة</CardTitle></CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-32" /> : (
-              <span className="text-2xl font-bold text-medical">${(data?.approvedAmount ?? 0).toLocaleString('ar-SA')}</span>
+              <span className="text-2xl font-bold text-medical">${(data?.approvedAmount ?? 0).toLocaleString(NUMBER_LOCALE)}</span>
             )}
           </CardContent>
         </Card>
@@ -221,7 +222,7 @@ export default function InsuranceChart() {
           <CardHeader><CardTitle className="text-sm">المبالغ قيد الانتظار</CardTitle></CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-32" /> : (
-              <span className="text-2xl font-bold text-amber-500">${(data?.pendingAmount ?? 0).toLocaleString('ar-SA')}</span>
+              <span className="text-2xl font-bold text-amber-500">${(data?.pendingAmount ?? 0).toLocaleString(NUMBER_LOCALE)}</span>
             )}
           </CardContent>
         </Card>

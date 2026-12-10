@@ -1,4 +1,5 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -265,8 +266,7 @@ export default function MedicationCatalog() {
                           </Badge>
                         )}
                       </td>
-                      <td className="py-3 px-3">
-                        <div className="flex gap-2">
+                      <td className="py-3 px-3"><RowActions>
                           {canUpdate && (
                             <Button size="sm" variant="outline" onClick={() => openEdit(med)}>
                               <Pencil className="h-4 w-4" />
@@ -277,7 +277,7 @@ export default function MedicationCatalog() {
                               <Archive className="h-4 w-4" />
                             </Button>
                           )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   ))

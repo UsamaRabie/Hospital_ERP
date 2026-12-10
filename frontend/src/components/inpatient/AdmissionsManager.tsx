@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -149,11 +151,11 @@ export default function AdmissionsManager() {
                         <td className="py-2 px-3">{a.ward?.name}</td>
                         <td className="py-2 px-3">{typeof a.attendingDoctor === 'object' ? a.attendingDoctor?.name : a.attendingDoctor || '-'}</td>
                         <td className="py-2 px-3"><Badge variant={m.variant}>{m.label}</Badge></td>
-                        <td className="py-2 px-3">
+                        <td className="py-2 px-3"><RowActions>
                           <Button size="sm" variant="outline" onClick={() => setDetailId(a._id)}>
                             <Eye className="h-4 w-4 ml-1" /> تفاصيل
                           </Button>
-                        </td>
+                        </RowActions></td>
                       </tr>
                     );
                   })
@@ -259,7 +261,7 @@ function AdmissionDetail({ id, onClose, onChanged, canAssignDoctor, canAssignNur
             <div><p className="text-muted-foreground text-xs">الحالة</p>{(statusMeta[d.status]?.label) || d.status}</div>
             <div><p className="text-muted-foreground text-xs">طول الإقامة (أيام)</p><p className="font-medium">{d.lengthOfStayDays ?? 0}</p></div>
             <div className="col-span-2"><p className="text-muted-foreground text-xs">السبب</p><p className="font-medium">{d.admissionReason}</p></div>
-            <div><p className="text-muted-foreground text-xs">تاريخ الخروج المتوقع</p><p className="font-medium">{d.expectedDischargeDate ? new Date(d.expectedDischargeDate).toLocaleDateString('ar-EG') : '-'}</p></div>
+            <div><p className="text-muted-foreground text-xs">تاريخ الخروج المتوقع</p><p className="font-medium">{d.expectedDischargeDate ? new Date(d.expectedDischargeDate).toLocaleDateString(DATE_LOCALE) : '-'}</p></div>
             <div><p className="text-muted-foreground text-xs">الطبيب المعالج</p><p className="font-medium flex items-center gap-1"><Stethoscope className="h-3 w-3" /> {d.attendingDoctor?.name || '-'}</p></div>
             <div><p className="text-muted-foreground text-xs">الطبيب المشرف</p><p className="font-medium">{d.admittingDoctor?.name || '-'}</p></div>
             <div><p className="text-muted-foreground text-xs">الاستشاريون</p><p className="font-medium">{(d.consultingDoctors || []).map((c) => c.name).join('، ') || '-'}</p></div>

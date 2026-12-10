@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
@@ -55,8 +56,8 @@ export default function PeriodComparison({
                 return (
                   <tr key={key} className="border-b border-border/30 hover:bg-muted/50">
                     <td className="py-3 px-3 font-medium">{LABELS[key] || key}</td>
-                    <td className="py-3 px-3">${(current[key] ?? 0).toLocaleString('ar-SA')}</td>
-                    <td className="py-3 px-3 text-muted-foreground">${(previous[key] ?? 0).toLocaleString('ar-SA')}</td>
+                    <td className="py-3 px-3">${(current[key] ?? 0).toLocaleString(NUMBER_LOCALE)}</td>
+                    <td className="py-3 px-3 text-muted-foreground">${(previous[key] ?? 0).toLocaleString(NUMBER_LOCALE)}</td>
                     <td className="py-3 px-3">
                       {changeVal == null ? (
                         <Minus className="h-4 w-4 text-muted-foreground" />

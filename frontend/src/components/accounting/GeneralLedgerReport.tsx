@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -108,12 +109,12 @@ export default function GeneralLedgerReport() {
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i} className="border-b hover:bg-muted/30">
-                      <td className="py-2 px-3">{new Date(r.date).toLocaleDateString('ar-EG')}</td>
+                      <td className="py-2 px-3">{new Date(r.date).toLocaleDateString(DATE_LOCALE)}</td>
                       <td className="py-2 px-3 font-mono text-xs">{r.journalNumber}</td>
                       <td className="py-2 px-3">{r.description}</td>
-                      <td className="py-2 px-3 font-mono">{r.debit > 0 ? r.debit.toLocaleString('ar-EG') : '-'}</td>
-                      <td className="py-2 px-3 font-mono">{r.credit > 0 ? r.credit.toLocaleString('ar-EG') : '-'}</td>
-                      <td className="py-2 px-3 font-mono font-bold">{r.balance.toLocaleString('ar-EG')}</td>
+                      <td className="py-2 px-3 font-mono">{r.debit > 0 ? r.debit.toLocaleString(NUMBER_LOCALE) : '-'}</td>
+                      <td className="py-2 px-3 font-mono">{r.credit > 0 ? r.credit.toLocaleString(NUMBER_LOCALE) : '-'}</td>
+                      <td className="py-2 px-3 font-mono font-bold">{r.balance.toLocaleString(NUMBER_LOCALE)}</td>
                     </tr>
                   ))}
                 </tbody>

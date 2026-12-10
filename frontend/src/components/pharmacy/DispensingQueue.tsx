@@ -1,4 +1,5 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -234,7 +235,7 @@ export default function DispensingQueue() {
                             {STATUS_LABEL[row.status] || row.status}
                           </Badge>
                         </td>
-                        <td className="py-3 px-3">
+                        <td className="py-3 px-3"><RowActions>
                           {actionable && canDispense ? (
                             <Button size="sm" onClick={() => openDispense(row)}>
                               <Pill className="h-4 w-4 ml-1" /> صرف
@@ -244,7 +245,7 @@ export default function DispensingQueue() {
                               عرض
                             </Button>
                           )}
-                        </td>
+                        </RowActions></td>
                       </tr>
                     );
                   })

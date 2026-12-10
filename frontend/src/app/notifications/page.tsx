@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useEffect } from 'react';
 import { Bell } from 'lucide-react';
@@ -62,7 +63,7 @@ export default function NotificationsPage() {
                     <p className="text-sm text-muted-foreground mt-1">{n.message}</p>
                     {n.createdAt && (
                       <p className="text-xs text-muted-foreground/70 mt-2">
-                        {new Date(n.createdAt).toLocaleString('ar-EG')}
+                        {new Date(n.createdAt).toLocaleString(DATE_LOCALE)}
                       </p>
                     )}
                   </div>

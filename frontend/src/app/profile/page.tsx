@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { User, Send, Unlink, CheckCircle } from 'lucide-react';
@@ -190,7 +191,7 @@ export default function ProfilePage() {
                   <div className="flex-1">
                     <p className="text-sm font-medium text-green-800 dark:text-green-200">حسابك مرتبط بـ Telegram</p>
                     <p className="text-xs text-green-600 dark:text-green-400">
-                      @{tgStatus.username} • تم الربط: {tgStatus.linkedAt ? new Date(tgStatus.linkedAt).toLocaleDateString('ar-SA') : '—'}
+                      @{tgStatus.username} • تم الربط: {tgStatus.linkedAt ? new Date(tgStatus.linkedAt).toLocaleDateString(DATE_LOCALE) : '—'}
                     </p>
                   </div>
                 </div>

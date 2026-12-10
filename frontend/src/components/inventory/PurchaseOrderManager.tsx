@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -204,12 +206,11 @@ export default function PurchaseOrderManager() {
                 ) : rows.map((row) => (
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.orderNumber}</td>
-                    <td className="py-2 px-3 text-xs">{new Date(row.date).toLocaleDateString('ar-EG')}</td>
+                    <td className="py-2 px-3 text-xs">{new Date(row.date).toLocaleDateString(DATE_LOCALE)}</td>
                     <td className="py-2 px-3">{row.supplier?.name || '-'}</td>
-                    <td className="py-2 px-3">{row.grandTotal?.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{row.grandTotal?.toLocaleString(NUMBER_LOCALE)}</td>
                     <td className="py-2 px-3"><Badge variant={statusVariant[row.status] as 'default' | 'destructive' | 'secondary'}>{statusLabels[row.status] || row.status}</Badge></td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-2 px-3"><RowActions>
                         {row.status === 'draft' && canApprove && (
                           <Button variant="default" size="sm" onClick={() => void issuePO(row)}><Send className="h-3.5 w-3.5 ml-1" /> إصدار</Button>
                         )}
@@ -219,7 +220,7 @@ export default function PurchaseOrderManager() {
                         {(row.status === 'draft' || row.status === 'issued') && canCancel && (
                           <Button variant="destructive" size="sm" onClick={() => setCancelTarget(row)}><XCircle className="h-3.5 w-3.5 ml-1" /> إلغاء</Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}
@@ -249,9 +250,9 @@ export default function PurchaseOrderManager() {
             <Button variant="outline" size="sm" onClick={addItem}><PlusCircle className="h-4 w-4 ml-1" /> إضافة صنف</Button>
           </div>
           <div className="border-t pt-3 grid grid-cols-3 gap-2 text-sm text-center">
-            <div className="rounded-lg border p-2"><p className="text-muted-foreground">المجموع الفرعي</p><p className="font-bold">{totals.subtotal.toLocaleString('ar-EG')}</p></div>
-            <div className="rounded-lg border p-2"><p className="text-muted-foreground">إجمالي الضريبة</p><p className="font-bold">{totals.gstTotal.toLocaleString('ar-EG')}</p></div>
-            <div className="rounded-lg border p-2"><p className="text-muted-foreground">الإجمالي</p><p className="font-bold text-primary">{totals.grandTotal.toLocaleString('ar-EG')}</p></div>
+            <div className="rounded-lg border p-2"><p className="text-muted-foreground">المجموع الفرعي</p><p className="font-bold">{totals.subtotal.toLocaleString(NUMBER_LOCALE)}</p></div>
+            <div className="rounded-lg border p-2"><p className="text-muted-foreground">إجمالي الضريبة</p><p className="font-bold">{totals.gstTotal.toLocaleString(NUMBER_LOCALE)}</p></div>
+            <div className="rounded-lg border p-2"><p className="text-muted-foreground">الإجمالي</p><p className="font-bold text-primary">{totals.grandTotal.toLocaleString(NUMBER_LOCALE)}</p></div>
           </div>
         </div>
         <div className="flex justify-end gap-2 mt-4">

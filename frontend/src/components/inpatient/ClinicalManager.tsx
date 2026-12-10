@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -133,7 +134,7 @@ function EncountersPanel({ admissionId, canWrite }: { admissionId: string; canWr
                 <p className="font-medium text-sm">{r.encounterType} — {r.doctor?.name}</p>
                 <Badge variant={r.status === 'finalized' ? 'success' : 'outline'}>{r.status === 'finalized' ? 'مؤكدة' : 'مسودة'}</Badge>
               </div>
-              <p className="text-xs text-muted-foreground">{r.encounterDate ? new Date(r.encounterDate).toLocaleString('ar-EG') : ''}</p>
+              <p className="text-xs text-muted-foreground">{r.encounterDate ? new Date(r.encounterDate).toLocaleString(DATE_LOCALE) : ''}</p>
               {r.chiefComplaint && <p className="text-sm mt-1"><b>الشكوى:</b> {r.chiefComplaint}</p>}
               {r.assessment && <p className="text-sm"><b>التشخيص:</b> {r.assessment}</p>}
               {r.plan && <p className="text-sm"><b>الخطة:</b> {r.plan}</p>}
@@ -206,7 +207,7 @@ function NotesPanel({ admissionId, canWrite }: { admissionId: string; canWrite: 
           ) : rows.map((r) => (
             <div key={r._id} className="rounded-lg border border-border/60 p-3">
               <div className="flex items-center justify-between mb-1">
-                <p className="text-xs text-muted-foreground">{r.doctor?.name} — {r.date ? new Date(r.date).toLocaleString('ar-EG') : ''}</p>
+                <p className="text-xs text-muted-foreground">{r.doctor?.name} — {r.date ? new Date(r.date).toLocaleString(DATE_LOCALE) : ''}</p>
                 <Badge variant={r.status === 'finalized' ? 'success' : 'outline'}>{r.status === 'finalized' ? 'مؤكدة' : 'مسودة'}</Badge>
               </div>
               {r.subjective && <p className="text-sm"><b>ذاتي:</b> {r.subjective}</p>}
@@ -297,7 +298,7 @@ function VitalsPanel({ admissionId, canWrite }: { admissionId: string; canWrite:
                 <tr><td colSpan={8} className="py-6 text-center text-muted-foreground">لا توجد قراءات</td></tr>
               ) : rows.map((r) => (
                 <tr key={r._id} className="border-b last:border-0">
-                  <td className="py-2 px-2 font-mono text-xs">{r.recordedAt ? new Date(r.recordedAt).toLocaleString('ar-EG') : ''}</td>
+                  <td className="py-2 px-2 font-mono text-xs">{r.recordedAt ? new Date(r.recordedAt).toLocaleString(DATE_LOCALE) : ''}</td>
                   <td className="py-2 px-2">{r.temperature ?? '-'}</td>
                   <td className="py-2 px-2">{r.heartRate ?? '-'}</td>
                   <td className="py-2 px-2">{r.respiratoryRate ?? '-'}</td>
@@ -396,7 +397,7 @@ function MedsPanel({ admissionId, canAdmin }: { admissionId: string; canAdmin: b
               <div key={r._id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 p-3">
                 <div>
                   <p className="font-medium text-sm">{medName(r)} — {r.dose}{r.unit ? ` ${r.unit}` : ''} ({r.route})</p>
-                  <p className="text-xs text-muted-foreground">{r.scheduledAt ? new Date(r.scheduledAt).toLocaleString('ar-EG') : ''} {r.administeredBy?.name ? `· أعطاه ${r.administeredBy.name}` : ''}</p>
+                  <p className="text-xs text-muted-foreground">{r.scheduledAt ? new Date(r.scheduledAt).toLocaleString(DATE_LOCALE) : ''} {r.administeredBy?.name ? `· أعطاه ${r.administeredBy.name}` : ''}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant={m.variant}>{m.label}</Badge>

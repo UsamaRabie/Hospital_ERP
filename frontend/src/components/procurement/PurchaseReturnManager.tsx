@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -225,11 +227,10 @@ export default function PurchaseReturnManager() {
                     <td className="py-2 px-3 font-mono text-xs">{row.returnNumber}</td>
                     <td className="py-2 px-3 text-xs">{row.purchaseOrder?.poNumber || '-'}</td>
                     <td className="py-2 px-3">{row.supplier?.name || '-'}</td>
-                    <td className="py-2 px-3">{row.totalAmount?.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{row.totalAmount?.toLocaleString(NUMBER_LOCALE)}</td>
                     <td className="py-2 px-3 text-xs max-w-[200px] truncate">{row.reason}</td>
                     <td className="py-2 px-3"><Badge variant={statusVariant[row.status] as 'default' | 'destructive' | 'secondary' | 'success'}>{statusLabels[row.status] || row.status}</Badge></td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-2 px-3"><RowActions>
                         {row.status === 'draft' && canCreate && (
                           <Button variant="outline" size="sm" onClick={() => void submitForApproval(row)}><Send className="h-3.5 w-3.5 ml-1" /> إرسال</Button>
                         )}
@@ -242,7 +243,7 @@ export default function PurchaseReturnManager() {
                         {(row.status === 'draft' || row.status === 'submitted') && canCancel && (
                           <Button variant="destructive" size="sm" onClick={() => setCancelTarget(row)}><XCircle className="h-3.5 w-3.5 ml-1" /> إلغاء</Button>
                         )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 ))}

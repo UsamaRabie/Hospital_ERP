@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -88,11 +90,11 @@ export default function LowStockAlertsBoard({ onOpenReceive }: { onOpenReceive?:
                       <td className="py-2 px-3">
                         <Badge variant={isCritical ? 'destructive' : 'secondary'}>{deficit > 0 ? deficit : 0}</Badge>
                       </td>
-                      <td className="py-2 px-3">
+                      <td className="py-2 px-3"><RowActions>
                         {canReceive && onOpenReceive && (
                           <Button variant="outline" size="sm" onClick={onOpenReceive}><PackagePlus className="h-3.5 w-3.5 ml-1" /> استلام</Button>
                         )}
-                      </td>
+                      </RowActions></td>
                     </tr>
                   );
                 })}
@@ -134,7 +136,7 @@ export default function LowStockAlertsBoard({ onOpenReceive }: { onOpenReceive?:
                       <td className="py-2 px-3 text-xs">{item.warehouse}</td>
                       <td className="py-2 px-3 font-mono">{item.quantity}</td>
                       <td className="py-2 px-3 text-xs">
-                        {new Date(item.expiryDate).toLocaleDateString('ar-EG')}
+                        {new Date(item.expiryDate).toLocaleDateString(DATE_LOCALE)}
                         <span className="block text-destructive font-medium">{daysLeft} يوم متبقي</span>
                       </td>
                     </tr>

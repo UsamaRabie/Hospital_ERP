@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -133,10 +134,10 @@ export default function InventoryOverview() {
                         <td className="py-2 px-3">
                           <Badge variant="info">{item.category}</Badge>
                         </td>
-                        <td className="py-2 px-3">{item.totalConsumed.toLocaleString('ar-SA')}</td>
+                        <td className="py-2 px-3">{item.totalConsumed.toLocaleString(NUMBER_LOCALE)}</td>
                         <td className="py-2 px-3">
                           <Badge variant={item.currentStock > 0 ? 'success' : 'destructive'}>
-                            {item.currentStock.toLocaleString('ar-SA')}
+                            {item.currentStock.toLocaleString(NUMBER_LOCALE)}
                           </Badge>
                         </td>
                       </tr>

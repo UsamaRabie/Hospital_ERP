@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { useCallback, useEffect, useState } from 'react';
@@ -20,7 +21,7 @@ interface SummaryData {
   approvalRate: number;
 }
 
-const fmt = (n: number | undefined) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number | undefined) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function InsuranceDashboardPage() {
   const [summary, setSummary] = useState<SummaryData | null>(null);

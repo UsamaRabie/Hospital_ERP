@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -50,7 +51,7 @@ export default function AccountsReceivableReport() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-base flex items-center gap-2"><UserCheck className="h-5 w-5 text-primary" /> حسابات المدينين</CardTitle>
-        <Badge variant="outline" className="font-mono">الإجمالي: {total.toLocaleString('ar-EG')}</Badge>
+        <Badge variant="outline" className="font-mono">الإجمالي: {total.toLocaleString(NUMBER_LOCALE)}</Badge>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -79,8 +80,8 @@ export default function AccountsReceivableReport() {
                       </Badge>
                     </td>
                     <td className="py-2 px-3">{r.invoiceCount}</td>
-                    <td className="py-2 px-3">{new Date(r.oldestInvoiceDate).toLocaleDateString('ar-EG')}</td>
-                    <td className="py-2 px-3 font-mono font-bold text-red-600">{r.outstandingAmount.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{new Date(r.oldestInvoiceDate).toLocaleDateString(DATE_LOCALE)}</td>
+                    <td className="py-2 px-3 font-mono font-bold text-red-600">{r.outstandingAmount.toLocaleString(NUMBER_LOCALE)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -90,7 +91,7 @@ export default function AccountsReceivableReport() {
                   <td></td>
                   <td className="py-3 px-3">{rows.reduce((s, r) => s + r.invoiceCount, 0)}</td>
                   <td></td>
-                  <td className="py-3 px-3 font-mono">{total.toLocaleString('ar-EG')}</td>
+                  <td className="py-3 px-3 font-mono">{total.toLocaleString(NUMBER_LOCALE)}</td>
                 </tr>
               </tfoot>
             </table>

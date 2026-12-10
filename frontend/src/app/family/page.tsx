@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
@@ -92,7 +93,7 @@ export default function FamilyPage() {
                 </CardHeader>
                 <CardContent className="text-sm text-muted-foreground space-y-1">
                   <p>النوع: {m.gender === 'male' ? 'ذكر' : 'أنثى'}</p>
-                  {m.dateOfBirth && <p>تاريخ الميلاد: {new Date(m.dateOfBirth).toLocaleDateString('ar-SA')}</p>}
+                  {m.dateOfBirth && <p>تاريخ الميلاد: {new Date(m.dateOfBirth).toLocaleDateString(DATE_LOCALE)}</p>}
                   <p>الأمراض المزمنة: {m.chronicDiseases?.length || 0}</p>
                   <p>السجلات الطبية: {m.medicalHistory?.length || 0}</p>
                 </CardContent>

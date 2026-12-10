@@ -1,4 +1,6 @@
 'use client';
+import RowActions from '@/components/shared/RowActions';
+import { DATE_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -196,8 +198,8 @@ export default function SchedulesManager() {
                           ))}
                         </div>
                       </td>
-                      <td className="py-2 px-3 text-xs">{new Date(row.effectiveFrom).toLocaleDateString('ar-EG')}{row.effectiveTo ? ` - ${new Date(row.effectiveTo).toLocaleDateString('ar-EG')}` : ''}</td>
-                      <td className="py-2 px-3">
+                      <td className="py-2 px-3 text-xs">{new Date(row.effectiveFrom).toLocaleDateString(DATE_LOCALE)}{row.effectiveTo ? ` - ${new Date(row.effectiveTo).toLocaleDateString(DATE_LOCALE)}` : ''}</td>
+                      <td className="py-2 px-3"><RowActions>
                         {canManage && (
                           <Button
                             variant="ghost"
@@ -215,7 +217,7 @@ export default function SchedulesManager() {
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         )}
-                      </td>
+                      </RowActions></td>
                     </tr>
                   ))
                 )}
@@ -233,7 +235,7 @@ export default function SchedulesManager() {
               ) : (
                 holidays.map((h) => (
                   <Badge key={h._id} variant="outline" className="gap-1">
-                    {h.name} - {new Date(h.date).toLocaleDateString('ar-EG')} ({h.scope === 'global' ? 'عام' : 'فرع'})
+                    {h.name} - {new Date(h.date).toLocaleDateString(DATE_LOCALE)} ({h.scope === 'global' ? 'عام' : 'فرع'})
                   </Badge>
                 ))
               )}

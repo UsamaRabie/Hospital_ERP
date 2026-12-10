@@ -1,4 +1,5 @@
 'use client';
+import { DATE_LOCALE, NUMBER_LOCALE } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -15,7 +16,7 @@ const methodLabels: Record<string, string> = {
   other: 'أخرى',
 };
 
-const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => Number(n ?? 0).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 interface Receipt {
   receiptNumber: string;
@@ -70,7 +71,7 @@ export default function ReceiptPage() {
             <div className="flex justify-between"><dt className="text-muted-foreground">الفاتورة</dt><dd className="font-mono">{receipt.invoiceNumber}</dd></div>
           )}
           <div className="flex justify-between"><dt className="text-muted-foreground">طريقة الدفع</dt><dd>{methodLabels[receipt.method] || receipt.method}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted-foreground">التاريخ</dt><dd>{new Date(receipt.receivedAt).toLocaleString('ar-EG')}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">التاريخ</dt><dd>{new Date(receipt.receivedAt).toLocaleString(DATE_LOCALE)}</dd></div>
           {receipt.receivedByName && (
             <div className="flex justify-between"><dt className="text-muted-foreground">استلمها</dt><dd>{receipt.receivedByName}</dd></div>
           )}

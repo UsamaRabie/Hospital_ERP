@@ -1,4 +1,5 @@
 'use client';
+import { NUMBER_LOCALE } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -132,7 +133,7 @@ export default function ChartOfAccountsManager() {
           <span className="text-xs font-mono text-muted-foreground w-20">{a.code}</span>
           <span className="flex-1 text-sm font-medium">{a.nameAr || a.name}</span>
           <Badge variant={typeBadge[a.type]}>{typeLabels[a.type]}</Badge>
-          <span className="text-sm font-mono w-28 text-left">{a.balance.toLocaleString('ar-EG')}</span>
+          <span className="text-sm font-mono w-28 text-left">{a.balance.toLocaleString(NUMBER_LOCALE)}</span>
           {canManage && (
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="sm" onClick={() => openEdit(a)}><Edit className="h-3.5 w-3.5" /></Button>
