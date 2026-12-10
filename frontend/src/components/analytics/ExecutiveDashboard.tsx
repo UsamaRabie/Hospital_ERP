@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { analyticsApi } from '@/lib/api';
-import { analyticsBody, executiveData } from '@/lib/analyticsPayload';
+import { analyticsBody, executiveData, performanceRows } from '@/lib/analyticsPayload';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
@@ -69,7 +69,28 @@ export default function ExecutiveDashboard() {
     setLoading(true);
     try {
       const res = await analyticsApi.getExecutive(filters);
-      setData(executiveData(analyticsBody(res)) as unknown as ExecutiveData);
+      const exec = executiveData(analyticsBody(res)) as unknown as ExecutiveData;
+      setData(exec);
+
+      /* The executive endpoint carries no per-doctor or per-department rows, so
+         the two tables at the bottom of the page rendered their headers with
+         nothing under them. Fill them from the performance endpoints, which
+         these roles can already read. */
+      if (!exec.topDoctors?.length || !exec.topDepartments?.length) {
+        const [doctors, departments] = await Promise.all([
+          exec.topDoctors?.length ? Promise.resolve(null) : analyticsApi.getDoctors(filters).catch(() => null),
+          exec.topDepartments?.length ? Promise.resolve(null) : analyticsApi.getDepartments(filters).catch(() => null),
+        ]);
+        setData((prev) => prev && {
+          ...prev,
+          topDoctors: prev.topDoctors?.length
+            ? prev.topDoctors
+            : ((doctors ? performanceRows(analyticsBody(doctors), 'doctor') : []) as unknown as ExecutiveData['topDoctors']),
+          topDepartments: prev.topDepartments?.length
+            ? prev.topDepartments
+            : ((departments ? performanceRows(analyticsBody(departments), 'department') : []) as unknown as ExecutiveData['topDepartments']),
+        });
+      }
     } catch {
       toast.error('فشل في تحميل البيانات');
     } finally {
