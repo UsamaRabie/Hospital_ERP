@@ -11,7 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { patientApi, appointmentApi } from '@/lib/api';
 import { formatArabicDate, formatTime12h, formatPrice, translateRelation } from '@/lib/utils';
-import { FileText, Beaker, Activity, Stethoscope, Calendar, Clock, Eye } from 'lucide-react';
+import { FileText, Beaker, Activity, Stethoscope, Calendar, Clock, Eye, Lock, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
 import toast from 'react-hot-toast';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,7 @@ export default function PatientHistoryPage() {
   const [treatment, setTreatment] = useState('');
   const [treatmentLoading, setTreatmentLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'history' | 'lab' | 'chronic' | 'treatment'>('history');
+  const [loadError, setLoadError] = useState<{ status?: number; message: string } | null>(null);
   const [previewLab, setPreviewLab] = useState<any>(null);
 
   function getEmbedUrl(file: { url: string; type: string }): { type: string; url: string } {
@@ -50,7 +52,11 @@ export default function PatientHistoryPage() {
       const queryParams = memberId ? { member: memberId } : undefined;
       patientApi.getPatientFullHistory(params.id as string, queryParams)
         .then((res) => setPatient(res.data.patient))
-        .catch(() => toast.error('لا يمكن عرض الملف'))
+        .catch((e: any) => {
+          const status = e?.response?.status;
+          const message = e?.response?.data?.message || 'تعذر تحميل الملف الطبي';
+          setLoadError({ status, message });
+        })
         .finally(() => setLoading(false));
     }
   }, [params.id]);
@@ -71,7 +77,32 @@ export default function PatientHistoryPage() {
   };
 
   if (loading) return <DashboardLayout allowedRoles={['doctor']}><Skeleton className="h-96 w-full rounded-2xl" /></DashboardLayout>;
-  if (!patient) return <DashboardLayout allowedRoles={['doctor']}><div className="text-center py-16"><p className="text-xl">المريض غير موجود</p></div></DashboardLayout>;
+  if (!patient) {
+    const noAccess = loadError?.status === 403 || loadError?.status === 404;
+    return (
+      <DashboardLayout allowedRoles={['doctor']}>
+        <Card className="mx-auto max-w-xl">
+          <CardContent className="py-12 text-center space-y-3">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+              <Lock className="h-6 w-6 text-muted-foreground" />
+            </div>
+            <h2 className="text-lg font-semibold">
+              {noAccess ? 'لا يمكن عرض هذا الملف الطبي' : 'تعذر تحميل الملف الطبي'}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {noAccess
+                ? 'الملف الكامل للمريض يظهر للأطباء الذين بينهم وبينه موعد أو زيارة. هذا المريض ليس من مرضاك، لذلك لا يُسمح بعرض تاريخه المرضي.'
+                : loadError?.message || 'حدث خطأ أثناء تحميل الملف، جرّب مرة أخرى.'}
+            </p>
+            <Link href="/doctor/visits" className="inline-flex items-center gap-2 text-sm text-primary hover:underline">
+              <ArrowRight className="h-4 w-4" />
+              العودة إلى زياراتي
+            </Link>
+          </CardContent>
+        </Card>
+      </DashboardLayout>
+    );
+  }
 
   const user = patient.user || {};
   const tabs = [
