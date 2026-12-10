@@ -17,6 +17,8 @@ import InsuranceCompany from './models/InsuranceCompany';
 import InsurancePlan from './models/InsurancePlan';
 import Employee from './models/Employee';
 import InsurancePolicy from './models/InsurancePolicy';
+import Appointment from './models/Appointment';
+import Visit from './models/Visit';
 import LeaveType from './models/LeaveType';
 import LeaveBalance from './models/LeaveBalance';
 import Invoice from './models/Invoice';
@@ -396,6 +398,78 @@ async function seed() {
         { employee: emp._id, leaveType: sickLeave._id, year: leaveYear, allocatedDays: 14, usedDays: 0, pendingDays: 0, carryOverDays: 0 },
       ])
     );
+
+    /* ── مواعيد وزيارات تجريبية ──
+       The seed created no appointments and no visits, so the doctor and
+       department performance tables had no rows at all, the appointment
+       analytics read zero, and the dashboard counted no visits. These are
+       appointments across the last four weeks for the demo doctor; the
+       completed ones get a visit so the clinical screens have data too. */
+    if (demoPatient) {
+      const consultServiceDoc = await Service.findOne({ code: 'CONSULTATION' });
+      const plan = [
+        { status: 'completed', withVisit: true },
+        { status: 'completed', withVisit: true },
+        { status: 'confirmed', withVisit: false },
+        { status: 'cancelled', withVisit: false },
+        { status: 'no_show', withVisit: false },
+        { status: 'completed', withVisit: true },
+      ];
+      const appointmentDocs = Array.from({ length: 24 }, (_, i) => {
+        const day = new Date();
+        day.setDate(day.getDate() - (i % 26) - 1);
+        day.setHours(0, 0, 0, 0);
+        const startHour = 9 + (i % 6);
+        const hh = String(startHour).padStart(2, '0');
+        const shape = plan[i % plan.length];
+        return {
+          doctor: doctor._id,
+          patient: demoPatient._id,
+          branch: branch._id,
+          department: department._id,
+          specialty: specialty._id,
+          date: day,
+          startTime: `${hh}:00`,
+          endTime: `${hh}:30`,
+          status: shape.status,
+          source: 'reception',
+          createdBy: admin._id,
+          reason: 'متابعة دورية',
+          isPaid: shape.status === 'completed',
+          amount: 350,
+          reminded24h: true,
+          reminded2h: true,
+          reminded1h: true,
+        };
+      });
+      const createdAppointments = await Appointment.insertMany(appointmentDocs);
+      if (consultServiceDoc) {
+        const visitDocs = createdAppointments
+          .filter((_: unknown, idx: number) => plan[idx % plan.length].withVisit)
+          .map((a: any) => ({
+            patient: demoPatient._id,
+            doctor: doctor._id,
+            appointment: a._id,
+            visitDate: a.date,
+            status: 'completed',
+            chiefComplaint: 'ألم في الصدر مع ضيق نفس',
+            diagnosis: 'ذبحة صدرية مستقرة',
+            performedServices: [
+              {
+                service: consultServiceDoc._id,
+                serviceCode: consultServiceDoc.code,
+                serviceName: consultServiceDoc.name,
+                quantity: 1,
+                performedBy: doctor._id,
+                performedByName: doctorUser.name,
+              },
+            ],
+            createdBy: admin._id,
+            completedAt: a.date,
+          }));
+        await Visit.insertMany(visitDocs);
+      }
+    }
 
     /* ── حركة مالية تجريبية ──
        An empty ledger makes every accounting and analytics screen read zero,
