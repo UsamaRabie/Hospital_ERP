@@ -84,13 +84,13 @@ router.put(
 
 router.post('/:id/issue', requirePermission(PERMISSIONS.PRESCRIPTIONS_CREATE), issuePrescriptionEndpoint);
 
-/* Withdrawal: prescriber or hospital admin (checked in service) */
+/* Withdrawal: prescriber or hospital admin (ownership checked in the service) */
 router.post(
   '/:id/cancel',
+  requirePermission(PERMISSIONS.PRESCRIPTIONS_CANCEL),
   validate([body('reason').optional({ values: 'falsy' }).isString().trim().isLength({ max: 500 })]),
   cancelPrescription
 );
-router.put('/:id/cancel', cancelPrescription); // legacy alias
 
 /* Replace a wrong prescription with an issued corrected copy */
 router.post(
@@ -104,6 +104,14 @@ router.post(
   replacePrescriptionEndpoint
 );
 
-router.get('/:id', getPrescriptionById);
+router.get(
+  '/:id',
+  requireAnyPermission(
+    PERMISSIONS.PRESCRIPTIONS_VIEW,
+    PERMISSIONS.PRESCRIPTIONS_CREATE,
+    PERMISSIONS.PORTAL_PRESCRIPTIONS
+  ),
+  getPrescriptionById
+);
 
 export default router;
