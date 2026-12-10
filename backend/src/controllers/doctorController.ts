@@ -15,11 +15,10 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
       location,
       minExperience,
       maxExperience,
-      minRating,
       search,
       page = '1',
       limit = '12',
-      sort = '-rating',
+      sort = '-createdAt',
     } = req.query;
 
     const query: any = { isApproved: true };
@@ -36,7 +35,6 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
       if (minExperience) query.experience.$gte = Number(minExperience);
       if (maxExperience) query.experience.$lte = Number(maxExperience);
     }
-    if (minRating) query.rating = { $gte: Number(minRating) };
     if (search) {
       /* Search surfaces public doctor attributes only — deliberately NOT
          matching on email, which would let anyone confirm that an arbitrary
@@ -55,14 +53,12 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
     /* Sort allowlist — only known, server-controlled fields can order the
        result set. Arbitrary user sort keys are rejected, not forwarded. */
     const sortAllowlist: Record<string, string> = {
-      '-rating': '-rating',
-      'rating': 'rating',
       '-experience': '-experience',
       'experience': 'experience',
       '-createdAt': '-createdAt',
       'name': 'name',
     };
-    const sortKey = sortAllowlist[String(sort)] || '-rating';
+    const sortKey = sortAllowlist[String(sort)] || '-createdAt';
 
     const [doctors, total] = await Promise.all([
       Doctor.find(query)
@@ -93,12 +89,7 @@ export const getMyDoctorProfile = async (req: AuthRequest, res: Response, next: 
     const doctor = await Doctor.findOne(
       req.user?.role === 'doctor' ? { user: req.user?.id } : { staff: req.user?.id }
     )
-      .populate('user', 'name email avatar phone')
-      .populate({
-        path: 'reviews',
-        model: 'Review',
-        populate: { path: 'patient', populate: { path: 'user', select: 'name avatar' } },
-      });
+      .populate('user', 'name email avatar phone');
 
     if (!doctor) {
       res.status(404).json({ message: 'الطبيب غير موجود' });
@@ -114,12 +105,7 @@ export const getMyDoctorProfile = async (req: AuthRequest, res: Response, next: 
 export const getDoctorById = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const doctor = await Doctor.findById(req.params.id)
-      .populate('user', 'name avatar')
-      .populate({
-        path: 'reviews',
-        model: 'Review',
-        populate: { path: 'patient', populate: { path: 'user', select: 'name avatar' } },
-      });
+      .populate('user', 'name avatar');
 
     if (!doctor || !doctor.isApproved) {
       res.status(404).json({ message: 'الطبيب غير موجود' });

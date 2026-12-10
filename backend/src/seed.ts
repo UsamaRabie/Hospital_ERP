@@ -184,8 +184,6 @@ async function seed() {
       clinicLocation: 'القاهرة - المهندسين - شارع جامعة الدول',
       slotDuration: 30,
       isApproved: true,
-      rating: 0,
-      totalReviews: 0,
       totalPatients: 0,
     });
     department.head = doctor._id;

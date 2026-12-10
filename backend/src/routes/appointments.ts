@@ -7,7 +7,6 @@ import {
   cancelAppointment,
   addTreatment,
   getQueueInfo,
-  getPendingReviews,
   createReceptionAppointment,
   rescheduleAppointment,
   getAllAppointments,
@@ -41,7 +40,6 @@ const bookingRules = [
 
 router.post('/', rateLimiters.booking, protect, requirePermission(PERMISSIONS.PORTAL_APPOINTMENTS), validate(bookingRules), bookAppointment);
 router.get('/my-appointments', protect, requirePermission(PERMISSIONS.PORTAL_APPOINTMENTS), getPatientAppointments);
-router.get('/pending-reviews', protect, requirePermission(PERMISSIONS.PORTAL_APPOINTMENTS), getPendingReviews);
 
 /* Reception / staff listing */
 router.get('/all', protect, requirePermission(PERMISSIONS.APPOINTMENTS_VIEW), getAllAppointments);

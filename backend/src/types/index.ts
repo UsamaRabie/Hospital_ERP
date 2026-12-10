@@ -66,8 +66,6 @@ export interface IDoctor {
   bio: string;
   clinicLocation: string;
   isApproved: boolean;
-  rating: number;
-  totalReviews: number;
   totalPatients: number;
   totalAppointments: number;
 }
@@ -99,17 +97,6 @@ export interface IAppointment {
   updatedAt: Date;
 }
 
-export interface IReview {
-  _id: string;
-  doctor: IDoctor | string;
-  patient: IPatient | string;
-  appointment: IAppointment | string;
-  rating: number;
-  comment: string;
-  doctorResponse?: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
 
 export interface INotification {
   _id: string;

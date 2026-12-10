@@ -4,7 +4,6 @@ import {
   manageDoctors,
   toggleUserStatus,
   getPatients,
-  getAllReviews,
   getAllUsers,
   getAdminAnalytics,
   getSystemSettings,
@@ -42,7 +41,6 @@ router.put(
   toggleUserStatus
 );
 router.get('/patients', protect, requirePermission(PERMISSIONS.PATIENTS_VIEW), getPatients);
-router.get('/reviews', protect, authorize('hospital_admin'), getAllReviews);
 router.get('/users', protect, requirePermission(PERMISSIONS.USERS_MANAGE), getAllUsers);
 router.get('/analytics', protect, authorize('hospital_admin'), getAdminAnalytics);
 router.get('/settings', protect, requirePermission(PERMISSIONS.HOSPITAL_SETTINGS_MANAGE), getSystemSettings);

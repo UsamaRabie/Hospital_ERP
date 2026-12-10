@@ -136,7 +136,6 @@ export function Header() {
                             if (n.relatedId) {
                               if (n.type === 'appointment') router.push('/appointments');
                               else if (n.type === 'message') router.push('/messages');
-                              else if (n.type === 'review') router.push('/reviews');
                             }
                           }}
                           className={`w-full text-right px-4 py-3 hover:bg-muted/40 transition-colors flex gap-3 border-b border-border/40 last:border-0 ${!n.isRead ? 'bg-primary/[0.03]' : ''}`}

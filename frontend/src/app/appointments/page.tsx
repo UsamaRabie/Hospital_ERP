@@ -11,7 +11,7 @@ import { Modal } from '@/components/ui/modal';
 import { Avatar } from '@/components/ui/avatar';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { appointmentApi, reviewApi } from '@/lib/api';
+import { appointmentApi } from '@/lib/api';
 import { useAppSelector } from '@/hooks/redux';
 import { formatArabicDate, formatTime12h, translateStatus, getStatusColor, formatPrice, translateRelation } from '@/lib/utils';
 import { IAppointment } from '@/types';
@@ -45,9 +45,6 @@ export default function AppointmentsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [showCancelModal, setShowCancelModal] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
-  const [showReviewModal, setShowReviewModal] = useState<IAppointment | null>(null);
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
   // --- Doctor state ---
@@ -119,24 +116,6 @@ export default function AppointmentsPage() {
     finally { setActionLoading(false); }
   };
 
-  const handleReview = async () => {
-    if (!showReviewModal || rating === 0) { toast.error('يرجى اختيار تقييم'); return; }
-    try {
-      const doctor = showReviewModal.doctor as any;
-      await reviewApi.create({
-        doctorId: doctor._id,
-        appointmentId: showReviewModal._id,
-        rating,
-        comment,
-        ...(showReviewModal.familyMemberName ? {
-          familyMemberName: showReviewModal.familyMemberName,
-          familyMemberRelation: showReviewModal.familyMemberRelation,
-        } : {}),
-      });
-      toast.success('تم إضافة التقييم بنجاح');
-      setShowReviewModal(null); setRating(0); setComment('');
-    } catch (error) { console.error(error); }
-  };
 
   /* ERP: doctors are read-only here — status transitions live in the reception console */
 
@@ -396,9 +375,6 @@ export default function AppointmentsPage() {
                       {!isDoctor && (appointment.status === 'pending' || appointment.status === 'confirmed') && (
                         <Button variant="destructive" size="sm" onClick={() => setShowCancelModal(appointment._id)}><XCircle className="h-4 w-4 ml-1" />إلغاء</Button>
                       )}
-                      {!isDoctor && appointment.status === 'completed' && (
-                        <Button variant="outline" size="sm" onClick={() => setShowReviewModal(appointment)}><Star className="h-4 w-4 ml-1" />تقييم</Button>
-                      )}
                     </div>
                   </div>
                   {appointment.reason && (<div className="mt-3 p-3 rounded-lg bg-muted text-sm"><span className="font-medium">سبب الزيارة: </span>{appointment.reason}</div>)}
@@ -426,22 +402,6 @@ export default function AppointmentsPage() {
           <p className="text-sm text-muted-foreground">هل أنت متأكد من إلغاء هذا الموعد؟</p>
           <textarea className="w-full rounded-lg border border-input bg-background p-3 text-sm rtl-input min-h-[80px]" placeholder="سبب الإلغاء (اختياري)" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
           <div className="flex gap-3"><Button variant="outline" className="flex-1" onClick={() => { setShowCancelModal(null); setCancelReason(''); }}>تراجع</Button><Button variant="destructive" className="flex-1" onClick={handleCancel} loading={actionLoading}>تأكيد الإلغاء</Button></div>
-        </div>
-      </Modal>
-      <Modal isOpen={!!showReviewModal} onClose={() => { setShowReviewModal(null); setRating(0); setComment(''); }} title="تقييم الطبيب" size="md">
-        <div className="space-y-6">
-          <div className="text-center">
-            {showReviewModal?.familyMemberName && (
-              <p className="text-sm text-primary mb-2">
-                تقييم لصالح: {showReviewModal.familyMemberName}
-                {showReviewModal.familyMemberRelation ? ` (${translateRelation(showReviewModal.familyMemberRelation)})` : ''}
-              </p>
-            )}
-            <p className="mb-3 text-muted-foreground">كيف كانت تجربتك مع الطبيب؟</p>
-            <div className="flex justify-center gap-2">{[1, 2, 3, 4, 5].map((star) => (<button key={star} onClick={() => setRating(star)} className="transition-transform hover:scale-110"><Star className={`h-10 w-10 ${star <= rating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}`} /></button>))}</div>
-          </div>
-          <div><label className="block text-sm font-medium mb-1.5">التعليق</label><textarea className="w-full rounded-lg border border-input bg-background p-3 text-sm rtl-input min-h-[100px]" placeholder="اكتب تجربتك مع الطبيب..." value={comment} onChange={(e) => setComment(e.target.value)} /></div>
-          <Button className="w-full" onClick={handleReview}>إرسال التقييم</Button>
         </div>
       </Modal>
     </DashboardLayout>

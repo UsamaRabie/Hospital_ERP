@@ -5,8 +5,6 @@ import type { NextRequest } from 'next/server';
    hospital info pages are open. Booking requires login (enforced in-page). */
 const alwaysPublicPaths = [
   '/',
-  '/about',
-  '/doctors',
   '/contact',
   '/login',
   '/register',

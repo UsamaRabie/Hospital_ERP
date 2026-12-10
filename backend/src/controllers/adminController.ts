@@ -4,7 +4,6 @@ import Doctor from '../models/Doctor';
 import Patient from '../models/Patient';
 import Appointment from '../models/Appointment';
 import FinancialTransaction from '../models/FinancialTransaction';
-import Review from '../models/Review';
 import SystemSettings from '../models/SystemSettings';
 import { AuthRequest } from '../types';
 import { invalidateCache } from '../utils/whatsapp';
@@ -162,30 +161,6 @@ export const getPatients = async (req: AuthRequest, res: Response, next: NextFun
   }
 };
 
-export const getAllReviews = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const { page = '1', limit = '50' } = req.query;
-    const pageNum = Number(page);
-    const limitNum = Number(limit);
-
-    const reviews = await Review.find()
-      .populate({ path: 'patient', populate: { path: 'user', select: 'name avatar' } })
-      .populate({ path: 'doctor', populate: { path: 'user', select: 'name email' } })
-      .sort({ createdAt: -1 })
-      .skip((pageNum - 1) * limitNum)
-      .limit(limitNum);
-
-    const total = await Review.countDocuments();
-
-    res.json({
-      success: true,
-      reviews,
-      pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
 
 export const getAllUsers = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {

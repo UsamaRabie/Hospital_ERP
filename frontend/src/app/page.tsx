@@ -29,8 +29,6 @@ export default function HomePage() {
           </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             <Link href="/" className="text-foreground hover:text-primary transition-colors">الرئيسية</Link>
-            <Link href="/about" className="text-muted-foreground hover:text-primary transition-colors">عن المنصة</Link>
-            <Link href="/doctors" className="text-muted-foreground hover:text-primary transition-colors">الأطباء</Link>
           </nav>
           <div className="flex items-center gap-3">
             <Button variant="ghost" onClick={() => router.push('/login')}>تسجيل دخول</Button>
@@ -54,7 +52,7 @@ export default function HomePage() {
               <Button size="lg" className="w-48 h-12 text-base" onClick={() => router.push('/register')}>
                 اشترك الآن <ChevronLeft className="h-5 w-5 mr-1" />
               </Button>
-              <Button size="lg" variant="outline" className="w-48 h-12 text-base" onClick={() => router.push('/doctors')}>
+              <Button size="lg" variant="outline" className="w-48 h-12 text-base" onClick={() => router.push('/login')}>
                 تصفح الأطباء <Search className="h-5 w-5 mr-1" />
               </Button>
             </div>

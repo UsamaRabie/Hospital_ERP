@@ -49,8 +49,6 @@ export const authApi = {
 export const doctorApi = {
   getAll: (params?: Record<string, string | number>) =>
     api.get('/doctors', { params }),
-  smartSearch: (q: string) =>
-    api.get('/doctors/smart-search', { params: { q } }),
   getById: (id: string) => api.get(`/doctors/${id}`),
   getMyProfile: () => api.get('/doctors/me'),
   updateProfile: (data: FormData) =>
@@ -191,17 +189,12 @@ export const appointmentApi = {
     api.put(`/appointments/${id}/treatment`, data),
   getQueueInfo: (doctorId: string) =>
     api.get(`/appointments/queue/${doctorId}`),
-  getPendingReviews: () =>
-    api.get('/appointments/pending-reviews'),
 };
 
 export const patientApi = {
   getMyProfile: () => api.get('/patients/profile'),
   updateProfile: (data: Record<string, any>) =>
     api.put('/patients/profile', data),
-  toggleFavorite: (doctorId: string) =>
-    api.post(`/patients/favorites/${doctorId}`),
-  getFavorites: () => api.get('/patients/favorites'),
   getFamilyMembers: () => api.get('/patients/family'),
   addFamilyMember: (data: any) => api.post('/patients/family', data),
   updateFamilyMember: (id: string, data: any) => api.put(`/patients/family/${id}`, data),
@@ -218,15 +211,6 @@ export const patientApi = {
   getMyTreatments: (params?: string) => api.get(`/patients/treatments${params || ''}`),
 };
 
-export const reviewApi = {
-  create: (data: { doctorId: string; appointmentId?: string; rating: number; comment: string }) =>
-    api.post('/reviews', data),
-  getDoctorReviews: (doctorId: string, params?: Record<string, string | number>) =>
-    api.get(`/reviews/doctor/${doctorId}`, { params }),
-  respond: (id: string, response: string) =>
-    api.put(`/reviews/${id}/respond`, { response }),
-  delete: (id: string) => api.delete(`/reviews/${id}`),
-};
 
 export const notificationApi = {
   getAll: (params?: Record<string, string | number>) =>
@@ -250,8 +234,6 @@ export const adminApi = {
   toggleUserStatus: (id: string) => api.put(`/admin/users/${id}/toggle-status`),
   getPatients: (params?: Record<string, string | number>) =>
     api.get('/admin/patients', { params }),
-  getAllReviews: (params?: Record<string, string | number>) =>
-    api.get('/admin/reviews', { params }),
   getAllUsers: (params?: Record<string, string | number>) =>
     api.get('/admin/users', { params }),
   getAnalytics: () => api.get('/admin/analytics'),

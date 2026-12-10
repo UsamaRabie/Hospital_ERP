@@ -2,7 +2,6 @@ import { Response, NextFunction } from 'express';
 import Appointment from '../models/Appointment';
 import Doctor from '../models/Doctor';
 import Patient from '../models/Patient';
-import Review from '../models/Review';
 import User from '../models/User';
 import Visit from '../models/Visit';
 import { getConsultationPrice } from '../services/pricingService';
@@ -889,42 +888,3 @@ export const getAllAppointments = async (req: AuthRequest, res: Response, next: 
 };
 
 
-export const getPendingReviews = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const patient = await Patient.findOne({ user: req.user?.id });
-    if (!patient) {
-      res.status(404).json({ message: 'المريض غير موجود' });
-      return;
-    }
-
-    const completedAppointments = await Appointment.find({
-      patient: patient._id,
-      status: 'completed',
-    }).populate({
-      path: 'doctor',
-      populate: { path: 'user', select: 'name avatar' },
-    });
-
-    const reviews = await Review.find({ patient: patient._id });
-
-    const unreviewed = completedAppointments.filter((a) => {
-      if (a.familyMemberName) {
-        return !reviews.some((r: any) =>
-          r.doctor.toString() === a.doctor._id.toString() &&
-          r.familyMemberName === a.familyMemberName
-        );
-      }
-      return !reviews.some((r: any) =>
-        r.doctor.toString() === a.doctor._id.toString() &&
-        !r.familyMemberName
-      );
-    });
-
-    res.json({
-      success: true,
-      pendingReviews: unreviewed.slice(0, 5),
-    });
-  } catch (error) {
-    next(error);
-  }
-};

@@ -23,8 +23,6 @@ export interface IDoctorDocument extends Document {
   slotDuration: number;
   employmentStatus: 'active' | 'suspended' | 'on_leave' | 'terminated';
   isApproved: boolean; // legacy gate kept so old data still behaves
-  rating: number;
-  totalReviews: number;
   totalPatients: number;
   totalAppointments: number;
   totalEarnings: number;
@@ -102,13 +100,6 @@ const doctorSchema = new Schema<IDoctorDocument>(
       type: Schema.Types.ObjectId,
       ref: 'User',
     },
-    rating: {
-      type: Number,
-      default: 0,
-      min: 0,
-      max: 5,
-    },
-    totalReviews: { type: Number, default: 0 },
     totalPatients: { type: Number, default: 0 },
     totalAppointments: { type: Number, default: 0 },
     totalEarnings: { type: Number, default: 0 },
@@ -119,17 +110,11 @@ const doctorSchema = new Schema<IDoctorDocument>(
   }
 );
 
-doctorSchema.virtual('reviews', {
-  ref: 'Review',
-  localField: '_id',
-  foreignField: 'doctor',
-});
 
 doctorSchema.set('toObject', { virtuals: true });
 doctorSchema.set('toJSON', { virtuals: true });
 
 doctorSchema.index({ specialty: 1, 'clinicLocation': 1 });
-doctorSchema.index({ rating: -1 });
 doctorSchema.index({ department: 1, specialtyRef: 1, branch: 1 });
 
 export default mongoose.model<IDoctorDocument>('Doctor', doctorSchema);

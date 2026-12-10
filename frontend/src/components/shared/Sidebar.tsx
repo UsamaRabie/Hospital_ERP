@@ -2,21 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  LayoutDashboard, Calendar, Users, UserCircle, Star, MessageSquare,
-  Heart, Clock, FileText, Settings, Shield, Info, Activity, UsersRound, Sparkles,
-  ClipboardList, Pill, Building2, Briefcase, Wallet, TrendingUp, History,
-  CalendarOff, DoorOpen, Stethoscope, Landmark, UserCog, Banknote, BriefcaseMedical,
-  CalendarCheck2, CalendarClock, FileSpreadsheet, UserRound,
-  Package, Warehouse, Truck, PackageCheck,
-  FileCheck, CreditCard,
-  Calculator, BookOpen, Scale, Book, UserCheck, UserX,
-  BarChart3,
-  TimerReset,
-  HandCoins,
-  Settings2,
-  BedDouble, ArrowLeftRight, FileHeart, Hospital,
-} from 'lucide-react';
+import { LayoutDashboard, Calendar, Users, UserCircle, Star, MessageSquare, Clock, FileText, Settings, Shield, Activity, UsersRound, ClipboardList, Pill, Building2, Briefcase, Wallet, TrendingUp, History, CalendarOff, DoorOpen, Stethoscope, Landmark, UserCog, Banknote, BriefcaseMedical, CalendarCheck2, CalendarClock, FileSpreadsheet, UserRound, Package, Warehouse, Truck, PackageCheck, FileCheck, CreditCard, Calculator, BookOpen, Scale, Book, UserCheck, UserX, BarChart3, TimerReset, HandCoins, Settings2, BedDouble, ArrowLeftRight, FileHeart, Hospital } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppSelector, useAppDispatch } from '@/hooks/redux';
 import { setSidebarOpen } from '@/store/slices/uiSlice';
@@ -30,17 +16,13 @@ interface NavItem {
 
 const patientNav: NavItem[] = [
   { label: 'لوحة التحكم', href: '/dashboard', icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
-  { label: 'البحث عن أطباء', href: '/doctors', icon: <Users className="h-[18px] w-[18px]" /> },
-  { label: 'البحث الذكي', href: '/smart-search', icon: <Sparkles className="h-[18px] w-[18px]" /> },
   { label: 'مواعيدي', href: '/appointments', icon: <Calendar className="h-[18px] w-[18px]" /> },
   { label: 'وصفاتي الطبية', href: '/prescriptions', icon: <Pill className="h-[18px] w-[18px]" /> },
   { label: 'أفراد العائلة', href: '/family', icon: <UsersRound className="h-[18px] w-[18px]" /> },
   { label: 'ملفي الطبي', href: '/medical', icon: <Activity className="h-[18px] w-[18px]" /> },
-  { label: 'الأطباء المفضلون', href: '/favorites', icon: <Heart className="h-[18px] w-[18px]" /> },
   { label: 'فواتيري', href: '/my-invoices', icon: <FileText className="h-[18px] w-[18px]" /> },
   { label: 'الرسائل', href: '/messages', icon: <MessageSquare className="h-[18px] w-[18px]" /> },
   { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
-  { label: 'عن المنصة', href: '/about', icon: <Info className="h-[18px] w-[18px]" /> },
 ];
 
 /* Doctors: NO earnings/revenue access; schedule is read-only (managed by admin) */
@@ -53,7 +35,6 @@ const doctorNav: NavItem[] = [
   { label: 'الزيارات والتقارير', href: '/doctor/visits', icon: <Stethoscope className="h-[18px] w-[18px]" /> },
   { label: 'التنويم الحالي', href: '/admin/inpatient/admissions', icon: <BedDouble className="h-5 w-5" /> },
   { label: 'السجل السريري', href: '/admin/inpatient/clinical', icon: <Activity className="h-5 w-5" /> },
-  { label: 'التقييمات', href: '/reviews', icon: <Star className="h-[18px] w-[18px]" /> },
   { label: 'موظفي', href: '/my-hr', icon: <UserRound className="h-[18px] w-[18px]" /> },
   { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
 ];
@@ -189,7 +170,6 @@ const adminNav: NavItem[] = [
   { label: 'التحليلات التشغيلية', href: '/admin/analytics/operations', icon: <BarChart3 className="h-[18px] w-[18px]" /> },
   { label: 'أداء الأطباء', href: '/admin/analytics/doctors', icon: <BarChart3 className="h-[18px] w-[18px]" /> },
   { label: 'أداء الفروع', href: '/admin/analytics/branches', icon: <BarChart3 className="h-[18px] w-[18px]" /> },
-  { label: 'عن المنصة', href: '/about', icon: <Info className="h-[18px] w-[18px]" /> },
 ];
 
 export function Sidebar() {
