@@ -1,4 +1,4 @@
-import { HOSPITAL_NAME, HOSPITAL_NAME_AR } from '../config/branding';
+import { HOSPITAL_NAME_AR } from '../config/branding';
 
 export const appointmentConfirmationEmail = (name: string, doctorName: string, date: string, time: string) => `
 <div dir="rtl" style="font-family: 'Cairo', sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f8fafc;">

@@ -40,7 +40,6 @@ import Account from './models/Account';
 import InsurancePolicy from './models/InsurancePolicy';
 import InpatientAdmission from './models/InpatientAdmission';
 import AttendanceRecord from './models/AttendanceRecord';
-import EmployeeSchedule from './models/EmployeeSchedule';
 import HospitalHoliday from './models/HospitalHoliday';
 import ScheduleException from './models/ScheduleException';
 import * as treasury from './services/treasuryService';
