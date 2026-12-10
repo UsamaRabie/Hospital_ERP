@@ -66,7 +66,7 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
 
     const [doctors, total] = await Promise.all([
       Doctor.find(query)
-        .populate('user', 'name email avatar')
+        .populate('user', 'name avatar')
         .sort(sortKey)
         .skip(skip)
         .limit(limitNum),
@@ -114,7 +114,7 @@ export const getMyDoctorProfile = async (req: AuthRequest, res: Response, next: 
 export const getDoctorById = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const doctor = await Doctor.findById(req.params.id)
-      .populate('user', 'name email avatar phone')
+      .populate('user', 'name avatar')
       .populate({
         path: 'reviews',
         model: 'Review',
@@ -415,13 +415,13 @@ export const smartSearch = async (req: AuthRequest, res: Response, next: NextFun
       isApproved: true,
       $or: specialtyNames.map((s) => ({ specialty: new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })),
     })
-      .populate('user', 'name email avatar')
+      .populate('user', 'name avatar')
       .sort('-rating')
       .limit(limit);
 
     if (doctors.length === 0) {
       doctors = await Doctor.find({ isApproved: true })
-        .populate('user', 'name email avatar')
+        .populate('user', 'name avatar')
         .sort('-rating')
         .limit(6);
     }
