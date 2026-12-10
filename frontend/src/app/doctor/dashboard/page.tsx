@@ -26,7 +26,7 @@ export default function DoctorDashboardPage() {
   }, []);
 
   const cards = [
-    { label: 'مواعيد اليوم', value: stats?.todayAppointments ?? 0, icon: <CalendarClock className="h-5 w-5" />, href: '/appointments' },
+    { label: 'مواعيد اليوم', value: stats?.todayAppointments ?? 0, icon: <CalendarClock className="h-5 w-5" />, href: '/doctor/queue' },
     { label: 'بانتظار الكشف', value: stats?.confirmedAppointments ?? 0, icon: <ClipboardList className="h-5 w-5" />, href: '/doctor/queue' },
     { label: 'كشوفات هذا الشهر', value: stats?.thisMonth?.completed ?? 0, icon: <CalendarCheck className="h-5 w-5" /> },
     { label: 'إجمالي المرضى', value: stats?.totalPatients ?? 0, icon: <Users className="h-5 w-5" />, href: '/patients' },

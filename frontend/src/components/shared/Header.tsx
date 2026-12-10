@@ -58,7 +58,7 @@ export function Header() {
   const getDashboardLink = () => {
     if (!user) return '/login';
     switch (user.role) {
-      case 'doctor': return '/dashboard';
+      case 'doctor': return '/doctor/dashboard';
       case 'patient': return '/dashboard';
       case 'hospital_admin':
         return '/admin/dashboard';
