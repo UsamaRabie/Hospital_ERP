@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { decimalJson } from './plugins/decimalJson';
 
 /* COLLECTION RECORD — an internal accounting fact:
    "staff member X recorded that amount Y was physically received for invoice Z".
@@ -71,5 +72,7 @@ const paymentSchema = new Schema<IPaymentDocument>(
 paymentSchema.index({ invoice: 1, createdAt: -1 });
 paymentSchema.index({ patient: 1, createdAt: -1 });
 paymentSchema.index({ method: 1, receivedAt: -1 });
+
+decimalJson(paymentSchema);
 
 export default mongoose.model<IPaymentDocument>('Payment', paymentSchema);

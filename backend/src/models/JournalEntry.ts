@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, ObjectId } from 'mongoose';
+import { decimalJson } from './plugins/decimalJson';
 
 export type JournalStatus = 'draft' | 'posted' | 'reversed';
 export type SourceType = 'invoice' | 'payment' | 'payment_reversal' | 'goods_receipt' | 'supplier_settlement' | 'insurance' | 'adjustment' | 'manual' | 'period_close' | 'cash_deposit' | 'treasury_transfer' | 'expense' | 'expense_payment' | 'cash_movement' | 'payroll';
@@ -218,6 +219,10 @@ journalEntrySchema.pre('validate', function (next) {
   next();
 });
 
-const JournalEntry = (mongoose.models.JournalEntry as mongoose.Model<IJournalEntryDocument>) || mongoose.model<IJournalEntryDocument>('JournalEntry', journalEntrySchema);
+decimalJson(journalEntrySchema);
+
+const JournalEntry =
+  (mongoose.models.JournalEntry as mongoose.Model<IJournalEntryDocument>) ||
+  mongoose.model<IJournalEntryDocument>('JournalEntry', journalEntrySchema);
 
 export default JournalEntry;

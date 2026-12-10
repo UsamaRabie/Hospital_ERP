@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { decimalJson } from './plugins/decimalJson';
 
 export interface IFinancialTransactionDocument extends Document {
   type: 'revenue' | 'expense' | 'collection' | 'collection_reversal';
@@ -89,5 +90,7 @@ financialTransactionSchema.index({ goodsReceipt: 1 }, { unique: true, sparse: tr
 /* analytics breakdowns (revenue-by-department/doctor over date ranges) */
 financialTransactionSchema.index({ department: 1, transactionDate: -1 });
 financialTransactionSchema.index({ doctor: 1, transactionDate: -1 });
+
+decimalJson(financialTransactionSchema);
 
 export default mongoose.model<IFinancialTransactionDocument>('FinancialTransaction', financialTransactionSchema);

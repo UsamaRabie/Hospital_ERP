@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { decimalJson } from './plugins/decimalJson';
 
 export type ExpenseStatus = 'draft' | 'pending_approval' | 'approved' | 'rejected' | 'paid' | 'reversed';
 export type ExpenseCategory = 'operational' | 'salary' | 'procurement' | 'utilities' | 'maintenance' | 'marketing' | 'insurance' | 'tax' | 'other';
@@ -102,5 +103,7 @@ expenseSchema.index({ department: 1, status: 1 });
 expenseSchema.index({ supplier: 1 });
 expenseSchema.index({ expenseDate: -1 });
 expenseSchema.index({ createdAt: -1 });
+
+decimalJson(expenseSchema);
 
 export default mongoose.model<IExpenseDocument>('Expense', expenseSchema);

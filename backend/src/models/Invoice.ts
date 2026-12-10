@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { decimalJson } from './plugins/decimalJson';
 import type { IServiceItem } from './Service';
 
 export type InvoiceStatus = 'draft' | 'issued' | 'partially_paid' | 'paid' | 'cancelled';
@@ -147,5 +148,7 @@ invoiceSchema.index(
     partialFilterExpression: { diagnosticOrder: { $type: 'objectId' }, cancelledAt: { $eq: null } },
   }
 );
+
+decimalJson(invoiceSchema);
 
 export default mongoose.model<IInvoiceDocument>('Invoice', invoiceSchema);
