@@ -454,7 +454,9 @@ export async function finalizeResult(req: AuthRequest, actor: ActorContext, orde
   }
 
   await logAudit(req, { action: 'diagnostics.result_finalized', resource: 'DiagnosticResult', resourceId: String(result._id) });
-  void notifyResultReady(String(order._id));
+  /* Radiology reports reach the patient only after a doctor reviews them
+     (see reviewResult). Lab results are released at finalize. */
+  void notifyResultReady(String(order._id), order.domain === 'lab' ? 'both' : 'doctor');
   return finalized;
 }
 
@@ -552,6 +554,8 @@ export async function reviewResult(
 
   await DiagnosticOrder.updateOne({ _id: orderId }, { $set: { reviewedAt: new Date() } });
   await logAudit(req, { action: 'diagnostics.result_reviewed', resource: 'DiagnosticResult', resourceId: String(result._id) });
+  /* Review is what releases a radiology report to the patient. */
+  if (order.domain !== 'lab') void notifyResultReady(String(order._id), 'patient');
   return result;
 }
 
@@ -724,10 +728,14 @@ export async function listPatientFinalizedResults(patientId: string, page: numbe
     order: { $in: orders.map((o) => o._id) },
     status: { $in: ['final', 'amended'] },
   })
-    .select('order status currentVersion finalizedAt')
+    .select('order status currentVersion finalizedAt reviewedAt')
     .lean();
 
-  const byOrder = new Map(results.map((r) => [String(r.order), r]));
+  const domainByOrder = new Map(orders.map((o) => [String(o._id), String(o.domain)]));
+  /* A non-lab (radiology) report stays hidden from the patient until a doctor
+     has reviewed it, see reviewResult. */
+  const released = results.filter((r) => r.reviewedAt || domainByOrder.get(String(r.order)) === 'lab');
+  const byOrder = new Map(released.map((r) => [String(r.order), r]));
   const rows: PatientResultRow[] = orders
     .filter((o) => byOrder.has(String(o._id)))
     .map((o) => {
@@ -772,12 +780,16 @@ export async function getPatientResultDetail(patientUserId: string, orderId: str
     status: { $in: ['final', 'amended'] },
   });
   if (!result) throw new AppError(404, 'لا توجد نتيجة نهائية بعد', 'NO_FINAL_RESULT');
+  /* Non-lab reports are released to the patient only after a doctor review. */
+  if (String(order.domain) !== 'lab' && !result.reviewedAt) {
+    throw new AppError(409, 'التقرير قيد المراجعة الطبية ولم يُصدر بعد', 'RESULT_PENDING_REVIEW');
+  }
   return { order: order.toJSON(), result: result.toJSON() };
 }
 
 /* ---------------- NOTIFICATIONS (§25) ---------------- */
 
-async function notifyResultReady(orderId: string): Promise<void> {
+async function notifyResultReady(orderId: string, audience: 'doctor' | 'patient' | 'both' = 'both'): Promise<void> {
   try {
     const order = await DiagnosticOrder.findById(orderId)
       .populate<{ patient: { user?: unknown } | null }>('patient', 'user')
@@ -787,10 +799,12 @@ async function notifyResultReady(orderId: string): Promise<void> {
     const userIds: string[] = [];
     const pu = order.patient as unknown as { user?: mongoose.Types.ObjectId } | null;
     const du = order.orderingDoctor as unknown as { user?: mongoose.Types.ObjectId } | null;
-    if (pu?.user) userIds.push(String(pu.user));
-    if (du?.user) userIds.push(String(du.user));
+    if (audience !== 'doctor' && pu?.user) userIds.push(String(pu.user));
+    if (audience !== 'patient' && du?.user) userIds.push(String(du.user));
     if (!userIds.length) return;
-    const title = order.domain === 'lab' ? 'نتيجة تحليل جاهزة' : 'تقرير أشعة جاهز';
+    const title = order.domain === 'lab'
+      ? 'نتيجة تحليل جاهزة'
+      : (audience === 'patient' ? 'تقرير أشعة جاهز' : 'تقرير أشعة بانتظار المراجعة');
     await notify({
       userIds,
       type: 'system',
