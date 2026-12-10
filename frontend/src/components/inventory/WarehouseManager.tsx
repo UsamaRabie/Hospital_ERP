@@ -33,8 +33,11 @@ const warehouseTypeLabels: Record<string, string> = {
   main: 'رئيسي',
   branch: 'فرعي',
   pharmacy: 'صيدلية',
-  central: 'مركزي',
-  temporary: 'مؤقت',
+  laboratory: 'مختبر',
+  radiology: 'أشعة',
+  emergency: 'طوارئ',
+  storage: 'تخزين',
+  other: 'أخرى',
 };
 
 export default function WarehouseManager() {

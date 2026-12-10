@@ -259,7 +259,7 @@ router.get(
 );
 
 /* ==================== LEAVE ==================== */
-router.get('/leave-types', authorize(...STAFF_ROLES), c.listLeaveTypesHandler);
+router.get('/leave-types', requireAnyPermission(PERMISSIONS.HR_LEAVE_REQUEST, PERMISSIONS.HR_LEAVE_APPROVE), c.listLeaveTypesHandler);
 router.post(
   '/leave-types',
   requirePermission(PERMISSIONS.HR_LEAVE_APPROVE),
@@ -333,7 +333,7 @@ router.patch(
 /* ==================== SELF-SERVICE (/me) ==================== */
 router.get(
   '/me/attendance',
-  authorize(...STAFF_ROLES),
+  requireAnyPermission(PERMISSIONS.HR_LEAVE_REQUEST, PERMISSIONS.HR_ATTENDANCE_CREATE),
   validate([
     query('from').optional({ values: 'falsy' }).isISO8601(),
     query('to').optional({ values: 'falsy' }).isISO8601(),

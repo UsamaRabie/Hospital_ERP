@@ -455,7 +455,14 @@ export const inventoryApi = {
   getStock: (params?: Record<string, unknown>) =>
     api.get('/inventory/stock', { params }).then((res) => {
       const body = res.data || {};
-      const rows = body.stock ?? body.data ?? [];
+      const raw = (body.stock ?? body.data ?? []) as Array<Record<string, unknown>>;
+      /* The API groups batches per item and warehouse and reports the sum as
+         totalAvailable. Screens read availableQuantity, so expose both. */
+      const rows = raw.map((r) => ({
+        ...r,
+        availableQuantity: Number(r.availableQuantity ?? r.totalAvailable ?? 0),
+        receivedQuantity: Number(r.receivedQuantity ?? r.totalReceived ?? 0),
+      }));
       return { ...res, data: { ...body, stock: rows } };
     }),
   getMovements: (params?: Record<string, unknown>) => api.get('/inventory/movements', { params }),
