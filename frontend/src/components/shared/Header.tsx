@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { HOSPITAL_NAME } from '@/lib/branding';
 import { useRouter } from 'next/navigation';
 import { Menu, Bell, Moon, Sun, LogOut, User, ChevronDown, CheckCheck, CalendarClock, MessageSquare, Star, Info } from 'lucide-react';
 import { useAppSelector, useAppDispatch } from '@/hooks/redux';
@@ -87,7 +88,7 @@ export function Header() {
               <span className="text-white text-sm font-bold">DZ</span>
             </div>
             <span className="text-lg font-bold text-primary hidden sm:inline">
-              Doctors Zone
+              {HOSPITAL_NAME}
             </span>
           </Link>
         </div>

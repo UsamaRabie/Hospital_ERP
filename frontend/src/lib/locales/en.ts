@@ -1,5 +1,5 @@
 const en: Record<string, string> = {
-  'app.name': 'Doctors Zone',
+  'app.name': 'Hospital ERP',
   'app.tagline': 'Medical Appointment Booking Platform',
   'nav.home': 'Home',
   'nav.about': 'About',

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Providers } from '@/components/shared/Providers';
+import { HOSPITAL_NAME } from '@/lib/branding';
 
 export const metadata: Metadata = {
-  title: 'Doctors Zone | منصة حجوزات الأطباء',
-  description: 'منصة Doctors Zone لحجز المواعيد الطبية أونلاين - احجز موعدك مع أفضل الأطباء',
-  keywords: 'أطباء, حجوزات, مواعيد, طب, عيادات, صحة',
+  title: `${HOSPITAL_NAME} | نظام إدارة المستشفى`,
+  description: 'نظام إدارة المستشفى: المواعيد، الزيارات، الفواتير، الصيدلية، المخزون، الموارد البشرية والحسابات',
+  keywords: 'مستشفى, إدارة, مواعيد, فواتير, صيدلية, مخزون, موارد بشرية, حسابات',
   icons: {
     icon: '/images/logo.svg',
   },

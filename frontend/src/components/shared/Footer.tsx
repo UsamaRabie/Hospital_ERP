@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HOSPITAL_NAME } from '@/lib/branding';
 import { Globe, Linkedin, Github, Mail, Heart, MessageCircle } from 'lucide-react';
 
 export function Footer() {
@@ -9,10 +10,10 @@ export function Footer() {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <span className="text-3xl">🩺</span>
-              <span className="text-xl font-bold text-primary">Doctors Zone</span>
+              <span className="text-xl font-bold text-primary">{HOSPITAL_NAME}</span>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed">
-              منصة Doctors Zone لحجز المواعيد الطبية أونلاين. نوفر لك أفضل الأطباء في جميع التخصصات مع سهولة الحجز والدفع.
+              {HOSPITAL_NAME}: نظام متكامل لإدارة المستشفى: المواعيد والزيارات والفواتير والصيدلية والمخزون والموارد البشرية والحسابات.
             </p>
           </div>
 
@@ -61,7 +62,7 @@ export function Footer() {
 
         <div className="mt-10 pt-6 border-t text-center text-sm text-muted-foreground">
           <p className="flex items-center justify-center gap-1">
-            © {new Date().getFullYear()} Doctors Zone. جميع الحقوق محفوظة. صمم وطور بواسطة
+            © {new Date().getFullYear()} {HOSPITAL_NAME}. جميع الحقوق محفوظة. صمم وطور بواسطة
             <a href="https://portfolio-usamarabie.netlify.app/" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline inline-flex items-center gap-1">
               <Heart className="h-3.5 w-3.5 fill-red-500 text-red-500" /> أسامة ربيع
             </a>
