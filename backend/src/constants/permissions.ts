@@ -265,6 +265,27 @@ export const PERMISSIONS = {
   ANALYTICS_VIEW_DOCTORS: 'analytics.view_doctors',
   ANALYTICS_VIEW_BRANCHES: 'analytics.view_branches',
   ANALYTICS_EXPORT: 'analytics.export',
+
+  /* Phase 17 — capability gaps found in the permission audit.
+     APPOINTMENTS_CONSULT: doctor starts/completes a consultation on their own
+     appointment. PRESCRIPTIONS_CANCEL: the prescriber withdraws an issued
+     prescription. HOSPITAL_STRUCTURE_VIEW: read-only departments/specialties/
+     branches for staff screens (the public /hospital/public/* routes stay open). */
+  APPOINTMENTS_CONSULT: 'appointments.consult',
+  PRESCRIPTIONS_CANCEL: 'prescriptions.cancel',
+  HOSPITAL_STRUCTURE_VIEW: 'hospital.structure.view',
+
+  /* Phase 17 — Patient portal. Self-scoped capabilities only: every one of
+     these resolves the caller's own Patient document inside the controller.
+     Patients must NEVER receive a staff permission such as patients.view or
+     invoices.view, because those guard endpoints that return every patient's
+     data. */
+  PORTAL_APPOINTMENTS: 'portal.appointments',
+  PORTAL_RECORDS: 'portal.records',
+  PORTAL_PRESCRIPTIONS: 'portal.prescriptions',
+  PORTAL_RESULTS: 'portal.results',
+  PORTAL_BILLING: 'portal.billing',
+  PORTAL_INSURANCE: 'portal.insurance',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -380,6 +401,7 @@ const inpatientFinancial: Permission[] = [
 ];
 
 const receptionistPermissions: Permission[] = [
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
   PERMISSIONS.APPOINTMENTS_VIEW,
   PERMISSIONS.APPOINTMENTS_CREATE,
   PERMISSIONS.APPOINTMENTS_UPDATE,
@@ -457,6 +479,12 @@ const doctorPermissions: Permission[] = [
   PERMISSIONS.INPATIENT_DOCTOR_ASSIGN,
   PERMISSIONS.INPATIENT_DISCHARGE,
   PERMISSIONS.INPATIENT_TRANSFER_REQUEST,
+  /* Phase 17: the doctor's own consultation queue was guarded by a permission
+     no role held, so GET /visits/queue returned 403 for every doctor. */
+  PERMISSIONS.QUEUE_VIEW,
+  PERMISSIONS.APPOINTMENTS_CONSULT,
+  PERMISSIONS.PRESCRIPTIONS_CANCEL,
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
 ];
 
 /* Laboratory / Radiology technicians: full departmental workflow on their own
@@ -467,6 +495,7 @@ const labTechnicianPermissions: Permission[] = [
   PERMISSIONS.DIAGNOSTICS_PERFORM,
   PERMISSIONS.DIAGNOSTICS_RESULT,
   PERMISSIONS.DIAGNOSTICS_AMEND,
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
   ...hrSelfService,
 ];
 
@@ -476,6 +505,7 @@ const radiologyTechnicianPermissions: Permission[] = [
   PERMISSIONS.DIAGNOSTICS_PERFORM,
   PERMISSIONS.DIAGNOSTICS_RESULT,
   PERMISSIONS.DIAGNOSTICS_AMEND,
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
   ...hrSelfService,
 ];
 
@@ -491,6 +521,10 @@ const pharmacistPermissions: Permission[] = [
   /* Phase 9: stock visibility + receiving into pharmacy warehouse */
   PERMISSIONS.PHARMACY_STOCK_VIEW,
   PERMISSIONS.INVENTORY_RECEIVE,
+  /* Phase 17: the pharmacy stock and low-stock screens read /inventory/*
+     endpoints guarded by inventory.view */
+  PERMISSIONS.INVENTORY_VIEW,
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
   ...hrSelfService,
   /* Phase 13: Pharmacy analytics */
   PERMISSIONS.ANALYTICS_VIEW,
@@ -515,6 +549,17 @@ const accountantPermissions: Permission[] = [
   PERMISSIONS.EMPLOYEES_VIEW,
   PERMISSIONS.DOCTORS_VIEW,
   PERMISSIONS.PATIENTS_VIEW,
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
+  /* Accountants are employees too: own leave/overtime/advance self-service
+     (hrFinance above already carries the *view* permissions) */
+  PERMISSIONS.HR_LEAVE_REQUEST,
+  PERMISSIONS.HR_OVERTIME_REQUEST,
+  PERMISSIONS.HR_ADVANCES_REQUEST,
+  /* Read-only visibility of the purchasing money trail */
+  PERMISSIONS.PROCUREMENT_VIEW_QUOTATIONS,
+  PERMISSIONS.PROCUREMENT_VIEW_BUDGET,
+  PERMISSIONS.PROCUREMENT_VIEW_SUPPLIER_INVOICES,
+  PERMISSIONS.PROCUREMENT_VIEW_ANALYTICS,
   /* Full financial oversight: invoice lifecycle + collections + corrections */
   PERMISSIONS.SERVICES_VIEW,
   PERMISSIONS.INVOICES_VIEW,
@@ -593,6 +638,10 @@ const insuranceOfficerPerms: Permission[] = [
   PERMISSIONS.INSURANCE_VERIFY_ELIGIBILITY, PERMISSIONS.INSURANCE_CREATE_CLAIM,
   PERMISSIONS.INSURANCE_SUBMIT_CLAIM, PERMISSIONS.INSURANCE_DECIDE_CLAIM,
   PERMISSIONS.INSURANCE_CANCEL_CLAIM,   PERMISSIONS.INSURANCE_VIEW_FINANCIALS,
+  /* Phase 17: opening a patient file is required to work a claim */
+  PERMISSIONS.PATIENTS_VIEW,
+  PERMISSIONS.PATIENTS_SEARCH,
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
   /* Phase 13: Insurance analytics */
   PERMISSIONS.ANALYTICS_VIEW,
   PERMISSIONS.ANALYTICS_VIEW_INSURANCE,
@@ -746,7 +795,10 @@ const hospitalAdminPermissions: Permission[] = [
   PERMISSIONS.ANALYTICS_VIEW_DOCTORS,
   PERMISSIONS.ANALYTICS_VIEW_BRANCHES,
   PERMISSIONS.ANALYTICS_EXPORT,
-  /* Phase 16: Hospital Admin owns the full inpatient workflow */
+  /* Phase 16: Hospital Admin owns the full inpatient workflow.
+     Phase 17: appointments.consult and prescriptions.cancel arrive with the
+     doctorPermissions spread above; the clinical write permissions stay
+     filtered out on purpose. */
   ...inpatientFull,
 ];
 
@@ -756,6 +808,8 @@ const inventoryManagerPermissions: Permission[] = [
   PERMISSIONS.INVENTORY_TRANSFER, PERMISSIONS.INVENTORY_RECEIVE,
   PERMISSIONS.INVENTORY_MANAGE_ITEMS, PERMISSIONS.INVENTORY_MANAGE_WAREHOUSES,
   PERMISSIONS.SUPPLIER_VIEW,
+  PERMISSIONS.PHARMACY_STOCK_VIEW,
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
   ...hrSelfService,
 ];
 
@@ -782,6 +836,7 @@ const procurementOfficerPermissions: Permission[] = [
   PERMISSIONS.SUPPLIER_VIEW, PERMISSIONS.SUPPLIER_MANAGE,
   PERMISSIONS.FINANCE_PURCHASE_VIEW,
   PERMISSIONS.INVENTORY_VIEW, PERMISSIONS.INVENTORY_RECEIVE,
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
   ...hrSelfService,
 ];
 
@@ -806,6 +861,9 @@ const cashierPermissions: Permission[] = [
   PERMISSIONS.EXPENSES_VIEW_TREASURY,
   PERMISSIONS.EXPENSES_SUBMIT,
   PERMISSIONS.SETTLEMENTS_VIEW,
+  /* Phase 17: the cashier's treasury dashboard reads /treasury/dashboard */
+  PERMISSIONS.TREASURY_VIEW_REPORTS,
+  PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
   ...hrSelfService,
   /* Phase 13: Cashier analytics */
   PERMISSIONS.ANALYTICS_VIEW,
@@ -829,6 +887,10 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     PERMISSIONS.DIAGNOSTICS_VIEW,
     /* Phase 16: Nurses own vitals, medication administration + nursing assignments; never financial */
     ...inpatientNurse,
+    /* Phase 17: ward/bed operations are nursing work; approval, discharge
+       signing and clinical notes stay with the doctor/admin. */
+    PERMISSIONS.INPATIENT_BED_MANAGE,
+    PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
     ...hrSelfService,
   ],
   doctor: [...doctorPermissions],
@@ -838,7 +900,14 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
   inventory_manager: [...inventoryManagerPermissions],
   procurement_officer: [...procurementOfficerPermissions],
   cashier: [...cashierPermissions],
-  patient: [],
+  patient: [
+    PERMISSIONS.PORTAL_APPOINTMENTS,
+    PERMISSIONS.PORTAL_RECORDS,
+    PERMISSIONS.PORTAL_PRESCRIPTIONS,
+    PERMISSIONS.PORTAL_RESULTS,
+    PERMISSIONS.PORTAL_BILLING,
+    PERMISSIONS.PORTAL_INSURANCE,
+  ],
 };
 
 export function getPermissionsForRole(role: string): Permission[] {
