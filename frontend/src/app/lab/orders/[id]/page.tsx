@@ -1,11 +1,13 @@
 'use client';
 
-import { use } from 'react';
+import { useParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import OrderWorkArea from '@/components/diagnostics/OrderWorkArea';
 
-export default function LabOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function LabOrderDetailPage() {
+  /* Next 14 hands a client page its params as a plain object; use(params)
+     threw on it, so the page crashed before the role guard could redirect. */
+  const { id } = useParams<{ id: string }>();
   return (
     <DashboardLayout allowedRoles={['hospital_admin', 'lab_technician', 'doctor']}>
       <div className="space-y-6">

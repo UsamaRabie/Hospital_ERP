@@ -5,22 +5,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { accountingApi } from '@/lib/api';
-import { Calculator, BookOpen, FileText, Calendar, Scale, Book, TrendingUp, Landmark, UserCheck, UserX } from 'lucide-react';
+import { Calculator, BookOpen, FileText, Calendar, Scale, TrendingUp, Landmark } from 'lucide-react';
+
+const fmt = (n: number) => Number(n ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 import Link from 'next/link';
 
+/* GET /accounting/reports/dashboard returns today's posted movement, the open
+   period, the active account count and the draft count. The balance-sheet and
+   profit figures live on their own report pages, not here. */
 interface DashboardData {
-  totalAccounts: number;
-  activeAccounts: number;
+  today: { totalDebit: number; totalCredit: number; journalCount: number };
+  currentPeriod: { year: number; month: number; status: string } | null;
+  accountCount: number;
   draftJournals: number;
-  postedJournals: number;
-  currentPeriod: string | null;
-  totalAssets: number;
-  totalLiabilities: number;
-  totalEquity: number;
-  totalRevenue: number;
-  totalExpense: number;
-  netIncome: number;
 }
+
+const periodLabel = (p: DashboardData['currentPeriod']) =>
+  p ? `${p.year}/${String(p.month).padStart(2, '0')}` : '—';
 
 export default function AccountingDashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -28,7 +29,7 @@ export default function AccountingDashboardPage() {
 
   useEffect(() => {
     accountingApi.getDashboard()
-      .then((r) => setData(r.data as DashboardData))
+      .then((r) => setData((r.data as { data: DashboardData }).data))
       .catch(() => undefined)
       .finally(() => setLoading(false));
   }, []);
@@ -50,8 +51,8 @@ export default function AccountingDashboardPage() {
                 <Card className="hover:bg-muted/40 transition-colors cursor-pointer">
                   <CardContent className="p-4 text-center">
                     <BookOpen className="h-8 w-8 mx-auto mb-2 text-blue-500" />
-                    <p className="text-2xl font-bold">{data.totalAccounts}</p>
-                    <p className="text-sm text-muted-foreground">دليل الحسابات</p>
+                    <p className="text-2xl font-bold">{data.accountCount}</p>
+                    <p className="text-sm text-muted-foreground">حسابات نشطة</p>
                   </CardContent>
                 </Card>
               </Link>
@@ -59,8 +60,8 @@ export default function AccountingDashboardPage() {
                 <Card className="hover:bg-muted/40 transition-colors cursor-pointer">
                   <CardContent className="p-4 text-center">
                     <FileText className="h-8 w-8 mx-auto mb-2 text-primary" />
-                    <p className="text-2xl font-bold">{data.postedJournals}</p>
-                    <p className="text-sm text-muted-foreground">قيود مرحّلة</p>
+                    <p className="text-2xl font-bold">{data.today.journalCount}</p>
+                    <p className="text-sm text-muted-foreground">قيود مرحّلة اليوم</p>
                   </CardContent>
                 </Card>
               </Link>
@@ -76,7 +77,7 @@ export default function AccountingDashboardPage() {
               <Card>
                 <CardContent className="p-4 text-center">
                   <Calendar className="h-8 w-8 mx-auto mb-2 text-emerald-500" />
-                  <p className="text-lg font-bold">{data.currentPeriod || '—'}</p>
+                  <p className="text-lg font-bold">{periodLabel(data.currentPeriod)}</p>
                   <p className="text-sm text-muted-foreground">الفترة الحالية</p>
                 </CardContent>
               </Card>
@@ -84,19 +85,19 @@ export default function AccountingDashboardPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Card>
-                <CardHeader><CardTitle className="text-base">الأصول والخصوم</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-base">حركة اليوم</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-blue-500" /> الأصول</span><span className="font-bold font-mono">{data.totalAssets.toLocaleString('ar-EG')}</span></div>
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-red-500" /> الخصوم</span><span className="font-bold font-mono">{data.totalLiabilities.toLocaleString('ar-EG')}</span></div>
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-emerald-500" /> حقوق الملكية</span><span className="font-bold font-mono">{data.totalEquity.toLocaleString('ar-EG')}</span></div>
+                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-blue-500" /> مدين</span><span className="font-bold font-mono">{fmt(data.today.totalDebit)}</span></div>
+                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><Landmark className="h-4 w-4 text-red-500" /> دائن</span><span className="font-bold font-mono">{fmt(data.today.totalCredit)}</span></div>
+                  <div className="flex justify-between items-center border-t pt-2"><span className="text-sm font-bold">عدد القيود المرحّلة</span><span className="font-bold font-mono">{data.today.journalCount}</span></div>
                 </CardContent>
               </Card>
               <Card>
-                <CardHeader><CardTitle className="text-base">الإيرادات والمصروفات</CardTitle></CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><TrendingUp className="h-4 w-4 text-emerald-500" /> الإيرادات</span><span className="font-bold font-mono">{data.totalRevenue.toLocaleString('ar-EG')}</span></div>
-                  <div className="flex justify-between items-center"><span className="text-sm flex items-center gap-2"><TrendingUp className="h-4 w-4 text-red-500" /> المصروفات</span><span className="font-bold font-mono">{data.totalExpense.toLocaleString('ar-EG')}</span></div>
-                  <div className="flex justify-between items-center border-t pt-2"><span className="text-sm font-bold">صافي الدخل</span><span className={`font-bold font-mono ${data.netIncome >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{data.netIncome.toLocaleString('ar-EG')}</span></div>
+                <CardHeader><CardTitle className="text-base">التقارير المالية</CardTitle></CardHeader>
+                <CardContent className="space-y-2">
+                  <Link href="/accountant/accounting/reports/profit-loss" className="flex justify-between items-center text-sm hover:text-primary"><span className="flex items-center gap-2"><TrendingUp className="h-4 w-4 text-emerald-500" /> قائمة الدخل</span><span className="text-muted-foreground">عرض</span></Link>
+                  <Link href="/accountant/accounting/reports/balance-sheet" className="flex justify-between items-center text-sm hover:text-primary"><span className="flex items-center gap-2"><Scale className="h-4 w-4 text-blue-500" /> الميزانية العمومية</span><span className="text-muted-foreground">عرض</span></Link>
+                  <Link href="/accountant/accounting/reports/trial-balance" className="flex justify-between items-center text-sm hover:text-primary"><span className="flex items-center gap-2"><FileText className="h-4 w-4 text-amber-500" /> ميزان المراجعة</span><span className="text-muted-foreground">عرض</span></Link>
                 </CardContent>
               </Card>
             </div>

@@ -19,7 +19,8 @@ interface PLSection {
 
 interface PLData {
   revenue: PLSection;
-  expense: PLSection;
+  /* the API names this section `expenses` */
+  expenses: PLSection;
   netIncome: number;
 }
 
@@ -36,8 +37,8 @@ export default function ProfitLossReport() {
     if (!canView) return;
     setLoading(true);
     try {
-      const res = await accountingApi.getProfitLoss({ from, to });
-      setData(res.data as PLData);
+      const res = await accountingApi.getProfitLoss({ dateFrom: from, dateTo: to });
+      setData((res.data as { data: PLData }).data);
     } catch {
       toast.error('تعذر تحميل قائمة الدخل');
     } finally {
@@ -92,14 +93,14 @@ export default function ProfitLossReport() {
                 <table className="w-full text-sm">
                   <thead><tr className="border-b bg-muted/30"><th className="text-right py-2 px-3 font-medium">الحساب</th><th className="text-right py-2 px-3 font-medium">المبلغ</th></tr></thead>
                   <tbody>
-                    {data.expense.accounts.map((a, i) => (
+                    {data.expenses.accounts.map((a, i) => (
                       <tr key={i} className="border-b hover:bg-muted/20">
                         <td className="py-2 px-3"><span className="font-mono text-xs text-muted-foreground">{a.code}</span> {a.nameAr || a.name}</td>
                         <td className="py-2 px-3 font-mono">{a.balance.toLocaleString('ar-EG')}</td>
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot><tr className="font-bold bg-red-50 dark:bg-red-950/20"><td className="py-2 px-3">إجمالي المصروفات</td><td className="py-2 px-3 font-mono">{data.expense.total.toLocaleString('ar-EG')}</td></tr></tfoot>
+                  <tfoot><tr className="font-bold bg-red-50 dark:bg-red-950/20"><td className="py-2 px-3">إجمالي المصروفات</td><td className="py-2 px-3 font-mono">{data.expenses.total.toLocaleString('ar-EG')}</td></tr></tfoot>
                 </table>
               </div>
             </div>

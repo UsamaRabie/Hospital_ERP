@@ -19,13 +19,8 @@ import {
 } from 'lucide-react';
 
 interface DashboardData {
-  statusBreakdown: {
-    draft: number;
-    pending: number;
-    approved: number;
-    paid: number;
-    reversed: number;
-  };
+  /* the API groups by status, so this is a list of { _id: status, count, total } */
+  statusBreakdown: Array<{ _id: string; count: number; total: number }>;
   categoryBreakdown: Array<{
     category: string;
     count: number;
@@ -96,12 +91,14 @@ export default function ExpenseDashboard() {
   const canView = hasPermission(user?.permissions, PERMISSIONS.EXPENSES_VIEW_DASHBOARD);
 
   const [data, setData] = useState<DashboardData | null>(null);
+  /* statusBreakdown arrives grouped, not as named counters */
+  const statusCount = (status: string) => data?.statusBreakdown.find((s) => s._id === status)?.count ?? 0;
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
     setLoading(true);
     expenseApi.getDashboard()
-      .then((res) => setData(res.data))
+      .then((res) => setData((res.data as { data: DashboardData }).data))
       .catch(() => toast.error('تعذر تحميل لوحة تحكم المصروفات'))
       .finally(() => setLoading(false));
   }, []);
@@ -131,21 +128,21 @@ export default function ExpenseDashboard() {
         <Card>
           <CardContent className="p-4 text-center">
             <FileText className="h-6 w-6 text-slate-400 mx-auto mb-2" />
-            <p className="text-2xl font-bold">{data.statusBreakdown.draft}</p>
+            <p className="text-2xl font-bold">{statusCount('draft')}</p>
             <p className="text-xs text-muted-foreground">مسودة</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
             <Clock className="h-6 w-6 text-amber-400 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-amber-600">{data.statusBreakdown.pending}</p>
+            <p className="text-2xl font-bold text-amber-600">{statusCount('pending_approval')}</p>
             <p className="text-xs text-muted-foreground">قيد المراجعة</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
             <CheckCircle className="h-6 w-6 text-blue-400 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-blue-600">{data.statusBreakdown.approved}</p>
+            <p className="text-2xl font-bold text-blue-600">{statusCount('approved')}</p>
             <p className="text-xs text-muted-foreground">موافق عليه</p>
           </CardContent>
         </Card>
@@ -159,7 +156,7 @@ export default function ExpenseDashboard() {
         <Card>
           <CardContent className="p-4 text-center">
             <RotateCcw className="h-6 w-6 text-orange-400 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-orange-600">{data.statusBreakdown.reversed}</p>
+            <p className="text-2xl font-bold text-orange-600">{statusCount('reversed')}</p>
             <p className="text-xs text-muted-foreground">معكوس</p>
           </CardContent>
         </Card>

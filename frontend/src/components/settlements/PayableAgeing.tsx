@@ -20,11 +20,12 @@ interface AgeingRow {
   count: number;
 }
 
+/* the API returns the rows as `ageing` and counts as { total, count } */
 interface AgeingData {
-  rows: AgeingRow[];
+  ageing: AgeingRow[];
   summary: {
-    totalPending: number;
-    totalCount: number;
+    total: number;
+    count: number;
   };
 }
 
@@ -40,7 +41,7 @@ export default function PayableAgeing() {
   const load = useCallback(() => {
     setLoading(true);
     supplierSettlementApi.getAgeing()
-      .then((res) => setData(res.data))
+      .then((res) => setData((res.data as { data: AgeingData }).data))
       .catch(() => toast.error('تعذر تحميل تقرير أعمار الذمم الدائنة'))
       .finally(() => setLoading(false));
   }, []);
@@ -59,7 +60,7 @@ export default function PayableAgeing() {
 
   if (!data) return null;
 
-  const sorted = [...data.rows].sort((a, b) => b.total - a.total);
+  const sorted = [...data.ageing].sort((a, b) => b.total - a.total);
 
   return (
     <div className="space-y-6">
@@ -75,13 +76,13 @@ export default function PayableAgeing() {
               <AlertTriangle className="h-8 w-8 text-amber-400" />
               <div>
                 <p className="text-sm text-muted-foreground">إجمالي المبالغ المعلقة</p>
-                <p className="text-xl font-bold">{fmt(data.summary.totalPending)}</p>
+                <p className="text-xl font-bold">{fmt(data.summary.total)}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <div>
                 <p className="text-sm text-muted-foreground">عدد الموردين</p>
-                <p className="text-xl font-bold">{data.summary.totalCount}</p>
+                <p className="text-xl font-bold">{data.summary.count}</p>
               </div>
             </div>
           </div>

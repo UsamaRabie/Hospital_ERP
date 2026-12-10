@@ -627,6 +627,11 @@ const accountantPermissions: Permission[] = [
   PERMISSIONS.ANALYTICS_VIEW_INSURANCE,
   PERMISSIONS.ANALYTICS_VIEW_TREASURY,
   PERMISSIONS.ANALYTICS_VIEW_OPERATIONS,
+  /* Branch and doctor performance are revenue reports; the accountant's own
+     analytics pages for them were already allowed, and the endpoints refused
+     the role, so the pages rendered empty. Grant what the pages promise. */
+  PERMISSIONS.ANALYTICS_VIEW_BRANCHES,
+  PERMISSIONS.ANALYTICS_VIEW_DOCTORS,
   PERMISSIONS.ANALYTICS_EXPORT,
   /* Phase 16: Accountant sees inpatient financials + analytics — never clinical writing */
   ...inpatientFinancial,

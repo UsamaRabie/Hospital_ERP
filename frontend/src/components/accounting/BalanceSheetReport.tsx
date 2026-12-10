@@ -38,8 +38,8 @@ export default function BalanceSheetReport() {
     if (!canView) return;
     setLoading(true);
     try {
-      const res = await accountingApi.getBalanceSheet({ asOf });
-      setData(res.data as BSData);
+      const res = await accountingApi.getBalanceSheet({ asOfDate: asOf });
+      setData((res.data as { data: BSData }).data);
     } catch {
       toast.error('تعذر تحميل الميزانية العمومية');
     } finally {
