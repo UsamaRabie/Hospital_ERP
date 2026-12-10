@@ -23,6 +23,16 @@ import { computePayroll, countLeaveDays, round2 } from '../utils/payrollMath';
 import { holidaysInRange } from './hrAttendanceService';
 import { buildPayrollRules, buildOvertimeRules } from './payrollSettingsService';
 
+/* Money read through lean() comes back as Decimal128, and arithmetic on a
+   Decimal128 object yields NaN — which turned every money field in a payroll
+   slip into NaN. Convert before any calculation. */
+function toNumber(value: unknown): number {
+  if (value === null || value === undefined) return 0;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  const n = Number(String(value));
+  return Number.isFinite(n) ? n : 0;
+}
+
 function dateOnly(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
@@ -246,8 +256,11 @@ export async function calculatePeriod(req: AuthRequest, actor: ActorContext, per
       const att = attendanceByEmployee.get(key);
       const lv = leaveByEmployee.get(key) ?? { paid: 0, unpaid: 0 };
 
+      /* Contract salaries come back from a lean() query as Decimal128, and
+         arithmetic on a Decimal128 object yields NaN — which made every money
+         field NaN and the whole payroll run produce nothing. Convert first. */
       const salarySnapshot: ISalarySnapshot = {
-        baseSalary: round2(config?.baseSalary ?? contract?.baseSalary ?? 0),
+        baseSalary: round2(toNumber(config?.baseSalary ?? contract?.baseSalary ?? 0)),
         housingAllowance: round2(config?.housingAllowance ?? 0),
         transportAllowance: round2(config?.transportAllowance ?? 0),
         otherAllowances: config?.otherAllowances ?? [],
@@ -346,10 +359,22 @@ export async function calculatePeriod(req: AuthRequest, actor: ActorContext, per
       computed += 1;
     }
 
-    /* Upsert preserves approved/paid rows (filter excludes them); upsert with
-       a status-filtered match inserts fresh calculated rows only */
-    for (let i = 0; i < bulkOps.length; i += 500) {
-      await PayrollRecord.bulkWrite(bulkOps.slice(i, i + 500), { ordered: false });
+    /* Upsert preserves approved/paid rows (the filter excludes them), so a
+       recalculation never overwrites an approved or paid slip.
+       Mongoose's bulkWrite silently dropped these upserts — it wrote nothing
+       for any employee while the same operations through the raw driver
+       inserted rows — and the raw driver skips the money casting that stores
+       salaries as Decimal128 (netSalary came back NaN). Model.updateOne does
+       both, so the writes go through it in small parallel batches. */
+    const WRITE_CHUNK = 50;
+    for (let i = 0; i < bulkOps.length; i += WRITE_CHUNK) {
+      const chunk = bulkOps.slice(i, i + WRITE_CHUNK);
+      await Promise.all(
+        chunk.map((op) => {
+          const u = (op as any).updateOne as { filter: any; update: any };
+          return PayrollRecord.updateOne(u.filter as any, u.update as any, { upsert: true });
+        })
+      );
     }
 
     await flipPeriod(String(period._id), ['processing'], 'calculated');
