@@ -15,7 +15,9 @@ async function getSettings() {
         whatsappToken: settings.whatsappToken,
       };
     } else {
-      cachedSettings = { whatsappNumber: '201095673814' };
+      /* No hardcoded fallback: sending before the number is configured would
+         deliver patient messages to whatever number happened to be in the code. */
+      cachedSettings = { whatsappNumber: '' };
     }
     lastFetch = now;
   }
@@ -34,6 +36,10 @@ export async function sendWhatsAppMessage(patientPhone: string, message: string)
     const settings = await getSettings();
     const formattedPhone = formatPhone(patientPhone);
     const fromNumber = settings.whatsappNumber;
+    if (!fromNumber) {
+      logger.error('[WhatsApp] no sender number configured — message not sent');
+      return false;
+    }
 
     /* Never log message bodies (patient PII) */
     logger.info(`[WhatsApp] from=${fromNumber} to=${formattedPhone} length=${message.length}`);

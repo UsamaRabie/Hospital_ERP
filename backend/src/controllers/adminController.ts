@@ -260,7 +260,7 @@ export const getSystemSettings = async (req: AuthRequest, res: Response, next: N
   try {
     let settings = await SystemSettings.findOne().sort({ updatedAt: -1 });
     if (!settings) {
-      settings = await SystemSettings.create({ whatsappNumber: '201095673814' });
+      settings = await SystemSettings.create({ whatsappNumber: '' });
     }
     res.json({ success: true, settings });
   } catch (error) {
