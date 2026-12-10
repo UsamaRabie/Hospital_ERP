@@ -17,18 +17,18 @@ import { PackageCheck, PlusCircle, Search, Send, XCircle, Trash2 } from 'lucide-
 interface GRNRow {
   _id: string;
   receiptNumber: string;
-  purchaseOrder?: { orderNumber?: string; _id?: string };
+  purchaseOrder?: { poNumber?: string; orderNumber?: string; _id?: string };
   date: string;
   status: string;
   receivedValue: number;
 }
 
-interface POOption { _id: string; orderNumber: string; supplier?: { name?: string }; }
+interface POOption { _id: string; poNumber?: string; orderNumber?: string; supplier?: { name?: string }; }
 
 /* A purchase order stores its lines as `items`; the receipt API identifies a
    line by its position in that array, so the screen carries the index and the
    ordered quantity with each line. */
-interface POLine { item?: { _id?: string; name?: string } | string; orderedQuantity?: number; remainingQuantity?: number; unitCost?: number; description?: string }
+interface POLine { item?: { _id?: string; name?: string } | string; orderedQuantity?: number; receivedQuantity?: number; remainingQuantity?: number; unitCost?: number; description?: string; skuSnapshot?: string }
 
 interface GRNLine {
   poLineId: string;
@@ -80,8 +80,14 @@ export default function GoodsReceiptManager() {
         || (res.data as { data?: { items?: POLine[] } }).data) as { items?: POLine[] } | undefined;
       const items = po?.items || [];
       setLines(items.length ? items.map((it, idx) => {
-        const remaining = Number(it.remainingQuantity ?? it.orderedQuantity ?? 0);
-        const name = typeof it.item === 'object' ? it.item?.name : undefined;
+        /* The order line is not populated here, so name it by its snapshot and
+           take what is still outstanding on it. */
+        const ordered = Number(it.orderedQuantity ?? 0);
+        const received = Number(it.receivedQuantity ?? 0);
+        /* remainingQuantity is stored as 0 on a fresh line, so derive the
+           outstanding quantity from ordered minus received. */
+        const remaining = Math.max(ordered - received, 0);
+        const name = (typeof it.item === 'object' ? it.item?.name : undefined) || it.description || it.skuSnapshot;
         return {
           ...emptyLine,
           poLineId: String(idx),
@@ -106,8 +112,9 @@ export default function GoodsReceiptManager() {
     setLoading(true);
     try {
       const res = await procurementApi.listGRNs({ search: search || undefined, page: pageState.page, limit: 10 });
-      const d = res.data as { receipts?: GRNRow[]; pagination?: PaginationState };
-      setRows(d.receipts || []);
+      /* The list endpoint answers { data: [...], pagination }. */
+      const d = res.data as { receipts?: GRNRow[]; data?: GRNRow[]; pagination?: PaginationState };
+      setRows(d.receipts || d.data || []);
       if (d.pagination) setPageState(d.pagination);
     } catch {
       toast.error('تعذر تحميل سندات الاستلام');
@@ -120,7 +127,12 @@ export default function GoodsReceiptManager() {
 
   useEffect(() => {
     procurementApi.listPOs({ status: 'issued', limit: 200 })
-      .then((r) => setPos(((r.data as { orders?: POOption[] }).orders) || []))
+      .then((r) => {
+        /* Same shape: { data: [...] }. Reading only `orders` left the dropdown
+           empty, so no receipt could be created from this screen at all. */
+        const d = r.data as { orders?: POOption[]; data?: POOption[] };
+        setPos(d.orders || d.data || []);
+      })
       .catch(() => undefined);
   }, []);
 
@@ -217,7 +229,7 @@ export default function GoodsReceiptManager() {
                 ) : rows.map((row) => (
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.receiptNumber}</td>
-                    <td className="py-2 px-3 font-mono text-xs">{row.purchaseOrder?.orderNumber || '-'}</td>
+                    <td className="py-2 px-3 font-mono text-xs">{row.purchaseOrder?.poNumber || row.purchaseOrder?.orderNumber || '-'}</td>
                     <td className="py-2 px-3 text-xs">{new Date(row.date).toLocaleDateString('ar-EG')}</td>
                     <td className="py-2 px-3">{row.receivedValue?.toLocaleString('ar-EG')}</td>
                     <td className="py-2 px-3"><Badge variant={statusVariant[row.status] as 'default' | 'destructive' | 'secondary'}>{statusLabels[row.status] || row.status}</Badge></td>
@@ -243,7 +255,7 @@ export default function GoodsReceiptManager() {
       {/* Create GRN */}
       <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title="سند استلام بضاعة جديد">
         <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-          <Select label="أمر الشراء *" value={selectedPO} onChange={(e) => void selectPO(e.target.value)} options={[{ value: '', label: '— اختر أمر الشراء —' }, ...pos.map((p) => ({ value: p._id, label: `${p.orderNumber} - ${p.supplier?.name || ''}` }))]} />
+          <Select label="أمر الشراء *" value={selectedPO} onChange={(e) => void selectPO(e.target.value)} options={[{ value: '', label: '— اختر أمر الشراء —' }, ...pos.map((p) => ({ value: p._id, label: `${p.poNumber || p.orderNumber || ''} - ${p.supplier?.name || ''}` }))]} />
           <div className="border-t pt-3 space-y-2">
             <p className="text-sm font-medium">عناصر الاستلام</p>
             {poLoading && <p className="text-xs text-muted-foreground">جارٍ تحميل بنود أمر الشراء...</p>}
