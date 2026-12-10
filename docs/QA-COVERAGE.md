@@ -10,7 +10,7 @@ Accounts: admin@example.com / ChangeMe@12345 (from .env), the rest @test.com wit
 ## Automated checks
 - `node backend/tests/role-matrix.js` (API guards, 534 routes x 13 roles)
 - `npm run test:booking`, `npm run test:decimal` (backend)
-- `node backend/tests/flow-reception-to-billing.js` (cross-role flow, needs running backend)
+- `node backend/tests/flow-reception-to-billing.js`, `flow-diagnostics.js`, `flow-pharmacy.js`, `flow-procurement.js` (cross-role flows, need a running backend)
 - `backend/tests/crawl-pages-by-role.js` (puppeteer-core + Chrome; logs in as each role, opens every menu page)
 
 ## Matrix
@@ -19,11 +19,11 @@ Accounts: admin@example.com / ChangeMe@12345 (from .env), the rest @test.com wit
 | Page loads, 13 roles | done |
 | API permission matrix | done, 0 problems |
 | Reception -> doctor -> invoice -> cashier -> patient/accountant | done, 37 checks |
-| Lab / radiology orders and results across roles | not started |
-| Pharmacy dispense and stock | not started |
-| Insurance claim lifecycle | not started |
+| Lab / radiology orders and results across roles | done, 35 checks (backend/tests/flow-diagnostics.js) |
+| Pharmacy dispense and stock | done, 15 checks (backend/tests/flow-pharmacy.js) |
+| Insurance claim lifecycle | not started (lists verified) |
 | Inpatient admit / transfer / discharge | not started |
-| Procurement PO to receipt to supplier invoice | not started |
+| Procurement PO to receipt to supplier invoice | done, 23 checks (backend/tests/flow-procurement.js) |
 | HR leave request and approval | not started |
 | Mobile layouts | partial (no overflow on 2 reception screens) |
 | Auth controller / CSRF / rate limit static review | not started |

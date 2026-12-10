@@ -25,7 +25,14 @@ interface GRNRow {
 
 interface POOption { _id: string; orderNumber: string; supplier?: { name?: string }; }
 
+/* A purchase order stores its lines as `items`; the receipt API identifies a
+   line by its position in that array, so the screen carries the index and the
+   ordered quantity with each line. */
+interface POLine { item?: { _id?: string; name?: string } | string; orderedQuantity?: number; remainingQuantity?: number; unitCost?: number; description?: string }
+
 interface GRNLine {
+  poLineId: string;
+  label: string;
   batchNumber: string;
   expiryDate: string;
   qtyReceived: string;
@@ -42,7 +49,7 @@ const statusVariant: Record<string, string> = {
   received: 'secondary', posted: 'default', cancelled: 'destructive',
 };
 
-const emptyLine: GRNLine = { batchNumber: '', expiryDate: '', qtyReceived: '', qtyAccepted: '', qtyRejected: '', unitCost: '' };
+const emptyLine: GRNLine = { poLineId: '', label: '', batchNumber: '', expiryDate: '', qtyReceived: '', qtyAccepted: '', qtyRejected: '', unitCost: '' };
 
 export default function GoodsReceiptManager() {
   const user = useAppSelector((s) => s.auth.user);
@@ -58,6 +65,39 @@ export default function GoodsReceiptManager() {
   const [pos, setPos] = useState<POOption[]>([]);
   const [selectedPO, setSelectedPO] = useState('');
   const [lines, setLines] = useState<GRNLine[]>([{ ...emptyLine }]);
+  const [poLoading, setPoLoading] = useState(false);
+
+  /* Selecting an order fills one receipt line per order line, so the receipt is
+     always tied to real order lines (the API rejects a line without one). */
+  const selectPO = async (poId: string) => {
+    setSelectedPO(poId);
+    if (!poId) { setLines([{ ...emptyLine }]); return; }
+    setPoLoading(true);
+    try {
+      const res = await procurementApi.getPO(poId);
+      const po = ((res.data as { order?: { items?: POLine[] } }).order
+        || (res.data as { purchaseOrder?: { items?: POLine[] } }).purchaseOrder
+        || (res.data as { data?: { items?: POLine[] } }).data) as { items?: POLine[] } | undefined;
+      const items = po?.items || [];
+      setLines(items.length ? items.map((it, idx) => {
+        const remaining = Number(it.remainingQuantity ?? it.orderedQuantity ?? 0);
+        const name = typeof it.item === 'object' ? it.item?.name : undefined;
+        return {
+          ...emptyLine,
+          poLineId: String(idx),
+          label: `${name || it.description || 'صنف'} (${remaining})`,
+          qtyReceived: remaining ? String(remaining) : '',
+          qtyAccepted: remaining ? String(remaining) : '',
+          unitCost: it.unitCost != null ? String(it.unitCost) : '',
+        };
+      }) : [{ ...emptyLine }]);
+    } catch {
+      toast.error('تعذر تحميل بنود أمر الشراء');
+      setLines([{ ...emptyLine }]);
+    } finally {
+      setPoLoading(false);
+    }
+  };
 
   const [cancelTarget, setCancelTarget] = useState<GRNRow | null>(null);
   const [cancelReason, setCancelReason] = useState('');
@@ -92,17 +132,18 @@ export default function GoodsReceiptManager() {
 
   const submitGRN = async () => {
     if (!selectedPO) return toast.error('اختر أمر الشراء');
-    const valid = lines.filter((l) => l.batchNumber.trim() && l.qtyReceived);
+    const valid = lines.filter((l) => l.batchNumber.trim() && l.qtyReceived && l.poLineId !== '');
     if (valid.length === 0) return toast.error('أضف صنفاً واحداً على الأقل');
     try {
       await procurementApi.createGRN({
-        purchaseOrder: selectedPO,
+        poId: selectedPO,
         lines: valid.map((l) => ({
+          poLineId: l.poLineId,
           batchNumber: l.batchNumber,
           expiryDate: l.expiryDate || undefined,
-          qtyReceived: Number(l.qtyReceived),
-          qtyAccepted: Number(l.qtyAccepted) || Number(l.qtyReceived),
-          qtyRejected: Number(l.qtyRejected) || 0,
+          quantityReceived: Number(l.qtyReceived),
+          quantityAccepted: Number(l.qtyAccepted) || Number(l.qtyReceived),
+          quantityRejected: Number(l.qtyRejected) || 0,
           unitCost: Number(l.unitCost) || 0,
         })),
       });
@@ -202,11 +243,14 @@ export default function GoodsReceiptManager() {
       {/* Create GRN */}
       <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title="سند استلام بضاعة جديد">
         <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-          <Select label="أمر الشراء *" value={selectedPO} onChange={(e) => setSelectedPO(e.target.value)} options={[{ value: '', label: '— اختر أمر الشراء —' }, ...pos.map((p) => ({ value: p._id, label: `${p.orderNumber} - ${p.supplier?.name || ''}` }))]} />
+          <Select label="أمر الشراء *" value={selectedPO} onChange={(e) => void selectPO(e.target.value)} options={[{ value: '', label: '— اختر أمر الشراء —' }, ...pos.map((p) => ({ value: p._id, label: `${p.orderNumber} - ${p.supplier?.name || ''}` }))]} />
           <div className="border-t pt-3 space-y-2">
             <p className="text-sm font-medium">عناصر الاستلام</p>
+            {poLoading && <p className="text-xs text-muted-foreground">جارٍ تحميل بنود أمر الشراء...</p>}
             {lines.map((line, i) => (
-              <div key={i} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div key={i} className="space-y-2 border-b pb-2 last:border-0">
+                <p className="text-xs text-muted-foreground">{line.label || 'بند'}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <Input label="رقم الدفعة *" value={line.batchNumber} onChange={(e) => updateLine(i, 'batchNumber', e.target.value)} />
                 <Input label="تاريخ الانتهاء" type="date" value={line.expiryDate} onChange={(e) => updateLine(i, 'expiryDate', e.target.value)} />
                 <Input label="الكمية المستلمة *" type="number" value={line.qtyReceived} onChange={(e) => updateLine(i, 'qtyReceived', e.target.value)} />
@@ -215,6 +259,7 @@ export default function GoodsReceiptManager() {
                 <div className="flex items-end gap-1">
                   <Input className="flex-1" label="تكلفة الوحدة" type="number" value={line.unitCost} onChange={(e) => updateLine(i, 'unitCost', e.target.value)} />
                   {lines.length > 1 && <Button variant="ghost" size="sm" className="text-destructive" onClick={() => removeLine(i)}><Trash2 className="h-4 w-4" /></Button>}
+                </div>
                 </div>
               </div>
             ))}

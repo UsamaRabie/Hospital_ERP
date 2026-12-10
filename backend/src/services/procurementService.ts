@@ -846,13 +846,21 @@ export async function postGRN(id: string, postedBy: string, req?: any) {
   );
   const anyReceived = po.items.some((line) => line.receivedQuantity > 0);
 
+  /* A receipt that completes the order closes it here, not through closePO, so
+     the budget move closePO performs has to happen on this path too: otherwise
+     the commitment stays on the budget forever and the spend is never recorded. */
+  const closesNow = allFullyReceived && po.status !== 'closed';
   if (allFullyReceived) {
     po.status = 'closed';
-    po.closedAt = new Date();
+    po.closedAt = po.closedAt || new Date();
   } else if (anyReceived) {
     po.status = 'partially_received';
   }
   await po.save();
+
+  if (closesNow) {
+    await moveBudget(po, 'committedAmount', 'spentAmount', req);
+  }
 
   /* ── financial transaction (idempotent via unique sparse index) ── */
   const receivedValue = round2(
