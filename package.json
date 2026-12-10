@@ -7,8 +7,9 @@
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
-    "build": "cd backend && npm run build && cd ../frontend && npm run build",
-    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install"
+    "build": "npm run check:encoding && cd backend && npm run build && cd ../frontend && npm run build",
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "check:encoding": "python3 scripts/fix-mojibake.py --check"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
