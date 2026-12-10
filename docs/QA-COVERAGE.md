@@ -59,3 +59,28 @@ console errors, page errors, API responses >= 400, unexpected redirects, blank p
 Two defects came out of the sweep and are fixed: the doctor dashboard's "today's appointments" card linked to
 the patient route /appointments (bounced the doctor back to their dashboard) and the header dashboard link for
 doctors pointed at /dashboard instead of /doctor/dashboard.
+
+## Shared-network request budgets (second pass)
+
+Found in the second pass: the per-IP login budget was 20 per 15 minutes. A hospital's staff all reach the
+server from one address, so a shift handover locked the whole shift out for 15 minutes with "محاولات دخول
+كثيرة جداً". Brute-force protection was never the per-IP limiter's job here: the login controller already
+locks an account after 10 failed attempts for 15 minutes, and a locked account answers exactly like a wrong
+password so it never confirms which addresses exist.
+
+Per-IP ceilings raised to fit a shared address, with the account lockout left in charge of brute force:
+
+| Limiter | Before | After |
+| --- | --- | --- |
+| login | 20 / 15 min | 300 / 15 min |
+| all API traffic | 600 / 15 min | 5000 / 15 min |
+| public booking reads | 40 / 10 min | 600 / 10 min |
+| appointment creation | 40 / 10 min | 200 / 10 min |
+| staff messages | 30 / 10 min | 200 / 10 min |
+
+Password reset (10/hour) and registration (10/hour) are unchanged.
+
+`backend/tests/login-limits.js` covers it: 39 sign-ins across the demo staff from one address must all
+succeed with no 429, twelve wrong passwords on one account must all be refused, and the correct password
+must be refused while that account is locked.
+

@@ -3,13 +3,19 @@ import MongoRateLimitStore from './mongoRateLimitStore';
 
 const windowMs = 15 * 60 * 1000;
 
+/* A hospital sits behind one network address, so per-IP budgets are shared by
+   every member of staff on shift. They are sized for that: a handover where a
+   few hundred people sign in at once must never be throttled. Brute-force
+   protection lives per account instead (failedLoginAttempts/lockUntil in the
+   login controller), which is what a shared address cannot dilute. */
+
 /* Every limiter keeps its counters in the shared store, so two API instances
    enforce one budget instead of one each. The store falls back to memory only
    when Mongo is unreachable or RATE_LIMIT_STORE=memory (single dev process). */
 export const rateLimiters = {
   global: rateLimit({
     windowMs,
-    max: 600,
+    max: 5000,
     store: new MongoRateLimitStore(windowMs, 'global'),
     standardHeaders: true,
     legacyHeaders: false,
@@ -17,7 +23,7 @@ export const rateLimiters = {
   }),
   login: rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 20,
+    max: 300,
     store: new MongoRateLimitStore(15 * 60 * 1000, 'login'),
     standardHeaders: true,
     legacyHeaders: false,
@@ -35,7 +41,7 @@ export const rateLimiters = {
      generous because a booking page reads several slots in a row. */
   publicRead: rateLimit({
     windowMs: 10 * 60 * 1000,
-    max: 40,
+    max: 600,
     store: new MongoRateLimitStore(10 * 60 * 1000, 'publicRead'),
     standardHeaders: true,
     legacyHeaders: false,
@@ -51,7 +57,7 @@ export const rateLimiters = {
   }),
   messages: rateLimit({
     windowMs: 10 * 60 * 1000,
-    max: 30,
+    max: 200,
     store: new MongoRateLimitStore(10 * 60 * 1000, 'messages'),
     standardHeaders: true,
     legacyHeaders: false,
@@ -76,7 +82,7 @@ export const rateLimiters = {
   }),
   booking: rateLimit({
     windowMs: 10 * 60 * 1000,
-    max: 40,
+    max: 200,
     store: new MongoRateLimitStore(10 * 60 * 1000, 'booking'),
     standardHeaders: true,
     legacyHeaders: false,
