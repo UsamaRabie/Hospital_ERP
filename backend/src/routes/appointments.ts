@@ -14,7 +14,13 @@ import {
   getAvailability,
   getRangeAvailabilityEndpoint,
 } from '../controllers/appointmentController';
-import { protect, requirePermission, authorize } from '../middleware/auth';
+import {
+  protect,
+  requirePermission,
+  requireAnyPermission,
+  requireAppointmentTransition,
+  authorize,
+} from '../middleware/auth';
 import { rateLimiters } from '../middleware/rateLimiter';
 import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';
@@ -42,11 +48,23 @@ router.get('/all', protect, requirePermission(PERMISSIONS.APPOINTMENTS_VIEW), ge
 router.post('/reception', rateLimiters.booking, protect, requirePermission(PERMISSIONS.APPOINTMENTS_CREATE), validate(bookingRules), createReceptionAppointment);
 
 /* Queue info */
-router.get('/queue/:doctorId', protect, getQueueInfo);
+/* Staff with appointments.view, or a patient reading their own queue position
+   (the handler exposes only the caller's own position to patients) */
+router.get(
+  '/queue/:doctorId',
+  protect,
+  requireAnyPermission(PERMISSIONS.APPOINTMENTS_VIEW, PERMISSIONS.PORTAL_APPOINTMENTS),
+  getQueueInfo
+);
 
 /* State machine transitions: approve/reject/cancel/checkin/noshow/start/complete */
-router.put('/:id/status', protect, transitionAppointment);
-router.put('/:id/reschedule', protect, rescheduleAppointment);
+router.put('/:id/status', protect, requireAppointmentTransition(), transitionAppointment);
+router.put(
+  '/:id/reschedule',
+  protect,
+  requireAnyPermission(PERMISSIONS.APPOINTMENTS_RESCHEDULE, PERMISSIONS.PORTAL_APPOINTMENTS),
+  rescheduleAppointment
+);
 
 /* Patient self-cancellation */
 router.put('/:id/cancel', protect, requirePermission(PERMISSIONS.PORTAL_APPOINTMENTS), cancelAppointment);

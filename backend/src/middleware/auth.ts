@@ -97,3 +97,42 @@ export const requireAnyPermission = (...required: string[]) => {
     next();
   };
 };
+
+/**
+ * Appointment state-machine guard (PUT /appointments/:id/status).
+ *
+ * One route serves seven transitions and each one belongs to a different
+ * permission, so the route cannot carry a single static guard. The mapping
+ * lives here, next to the other guards, and reads the requested target from
+ * the body: a caller may only ask for a transition their permissions own.
+ * The from-status validation stays in services/stateMachine.assertTransition.
+ */
+const APPOINTMENT_TRANSITION_PERMISSIONS: Record<string, string> = {
+  confirmed: 'appointments.approve',
+  rejected: 'appointments.reject',
+  cancelled: 'appointments.cancel',
+  checked_in: 'appointments.checkin',
+  no_show: 'appointments.noshow',
+  in_consultation: 'appointments.consult',
+  completed: 'appointments.consult',
+};
+
+export const requireAppointmentTransition = () => {
+  return (req: AuthRequest, res: Response, next: NextFunction): void => {
+    if (!req.user || !req.user.permissions) {
+      res.status(401).json({ message: 'غير مصرح بالوصول. يرجى تسجيل الدخول' });
+      return;
+    }
+    const target = String((req.body && req.body.status) || '');
+    const needed = APPOINTMENT_TRANSITION_PERMISSIONS[target];
+    if (!needed) {
+      res.status(400).json({ message: 'حالة غير مدعومة' });
+      return;
+    }
+    if (!req.user.permissions.includes(needed as any)) {
+      res.status(403).json({ message: 'ليس لديك الصلاحية لتنفيذ هذا الإجراء' });
+      return;
+    }
+    next();
+  };
+};

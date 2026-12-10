@@ -29,6 +29,7 @@ import {
   recalculateQueueNumbers,
 } from '../services/appointmentEngine';
 import { assertTransition } from '../services/stateMachine';
+import { PERMISSIONS } from '../constants/permissions';
 import { logAudit } from '../services/auditService';
 
 /* ============ PUBLIC AVAILABILITY ============ */
@@ -250,11 +251,19 @@ export const transitionAppointment = async (req: AuthRequest, res: Response, nex
       return;
     }
 
+    /* Clinical ownership, not a role check: whoever may run a consultation
+       (appointments.consult) may only run it on their own appointments.
+       Staff who hold appointments.update (reception, admin) keep their
+       existing override. */
+    const callerPerms: string[] = (req.user?.permissions || []) as string[];
+    const clinicalOnly =
+      callerPerms.includes(PERMISSIONS.APPOINTMENTS_CONSULT) &&
+      !callerPerms.includes(PERMISSIONS.APPOINTMENTS_UPDATE);
     if (
       [AppointmentStatus.IN_CONSULTATION, AppointmentStatus.COMPLETED].includes(target) &&
-      req.user?.role === 'doctor'
+      clinicalOnly
     ) {
-      const treatingDoctor = await Doctor.findOne({ user: req.user.id }).select('_id');
+      const treatingDoctor = await Doctor.findOne({ user: req.user?.id }).select('_id');
       if (!treatingDoctor || String(appointment.doctor._id) !== String(treatingDoctor._id)) {
         res.status(403).json({ message: 'لا يمكنك تنفيذ إجراء سريري على موعد طبيب آخر' });
         return;
