@@ -527,6 +527,27 @@ export async function getPatientAnalytics(params: AnalyticsParams): Promise<{
   };
 }
 
+/* The appointment chart labels its bars with the name the API returns; without
+   these the bar for each doctor reads as an ObjectId. */
+async function withDoctorNames<T extends { doctor?: any }>(rows: T[]): Promise<Array<T & { name: string }>> {
+  const ids = rows.map((r) => r.doctor).filter(Boolean);
+  if (!ids.length) return rows.map((r) => ({ ...r, name: '' }));
+  const docs = await Doctor.find({ _id: { $in: ids } })
+    .select('user')
+    .populate('user', 'name')
+    .lean();
+  const names = new Map(docs.map((d: any) => [String(d._id), d.user?.name || '']));
+  return rows.map((r) => ({ ...r, name: names.get(String(r.doctor)) || '' }));
+}
+
+async function withDepartmentNames<T extends { department?: any }>(rows: T[]): Promise<Array<T & { name: string }>> {
+  const ids = rows.map((r) => r.department).filter(Boolean);
+  if (!ids.length) return rows.map((r) => ({ ...r, name: '' }));
+  const docs = await Department.find({ _id: { $in: ids } }).select('name').lean();
+  const names = new Map(docs.map((d: any) => [String(d._id), d.name]));
+  return rows.map((r) => ({ ...r, name: names.get(String(r.department)) || '' }));
+}
+
 /* ═══════════════════════════════════════════════════════════════
    APPOINTMENT ANALYTICS
    ═══════════════════════════════════════════════════════════════ */
@@ -626,8 +647,8 @@ export async function getAppointmentAnalytics(params: AnalyticsParams): Promise<
       noShow: statusMap['no_show'] || 0,
       completionPercentage: total > 0 ? round2((completed / total) * 100) : 0,
       cancellationPercentage: total > 0 ? round2(((statusMap['cancelled'] || 0) / total) * 100) : 0,
-      byDoctor: byDoctor.map((d: any) => ({ doctor: d._id, total: d.total, completed: d.completed })),
-      byDepartment: byDepartment.map((d: any) => ({ department: d._id, total: d.total, completed: d.completed })),
+      byDoctor: await withDoctorNames(byDoctor.map((d: any) => ({ doctor: d._id, total: d.total, completed: d.completed }))),
+      byDepartment: await withDepartmentNames(byDepartment.map((d: any) => ({ department: d._id, total: d.total, completed: d.completed }))),
       byBranch: byBranch.map((b: any) => ({ branch: b._id, total: b.total, completed: b.completed })),
       byService: [],
       dailyTrend: dailyTrend.map((d: any) => ({ date: d._id, value: d.count })),
