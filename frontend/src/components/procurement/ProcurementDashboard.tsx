@@ -9,6 +9,14 @@ import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
 import { ClipboardList, ShoppingCart, PackageCheck, PackageX, FileText, Wallet, RefreshCw } from 'lucide-react';
 
+const PO_STATUS: Record<string, string> = {
+  draft: 'مسودة',
+  issued: 'صادر',
+  partially_received: 'مستلم جزئياً',
+  closed: 'مغلق',
+  cancelled: 'ملغى',
+};
+
 interface DashboardData {
   purchaseRequests?: { total: number };
   purchaseOrders?: { total: number; totalValue: number };
@@ -146,8 +154,8 @@ export default function ProcurementDashboard() {
                   <tr key={String(po._id)} className="border-t">
                     <td className="p-3 font-mono text-xs">{po.poNumber || '—'}</td>
                     <td className="p-3">{po.supplier?.name || '—'}</td>
-                    <td className="p-3 text-muted-foreground">{po.status || '—'}</td>
-                    <td className="p-3">{Number(po.total || po.totalValue || 0).toLocaleString('ar-EG')}</td>
+                    <td className="p-3 text-muted-foreground">{PO_STATUS[String(po.status)] || po.status || '—'}</td>
+                    <td className="p-3">{Number(po?.totals?.total ?? po.total ?? 0).toLocaleString('ar-EG')}</td>
                   </tr>
                 ))}
               </tbody>

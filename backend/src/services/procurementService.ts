@@ -421,6 +421,45 @@ export async function listPRs(filters: {
 /* ─── Purchase Order lifecycle ───────────────────────────────────────────── */
 
 
+
+/** Re-derive a budget's commitment from the orders that exist right now.
+ *  Issued and partially received orders hold a commitment, fully closed orders
+ *  are real spend, and drafts or cancelled orders hold nothing. Used after a
+ *  bulk import (the demo seed creates its orders before the budget) and
+ *  available for repairing a drifted budget. */
+export async function reconcileBudgetCommitments(req?: any, budgetId?: string) {
+  const budget = budgetId
+    ? await ProcurementBudget.findById(budgetId)
+    : await ProcurementBudget.findOne({ status: 'active' }).sort({ createdAt: -1 });
+  if (!budget) return null;
+
+  const orders = await PurchaseOrder.find({
+    status: { $in: ['issued', 'partially_received', 'closed'] },
+  })
+    .select('poNumber totals status')
+    .lean();
+
+  let committedAmount = 0;
+  let spentAmount = 0;
+  for (const po of orders as any[]) {
+    const amount = round2(Number(po?.totals?.total || 0));
+    if (po.status === 'closed') spentAmount = round2(spentAmount + amount);
+    else committedAmount = round2(committedAmount + amount);
+  }
+
+  await ProcurementBudget.updateOne(
+    { _id: budget._id },
+    { $set: { committedAmount, spentAmount } }
+  );
+  await logProcurementAudit(req, {
+    action: 'procurement.budget_reconciled',
+    resource: 'ProcurementBudget',
+    resourceId: String(budget._id),
+    metadata: { orders: orders.length, committedAmount, spentAmount },
+  });
+  return { orders: orders.length, committedAmount, spentAmount };
+}
+
 /* ─── Budget commitment ────────────────────────────────────────────────────
    A purchase order spends money the department already set aside. Issuing the
    order commits its total against that department's active budget, cancelling

@@ -926,6 +926,10 @@ async function seedProcurementExtras(
     req
   );
   await procurement.activateProcurementBudget(String(budget._id), req);
+  /* the orders above were issued before this budget existed, so nothing
+     committed against it; settle them now so a fresh seed shows real
+     utilisation instead of a full allocation next to placed orders */
+  await procurement.reconcileBudgetCommitments(req, String(budget._id));
 
   if (base.poId) {
     const po: any = await procurement.getPO(base.poId);
