@@ -29,6 +29,7 @@ import FinancialTransaction from '../models/FinancialTransaction';
 import Expense from '../models/Expense';
 import Invoice from '../models/Invoice';
 import Payment from '../models/Payment';
+import JournalEntry from '../models/JournalEntry';
 
 interface Target {
   collection: string;
@@ -58,6 +59,11 @@ const TARGETS: Target[] = [
     ],
   },
   { collection: 'payments', Model: Payment as any, fields: ['amount'] },
+  {
+    collection: 'journalentries',
+    Model: JournalEntry as any,
+    fields: ['lines.debit', 'lines.credit', 'totalDebit', 'totalCredit'],
+  },
 ];
 
 const args = process.argv.slice(2);
@@ -259,8 +265,50 @@ async function checkInvoiceBalance(): Promise<CheckReport> {
   return { name: 'invoices: balance == total - amountPaid', docs: rows.length, mismatches, examples };
 }
 
+/* a posted entry must balance: sum(debit) == sum(credit), and the stored totals
+   must agree with the lines. Reversed entries were posted once and are kept as
+   history, so they are checked the same way. */
+async function checkJournalBalance(): Promise<CheckReport> {
+  const col = JournalEntry.collection;
+  const rows = await col
+    .find(
+      { status: { $in: ['posted', 'reversed'] } },
+      { projection: { journalNumber: 1, status: 1, lines: 1, totalDebit: 1, totalCredit: 1 } }
+    )
+    .toArray();
+  const examples: string[] = [];
+  let mismatches = 0;
+  for (const row of rows) {
+    const lines = Array.isArray(row.lines) ? row.lines : [];
+    let debit = 0;
+    let credit = 0;
+    for (const line of lines) {
+      debit += piasters(line.debit) ?? 0;
+      credit += piasters(line.credit) ?? 0;
+    }
+    const storedDebit = piasters(row.totalDebit);
+    const storedCredit = piasters(row.totalCredit);
+    const linesBalance = debit === credit;
+    const totalsAgree = storedDebit === debit && storedCredit === credit;
+    if (!linesBalance || !totalsAgree) {
+      mismatches += 1;
+      if (examples.length < 10) {
+        examples.push(
+          `${row.journalNumber || row._id} status=${row.status} lines debit=${money(debit)} credit=${money(credit)} stored debit=${storedDebit === null ? 'null' : money(storedDebit)} credit=${storedCredit === null ? 'null' : money(storedCredit)}`
+        );
+      }
+    }
+  }
+  return {
+    name: 'journalentries: posted entries balance and their totals match the lines',
+    docs: rows.length,
+    mismatches,
+    examples,
+  };
+}
+
 async function runChecks(): Promise<boolean> {
-  const checks = [await checkInvoiceBalance()];
+  const checks = [await checkInvoiceBalance(), await checkJournalBalance()];
   console.log('consistency checks');
   let ok = true;
   for (const c of checks) {

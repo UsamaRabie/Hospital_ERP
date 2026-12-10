@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document, ObjectId } from 'mongoose';
 import { decimalJson } from './plugins/decimalJson';
+import { moneyField, add, toDecimal } from '../utils/money';
 
 export type JournalStatus = 'draft' | 'posted' | 'reversed';
 export type SourceType = 'invoice' | 'payment' | 'payment_reversal' | 'goods_receipt' | 'supplier_settlement' | 'insurance' | 'adjustment' | 'manual' | 'period_close' | 'cash_deposit' | 'treasury_transfer' | 'expense' | 'expense_payment' | 'cash_movement' | 'payroll';
@@ -48,16 +49,8 @@ const journalLineSchema = new Schema<IJournalLine>(
       ref: 'Account',
       required: [true, 'حساب القيد مطلوب'],
     },
-    debit: {
-      type: Number,
-      default: 0,
-      min: [0, 'المبلغ المدين لا يمكن أن يكون سالباً'],
-    },
-    credit: {
-      type: Number,
-      default: 0,
-      min: [0, 'المبلغ الدائن لا يمكن أن يكون سالباً'],
-    },
+    debit: moneyField({ default: 0, min: 0 }),
+    credit: moneyField({ default: 0, min: 0 }),
     description: {
       type: String,
       trim: true,
@@ -146,18 +139,8 @@ const journalEntrySchema = new Schema<IJournalEntryDocument>(
       },
       default: 'draft',
     },
-    totalDebit: {
-      type: Number,
-      required: true,
-      default: 0,
-      min: 0,
-    },
-    totalCredit: {
-      type: Number,
-      required: true,
-      default: 0,
-      min: 0,
-    },
+    totalDebit: moneyField({ required: true, default: 0, min: 0 }),
+    totalCredit: moneyField({ required: true, default: 0, min: 0 }),
     postedAt: {
       type: Date,
     },
@@ -207,15 +190,19 @@ journalEntrySchema.index({ sourceType: 1, sourceId: 1, eventType: 1 }, { unique:
 journalEntrySchema.index({ entryDate: -1 });
 journalEntrySchema.index({ postedBy: 1 });
 
+/* Totals are summed in exact decimal, never in floating point: an entry that
+   balances in decimal arithmetic must not fail a later equality check. */
 journalEntrySchema.pre('validate', function (next) {
-  let totalDebit = 0;
-  let totalCredit = 0;
+  let totalDebit = toDecimal(0);
+  let totalCredit = toDecimal(0);
   for (const line of this.lines) {
-    totalDebit += line.debit || 0;
-    totalCredit += line.credit || 0;
+    totalDebit = add(totalDebit, line.debit || 0);
+    totalCredit = add(totalCredit, line.credit || 0);
   }
-  this.totalDebit = Math.round(totalDebit * 100) / 100;
-  this.totalCredit = Math.round(totalCredit * 100) / 100;
+  /* set() carries the Decimal128 through; the field setter stores it exactly
+     and the getter still hands callers a number. */
+  this.set('totalDebit', totalDebit);
+  this.set('totalCredit', totalCredit);
   next();
 });
 

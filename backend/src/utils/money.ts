@@ -1,4 +1,8 @@
 import mongoose from 'mongoose';
+/* Activate the aggregate boundary conversion wherever money is used. */
+import { patchAggregateResults } from '../models/plugins/decimalAggregate';
+
+patchAggregateResults();
 
 /* One rounding rule for money in the whole backend.
    Values are stored as Decimal128 and compared exactly; the only rounding is
