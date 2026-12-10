@@ -16,6 +16,7 @@ export interface IGoodsReceiptLine {
 
 export interface IGoodsReceiptDocument extends Document {
   receiptNumber: string;
+  receiptDate?: Date;
   purchaseOrder: mongoose.Types.ObjectId;
   warehouse: mongoose.Types.ObjectId;
   supplier?: mongoose.Types.ObjectId;
@@ -86,6 +87,9 @@ const goodsReceiptSchema = new Schema<IGoodsReceiptDocument>(
         message: 'يجب إضافة صنف واحد على الأقل',
       },
     },
+    /* The receipt had no date of its own (timestamps are off for this
+       collection), so the list showed "Invalid Date" for every row. */
+    receiptDate: { type: Date, default: Date.now, index: true },
     postedAt: { type: Date },
     postedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     cancelledAt: { type: Date },

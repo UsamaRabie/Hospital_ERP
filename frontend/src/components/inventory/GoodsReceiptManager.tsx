@@ -14,14 +14,31 @@ import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
 import { PackageCheck, PlusCircle, Search, Send, XCircle, Trash2 } from 'lucide-react';
 
+interface GRNLineRow { quantityReceived?: number; quantityAccepted?: number; quantityRejected?: number; unitCost?: number }
+
 interface GRNRow {
   _id: string;
   receiptNumber: string;
   purchaseOrder?: { poNumber?: string; orderNumber?: string; _id?: string };
-  date: string;
+  /* The receipt document stores neither a receipt date nor a received value:
+     the date is when it was posted or created, and the value is the accepted
+     quantity times the unit cost on each line. */
+  receiptDate?: string;
+  createdAt?: string;
+  postedAt?: string;
   status: string;
-  receivedValue: number;
+  receivedValue?: number;
+  lines?: GRNLineRow[];
 }
+
+const receiptDateOf = (row: GRNRow): string | undefined => row.receiptDate || row.postedAt || row.createdAt;
+const receivedValueOf = (row: GRNRow): number => {
+  if (typeof row.receivedValue === 'number') return row.receivedValue;
+  return (row.lines || []).reduce((sum, l) => {
+    const accepted = Number(l.quantityAccepted ?? ((l.quantityReceived || 0) - (l.quantityRejected || 0)));
+    return sum + accepted * Number(l.unitCost || 0);
+  }, 0);
+};
 
 interface POOption { _id: string; poNumber?: string; orderNumber?: string; supplier?: { name?: string }; }
 
@@ -42,11 +59,11 @@ interface GRNLine {
 }
 
 const statusLabels: Record<string, string> = {
-  received: 'مستلم', posted: 'محسوب', cancelled: 'ملغى',
+  draft: 'مسودة', received: 'مستلم', posted: 'محسوب', cancelled: 'ملغى',
 };
 
 const statusVariant: Record<string, string> = {
-  received: 'secondary', posted: 'default', cancelled: 'destructive',
+  draft: 'outline', received: 'secondary', posted: 'default', cancelled: 'destructive',
 };
 
 const emptyLine: GRNLine = { poLineId: '', label: '', batchNumber: '', expiryDate: '', qtyReceived: '', qtyAccepted: '', qtyRejected: '', unitCost: '' };
@@ -230,15 +247,15 @@ export default function GoodsReceiptManager() {
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.receiptNumber}</td>
                     <td className="py-2 px-3 font-mono text-xs">{row.purchaseOrder?.poNumber || row.purchaseOrder?.orderNumber || '-'}</td>
-                    <td className="py-2 px-3 text-xs">{new Date(row.date).toLocaleDateString('ar-EG')}</td>
-                    <td className="py-2 px-3">{row.receivedValue?.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3 text-xs">{receiptDateOf(row) ? new Date(receiptDateOf(row) as string).toLocaleDateString('ar-EG') : '-'}</td>
+                    <td className="py-2 px-3">{receivedValueOf(row).toLocaleString('ar-EG')}</td>
                     <td className="py-2 px-3"><Badge variant={statusVariant[row.status] as 'default' | 'destructive' | 'secondary'}>{statusLabels[row.status] || row.status}</Badge></td>
                     <td className="py-2 px-3">
                       <div className="flex items-center gap-1.5">
-                        {row.status === 'received' && canReceive && (
+                        {(row.status === 'received' || row.status === 'draft') && canReceive && (
                           <Button variant="default" size="sm" onClick={() => void postGRN(row)}><Send className="h-3.5 w-3.5 ml-1" /> حساب</Button>
                         )}
-                        {row.status === 'received' && canCancel && (
+                        {(row.status === 'received' || row.status === 'draft') && canCancel && (
                           <Button variant="destructive" size="sm" onClick={() => setCancelTarget(row)}><XCircle className="h-3.5 w-3.5 ml-1" /> إلغاء</Button>
                         )}
                       </div>
