@@ -14,6 +14,7 @@ import {
 } from '../services/visitService';
 import { createInvoiceFromVisit } from '../services/invoiceService';
 import { assertDoctorPatientAccess } from '../services/careAccess';
+import { consultationQueueFilter } from '../utils/consultationQueue';
 
 /**
  * Doctors may open a patient's record only when a care relationship exists:
@@ -436,16 +437,9 @@ export const getConsultationQueue = async (req: AuthRequest, res: Response, next
       return;
     }
 
-    const today = new Date();
-    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
-
-    const queue = await Appointment.find({
-      doctor: doctor._id,
-      date: { $gte: start, $lt: end },
-      status: { $nin: ['cancelled', 'rejected', 'completed', 'rescheduled', 'no_show'] },
-    })
+    /* Same filter the dashboard's "waiting to be seen" card counts, so the
+       number and this list cannot drift apart. */
+    const queue = await Appointment.find(consultationQueueFilter(doctor._id))
       .populate({ path: 'patient', populate: { path: 'user', select: 'name phone avatar dateOfBirth gender mrn' } })
       .select('-treatment')
       .sort({ startTime: 1 });

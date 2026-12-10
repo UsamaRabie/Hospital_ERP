@@ -1,5 +1,8 @@
 import 'express-async-errors';
 import 'dotenv/config';
+/* Fixes the process timezone before anything else runs, so every day boundary
+   is computed in the hospital's zone whatever the host is set to. */
+import './config/timezone';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';

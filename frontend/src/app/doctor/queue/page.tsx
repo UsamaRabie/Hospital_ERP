@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { visitApi, prescriptionApi, appointmentApi } from '@/lib/api';
+import ErrorState from '@/components/shared/ErrorState';
 import type { IPrescription } from '@/types';
 import toast from 'react-hot-toast';
 import { ClipboardList, Stethoscope, Pill, PlayCircle, ArrowLeftCircle } from 'lucide-react';
@@ -45,6 +46,7 @@ export default function ConsultationQueuePage() {
   const router = useRouter();
   const [queue, setQueue] = useState<QueueEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [visitModal, setVisitModal] = useState<QueueEntry | null>(null);
   const [rxModal, setRxModal] = useState<QueueEntry | null>(null);
   const [saving, setSaving] = useState(false);
@@ -58,9 +60,10 @@ export default function ConsultationQueuePage() {
 
   const loadQueue = useCallback(() => {
     setLoading(true);
+    setError(null);
     visitApi.getQueue()
       .then((res) => setQueue(res.data.queue))
-      .catch(() => {})
+      .catch((e) => setError(typeof e === 'string' ? e : e?.message || 'تعذر الاتصال بالخادم'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -138,6 +141,8 @@ export default function ConsultationQueuePage() {
 
         {loading ? (
           <Card><CardContent className="p-10 text-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" /></CardContent></Card>
+        ) : error ? (
+          <ErrorState message={error} onRetry={loadQueue} title="تعذر تحميل طابور الكشوفات" />
         ) : queue.length === 0 ? (
           <Card><CardContent className="p-10 text-center text-muted-foreground">لا يوجد مرضى في طابور اليوم</CardContent></Card>
         ) : (

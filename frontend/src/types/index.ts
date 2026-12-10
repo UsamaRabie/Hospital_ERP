@@ -375,6 +375,8 @@ export interface DoctorStats {
   noShowAppointments: number;
   totalPatients: number;
   todayAppointments: number;
+  /* Today's patients still waiting to be seen — the same set /visits/queue lists. */
+  todayWaiting: number;
   monthlyCompletedVisits: { _id: { year: number; month: number }; count: number }[];
   thisMonth: {
     completed: number;

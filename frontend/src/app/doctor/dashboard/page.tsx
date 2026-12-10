@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/shared/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useAppSelector } from '@/hooks/redux';
+import ErrorState from '@/components/shared/ErrorState';
 import { doctorApi } from '@/lib/api';
 import type { DoctorStats } from '@/types';
 import {
@@ -17,17 +18,24 @@ export default function DoctorDashboardPage() {
   const user = useAppSelector((state) => state.auth.user);
   const [stats, setStats] = useState<DoctorStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
     doctorApi.getStats()
       .then((res) => setStats(res.data.stats))
-      .catch(() => {})
+      .catch((e) => setError(typeof e === 'string' ? e : e?.message || 'تعذر الاتصال بالخادم'))
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
   const cards = [
     { label: 'مواعيد اليوم', value: stats?.todayAppointments ?? 0, icon: <CalendarClock className="h-5 w-5" />, href: '/doctor/queue' },
-    { label: 'بانتظار الكشف', value: stats?.confirmedAppointments ?? 0, icon: <ClipboardList className="h-5 w-5" />, href: '/doctor/queue' },
+    { label: 'بانتظار الكشف', value: stats?.todayWaiting ?? 0, icon: <ClipboardList className="h-5 w-5" />, href: '/doctor/queue' },
     { label: 'كشوفات هذا الشهر', value: stats?.thisMonth?.completed ?? 0, icon: <CalendarCheck className="h-5 w-5" /> },
     { label: 'إجمالي المرضى', value: stats?.totalPatients ?? 0, icon: <Users className="h-5 w-5" />, href: '/patients' },
     { label: 'مرضى جدد (الشهر)', value: stats?.thisMonth?.newPatients ?? 0, icon: <TrendingUp className="h-5 w-5" /> },
@@ -48,6 +56,8 @@ export default function DoctorDashboardPage() {
               <Card key={i}><CardContent className="p-6"><div className="animate-pulse h-16 bg-muted rounded" /></CardContent></Card>
             ))}
           </div>
+        ) : error || !stats ? (
+          <ErrorState message={error || undefined} onRetry={load} />
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">

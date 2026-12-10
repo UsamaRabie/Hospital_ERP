@@ -4,6 +4,7 @@ import User from '../models/User';
 import Appointment from '../models/Appointment';
 import { AuthRequest } from '../types';
 import { resolveDoctorForUser } from '../utils/doctorResolver';
+import { consultationQueueFilter, todayWindow } from '../utils/consultationQueue';
 import { getRangeAvailability } from '../services/appointmentEngine';
 import { escapeRegexSafe } from '../utils/helpers';
 
@@ -304,6 +305,7 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
       thisMonthCompleted,
       lastMonthCompleted,
       allCompleted,
+      todayWaiting,
     ] = await Promise.all([
       Appointment.countDocuments({ doctor: doctor._id }),
       Appointment.countDocuments({ doctor: doctor._id, status: 'completed' }),
@@ -319,6 +321,9 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
       Appointment.find({ doctor: doctor._id, status: 'completed', date: { $gte: startOfMonth } }).lean(),
       Appointment.find({ doctor: doctor._id, status: 'completed', date: { $gte: startOfLastMonth, $lte: endOfLastMonth } }).lean(),
       Appointment.find({ doctor: doctor._id, status: 'completed' }).select('patient familyMemberId date').lean(),
+      /* "Waiting to be seen today": the queue's own filter, not every confirmed
+         appointment ever recorded. */
+      Appointment.countDocuments(consultationQueueFilter(doctor._id)),
     ]);
 
     // NOTE: No financial figures (revenue/earnings) are exposed to doctors.
@@ -339,10 +344,7 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
     const newPersonsThisMonth = [...thisMonthKeys].filter((k) => !allBeforeKeys.has(k)).length;
     const returningPersonsThisMonth = thisMonthKeys.size - newPersonsThisMonth;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const { start: today, end: tomorrow } = todayWindow();
 
     const todayAppointments = await Appointment.countDocuments({
       doctor: doctor._id,
@@ -357,6 +359,8 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
         completedAppointments,
         pendingAppointments,
         confirmedAppointments,
+        /* Today's patients waiting to be seen, same filter as /visits/queue. */
+        todayWaiting,
         cancelledAppointments,
         noShowAppointments,
         totalPatients: allPersonKeys,

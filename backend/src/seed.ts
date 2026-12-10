@@ -1,3 +1,6 @@
+/* The day markers written here are local midnights, so the seed has to use the
+   same zone the API reads them back in. Must stay the first import. */
+import './config/timezone';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import User from './models/User';
