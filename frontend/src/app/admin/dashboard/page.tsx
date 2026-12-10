@@ -8,10 +8,27 @@ import { StatCard } from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { auditApi, dashboardApi } from '@/lib/api';
+import { auditApi, dashboardApi, invoicesApi } from '@/lib/api';
 import { useAppSelector } from '@/hooks/redux';
 import { normalizeRole, hasAnyPermission, hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { formatPrice, formatArabicDate } from '@/lib/utils';
+
+interface InvoiceRow {
+  _id: string;
+  invoiceNumber?: string;
+  patient?: { name?: string; user?: { name?: string } };
+  total?: number;
+  status?: string;
+  createdAt?: string;
+}
+
+const INVOICE_STATUS: Record<string, string> = {
+  draft: 'مسودة',
+  issued: 'صادرة',
+  partially_paid: 'مدفوعة جزئياً',
+  paid: 'مدفوعة',
+  cancelled: 'ملغاة',
+};
 
 interface AuditRow {
   _id: string;
@@ -66,6 +83,7 @@ export default function AdminDashboardPage() {
   const [summary, setSummary] = useState<AdminDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [activity, setActivity] = useState<AuditRow[]>([]);
+  const [latestInvoices, setLatestInvoices] = useState<InvoiceRow[]>([]);
 
   useEffect(() => {
     dashboardApi.getSummary()
@@ -77,6 +95,19 @@ export default function AdminDashboardPage() {
   /* The audit trail is the hospital's own record of what just happened, so the
      dashboard shows the real last actions instead of leaving the space under
      the cards empty. */
+  /* the newest invoices the hospital issued, so the money side of the day is
+     visible next to the audit trail */
+  useEffect(() => {
+    if (!hasPermission(user?.permissions, PERMISSIONS.INVOICES_VIEW)) return;
+    invoicesApi
+      .list({ limit: 5 })
+      .then((res) => {
+        const body = res.data as { invoices?: InvoiceRow[]; data?: InvoiceRow[] };
+        setLatestInvoices((body.invoices ?? body.data ?? []).slice(0, 5));
+      })
+      .catch(() => {});
+  }, [user?.permissions]);
+
   useEffect(() => {
     if (!hasPermission(user?.permissions, PERMISSIONS.AUDIT_VIEW)) return;
     auditApi
@@ -139,6 +170,34 @@ export default function AdminDashboardPage() {
                           <td className="p-3">{actionLabel(row.action)}</td>
                           <td className="p-3 text-muted-foreground">{row.resource}</td>
                           <td className="p-3 text-muted-foreground">{row.ip || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+            )}
+
+            {latestInvoices.length > 0 && (
+              <Card>
+                <CardHeader><CardTitle className="text-base">آخر الفواتير</CardTitle></CardHeader>
+                <CardContent className="p-0">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/50 text-muted-foreground">
+                      <tr>
+                        <th className="text-right p-3 font-medium">رقم الفاتورة</th>
+                        <th className="text-right p-3 font-medium">المريض</th>
+                        <th className="text-right p-3 font-medium">الحالة</th>
+                        <th className="text-right p-3 font-medium">الإجمالي</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {latestInvoices.map((inv) => (
+                        <tr key={inv._id} className="border-t">
+                          <td className="p-3 font-mono text-xs">{inv.invoiceNumber || '—'}</td>
+                          <td className="p-3">{inv.patient?.user?.name || inv.patient?.name || '—'}</td>
+                          <td className="p-3 text-muted-foreground">{INVOICE_STATUS[String(inv.status)] || inv.status || '—'}</td>
+                          <td className="p-3">{formatPrice(Number(inv.total || 0))}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -420,6 +420,64 @@ export async function listPRs(filters: {
 
 /* ─── Purchase Order lifecycle ───────────────────────────────────────────── */
 
+
+/* ─── Budget commitment ────────────────────────────────────────────────────
+   A purchase order spends money the department already set aside. Issuing the
+   order commits its total against that department's active budget, cancelling
+   it releases the commitment, and closing a fully received order turns the
+   commitment into actual spend. Without this the budget screen showed a full
+   allocation next to orders that had already been placed. */
+async function budgetForPO(po: { request?: unknown }) {
+  const query: Record<string, unknown> = { status: 'active' };
+  if (po.request) {
+    const pr = await PurchaseRequest.findById(po.request as string).select('department branch').lean();
+    if (pr?.department) query.department = pr.department;
+    if (pr?.branch) query.branch = pr.branch;
+  }
+  const exact = await ProcurementBudget.findOne(query);
+  if (exact) return exact;
+  /* fall back to any active budget: the hospital runs one fiscal-year budget
+     per branch, and an order must not escape it just because it has no PR */
+  return ProcurementBudget.findOne({ status: 'active' }).sort({ createdAt: -1 });
+}
+
+async function moveBudget(po: any, from: 'committedAmount' | 'spentAmount' | null, to: 'committedAmount' | 'spentAmount' | null, req?: any) {
+  const budget = await budgetForPO(po);
+  const amount = round2(Number(po.totals?.total || 0));
+  if (!budget || !amount) return null;
+
+  const current = {
+    committedAmount: round2(Number(budget.committedAmount || 0)),
+    spentAmount: round2(Number(budget.spentAmount || 0)),
+  };
+  const next = { ...current };
+  if (from) next[from] = round2(Math.max(current[from] - amount, 0));
+  if (to) next[to] = round2(current[to] + amount);
+
+  await ProcurementBudget.updateOne(
+    { _id: budget._id },
+    { $set: { committedAmount: next.committedAmount, spentAmount: next.spentAmount } }
+  );
+
+  const allocated = round2(Number(budget.allocatedAmount || 0));
+  const overBudget = allocated > 0 && next.committedAmount + next.spentAmount > allocated;
+  await logProcurementAudit(req, {
+    action: 'procurement.budget_updated',
+    resource: 'ProcurementBudget',
+    resourceId: String(budget._id),
+    metadata: {
+      poNumber: po.poNumber,
+      amount,
+      releasedFrom: from,
+      movedTo: to,
+      committedAmount: next.committedAmount,
+      spentAmount: next.spentAmount,
+      overBudget,
+    },
+  });
+  return { committedAmount: next.committedAmount, spentAmount: next.spentAmount, overBudget };
+}
+
 export async function createPO(input: {
   supplierId: string;
   lines: POLineInput[];
@@ -501,6 +559,9 @@ export async function issuePO(id: string, issuedBy: string, req?: any) {
   po.issuedAt = new Date();
   await po.save();
 
+  /* the money is now committed to this order */
+  await moveBudget(po, null, 'committedAmount', req);
+
   await logProcurementAudit(req, {
     action: 'procurement.po_issued',
     resource: 'PurchaseOrder',
@@ -526,8 +587,12 @@ export async function cancelPO(id: string, cancelledBy: string, reason: string, 
     throw new AppError(409, 'لا يمكن إلغاء أمر شراء تم استلام بضاعة منه', 'CANNOT_CANCEL_RECEIVED_PO');
   }
 
+  const wasCommitted = po.status === 'issued';
   po.status = 'cancelled';
   await po.save();
+
+  /* an order that never reached the supplier had not committed anything */
+  if (wasCommitted) await moveBudget(po, 'committedAmount', null, req);
 
   await logProcurementAudit(req, {
     action: 'procurement.po_cancelled',
@@ -556,6 +621,9 @@ export async function closePO(id: string, req?: any) {
   po.status = 'closed';
   po.closedAt = new Date();
   await po.save();
+
+  /* fully received: the commitment becomes real spend */
+  await moveBudget(po, 'committedAmount', 'spentAmount', req);
 
   await logProcurementAudit(req, {
     action: 'procurement.po_closed',
