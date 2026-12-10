@@ -9,6 +9,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { authApi, adminApi, hospitalApi } from '@/lib/api';
 import { useAppSelector } from '@/hooks/redux';
 import { hasAnyPermission, PERMISSIONS } from '@/lib/permissions';
+import { refreshHospitalNames } from '@/lib/useHospitalName';
 import { Save, Camera, Lock, CheckCircle, AlertCircle, MessageSquare, Building2, Clock, Bell, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -169,6 +170,8 @@ export default function AdminSettingsPage() {
         publicInfo: hs.publicInfo,
       });
       toast.success('تم حفظ إعدادات المستشفى');
+      /* the name is printed in the header, footer and receipts */
+      refreshHospitalNames();
       loadHospitalSettings();
     } catch { /* handled */ }
     finally { setSavingHospital(false); }

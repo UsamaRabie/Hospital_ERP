@@ -81,6 +81,7 @@ export function getRoleHome(role?: string): string {
     case 'radiology_technician':
       return '/radiology/queue';
     case 'pharmacist':
+      return '/pharmacy/dispensing';
     case 'inventory_manager':
       return '/admin/inventory';
     case 'cashier':

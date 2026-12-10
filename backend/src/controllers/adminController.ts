@@ -8,6 +8,7 @@ import SystemSettings from '../models/SystemSettings';
 import { AuthRequest } from '../types';
 import { invalidateCache } from '../utils/whatsapp';
 import { escapeRegexSafe } from '../utils/helpers';
+import { createStaffAccount } from '../services/staffAccountService';
 
 export const getDashboardStats = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -179,10 +180,41 @@ export const getAllUsers = async (req: AuthRequest, res: Response, next: NextFun
 
     const total = await User.countDocuments(query);
 
+    /* Doctor accounts created from this screen start with an empty profile; the
+       list flags them so the admin can see what is still to be filled in. */
+    const doctorUserIds = users.filter((u) => u.role === 'doctor').map((u) => u._id);
+    const doctorByUser = new Map<string, { specialty?: string; department?: unknown }>();
+    if (doctorUserIds.length > 0) {
+      const doctors = await Doctor.find({ user: { $in: doctorUserIds } }).select('user specialty department');
+      for (const doc of doctors) doctorByUser.set(String(doc.user), doc.toObject() as never);
+    }
+
     res.json({
       success: true,
-      users,
+      users: users.map((u) => {
+        const plain = u.toObject() as Record<string, unknown>;
+        if (u.role === 'doctor') {
+          const profile = doctorByUser.get(String(u._id));
+          plain.doctorProfileIncomplete = !profile || !String(profile.specialty || '').trim();
+        }
+        return plain;
+      }),
       pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/* POST /api/admin/users — the hospital admin creates a login for any staff role.
+   The service owns validation and the employee/doctor side records. */
+export const createUser = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const created = await createStaffAccount(req, req.body || {});
+    res.status(201).json({
+      success: true,
+      message: 'تم إنشاء حساب المستخدم بنجاح',
+      ...created,
     });
   } catch (error) {
     next(error);

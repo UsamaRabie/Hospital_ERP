@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { HOSPITAL_NAME } from '@/lib/branding';
+import { useHospitalNames } from '@/lib/useHospitalName';
 import { useRouter } from 'next/navigation';
 import { Menu, Bell, Moon, Sun, LogOut, User, ChevronDown, CheckCheck, CalendarClock, MessageSquare, Star, Info } from 'lucide-react';
 import { useAppSelector, useAppDispatch } from '@/hooks/redux';
@@ -26,6 +27,7 @@ const notifIcons: Record<string, any> = {
 export function Header() {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const { ar: hospitalName } = useHospitalNames();
   const { user } = useAppSelector((state) => state.auth);
   const { notifications, unreadCount, loading } = useAppSelector((state) => state.notifications);
   const dispatch = useAppDispatch();
@@ -88,7 +90,7 @@ export function Header() {
               <span className="text-white text-sm font-bold">DZ</span>
             </div>
             <span className="text-lg font-bold text-primary hidden sm:inline">
-              {HOSPITAL_NAME}
+              {hospitalName}
             </span>
           </Link>
         </div>

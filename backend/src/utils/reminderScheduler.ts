@@ -1,10 +1,10 @@
 import Appointment from '../models/Appointment';
 import Notification from '../models/Notification';
 import { logger } from './logger';
-import { HOSPITAL_NAME_AR } from '../config/branding';
 import { formatArabicDate, formatTime12h } from './helpers';
 import { sendWhatsAppMessage } from './whatsapp';
-import { sendTelegramMessage, sendAppointmentCompletedMessage } from './telegramBot';
+import { sendTelegramMessage } from './telegramBot';
+import { getHospitalNames } from '../services/hospitalBranding';
 
 function buildReminderMessage(doctorName: string, formattedDate: string, time12h: string, queueNumber?: number): string {
   const queueLine = queueNumber ? `📌 رقم دورك: ${queueNumber}` : '';
@@ -18,38 +18,40 @@ function buildReminderMessage(doctorName: string, formattedDate: string, time12h
   ].filter(Boolean).join('\n');
 }
 
-export async function autoCompletePastAppointments(): Promise<void> {
+/* An appointment that passes its end time without being attended is closed as
+   «لم يحضر» (no_show) — not silently «مكتمل». Only the states a patient can
+   still be waiting in are touched; a checked-in or in-consultation appointment
+   is left to the doctor's clinical path, and a completed one is already closed
+   by the visit flow. */
+export async function autoCloseMissedAppointments(): Promise<void> {
   try {
     const now = new Date();
 
-    const pending = await Appointment.find({
+    const open = await Appointment.find({
       status: { $in: ['pending', 'confirmed'] },
+      date: { $lte: now },
     })
       .populate({ path: 'patient', populate: { path: 'user', select: 'name telegramChatId' } })
       .populate({ path: 'doctor', populate: { path: 'user', select: 'name' } });
 
-    for (const apt of pending) {
+    for (const apt of open) {
       const aptEndDateTime = new Date(apt.date);
       const [eh, em] = apt.endTime.split(':').map(Number);
       aptEndDateTime.setHours(eh, em, 0, 0);
 
       if (aptEndDateTime > now) continue;
 
-      apt.status = 'completed';
+      apt.status = 'no_show';
       await apt.save();
 
       const doctorName = (apt.doctor as any)?.user?.name || 'الطبيب';
       const patientUser = (apt.patient as any)?.user;
 
-      if (patientUser?.telegramChatId) {
-        sendAppointmentCompletedMessage(patientUser.telegramChatId, doctorName, new Date(apt.date));
-      }
-
       if (patientUser?._id) {
         await Notification.create({
           user: patientUser._id,
-          title: 'اكتمال الكشف',
-          message: `تم اكتمال كشفك مع د. ${doctorName} تلقائياً`,
+          title: 'لم يحضر الموعد',
+          message: `تم إغلاق موعدك مع د. ${doctorName} كـ «لم يحضر» لعدم تسجيل الحضور`,
           type: 'appointment',
           relatedId: apt._id.toString(),
         });
@@ -59,15 +61,15 @@ export async function autoCompletePastAppointments(): Promise<void> {
       if (doctorUser?._id) {
         await Notification.create({
           user: doctorUser._id,
-          title: 'اكتمال كشف',
-          message: `تم اكتمال كشف المريض ${patientUser?.name || ''} تلقائياً`,
+          title: 'لم يحضر الموعد',
+          message: `الموعد مع المريض ${patientUser?.name || ''} أُغلق كـ «لم يحضر» لعدم تسجيل الحضور`,
           type: 'appointment',
           relatedId: apt._id.toString(),
         });
       }
     }
   } catch (error) {
-    logger.error('[AutoComplete] error', { message: error instanceof Error ? error.message : String(error) });
+    logger.error('[AutoCloseMissed] error', { message: error instanceof Error ? error.message : String(error) });
   }
 }
 
@@ -79,6 +81,9 @@ export async function checkAndSendReminders(): Promise<void> {
 
     const startOfToday = new Date(now);
     startOfToday.setHours(0, 0, 0, 0);
+
+    /* Name the hospital admin set in settings, not the .env default */
+    const hospitalName = (await getHospitalNames()).ar;
 
     const upcoming = await Appointment.find({
       status: { $in: ['pending', 'confirmed'] },
@@ -109,7 +114,7 @@ export async function checkAndSendReminders(): Promise<void> {
 
       // 24-hour reminder
       if (diffHours > 23 && diffHours < 25 && !apt.reminded24h) {
-        const waMsg = `${HOSPITAL_NAME_AR}:\nتذكير بموعدك مع د. ${doctorName}\n📅 ${formattedDate}\n⏰ ${time12h}\n\nيرجى الالتزام بالموعد.`;
+        const waMsg = `${hospitalName}:\nتذكير بموعدك مع د. ${doctorName}\n📅 ${formattedDate}\n⏰ ${time12h}\n\nيرجى الالتزام بالموعد.`;
         if (patientPhone) await sendWhatsAppMessage(patientPhone, waMsg);
         if (tgChatId) await sendTelegramMessage(tgChatId, buildReminderMessage(doctorName, formattedDate, time12h, apt.queueNumber));
         await Notification.create({
@@ -125,7 +130,7 @@ export async function checkAndSendReminders(): Promise<void> {
 
       // 2-hour reminder
       if (diffHours > 1.8 && diffHours < 2.2 && !apt.reminded2h) {
-        const waMsg = `${HOSPITAL_NAME_AR}:\nموعدك مع د. ${doctorName} بعد ساعتين\n⏰ ${time12h}\n📍 رقم دورك: ${apt.queueNumber || '--'}\n\nنتمنى لك زيارة موفقة.`;
+        const waMsg = `${hospitalName}:\nموعدك مع د. ${doctorName} بعد ساعتين\n⏰ ${time12h}\n📍 رقم دورك: ${apt.queueNumber || '--'}\n\nنتمنى لك زيارة موفقة.`;
         if (patientPhone) await sendWhatsAppMessage(patientPhone, waMsg);
         if (tgChatId) {
           const tgMsg = [
@@ -151,7 +156,7 @@ export async function checkAndSendReminders(): Promise<void> {
 
       // 1-hour reminder
       if (diffHours > 0.8 && diffHours < 1.2 && !apt.reminded1h) {
-        const waMsg = `${HOSPITAL_NAME_AR}:\nموعدك مع د. ${doctorName} بعد ساعة!\n⏰ ${time12h}\n🎯 رقم دورك في الكشف: ${apt.queueNumber || '--'}\n\nيرجى التواجد في الموعد.`;
+        const waMsg = `${hospitalName}:\nموعدك مع د. ${doctorName} بعد ساعة!\n⏰ ${time12h}\n🎯 رقم دورك في الكشف: ${apt.queueNumber || '--'}\n\nيرجى التواجد في الموعد.`;
         if (patientPhone) await sendWhatsAppMessage(patientPhone, waMsg);
         if (tgChatId) {
           const tgMsg = [
@@ -190,10 +195,10 @@ let intervalId: NodeJS.Timeout | null = null;
 
 export function startReminderScheduler(): void {
   logger.info('[ReminderScheduler] started (checking every 60s)');
-  autoCompletePastAppointments();
+  autoCloseMissedAppointments();
   checkAndSendReminders();
   intervalId = setInterval(() => {
-    autoCompletePastAppointments();
+    autoCloseMissedAppointments();
     checkAndSendReminders();
   }, 60 * 1000);
 }

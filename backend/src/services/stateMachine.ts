@@ -32,7 +32,9 @@ export const TRANSITIONS: Record<
     permission: PERMISSIONS.APPOINTMENTS_CHECKIN,
   },
   [AppointmentStatus.NO_SHOW]: {
-    from: [AppointmentStatus.CONFIRMED, AppointmentStatus.CHECKED_IN],
+    /* Pending included so a staff no-show matches what the daily sweep does to
+       an appointment that passed unattended (pending -> no_show). */
+    from: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED, AppointmentStatus.CHECKED_IN],
     permission: PERMISSIONS.APPOINTMENTS_NOSHOW,
   },
   [AppointmentStatus.IN_CONSULTATION]: {

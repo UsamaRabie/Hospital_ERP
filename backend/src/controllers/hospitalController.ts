@@ -6,6 +6,7 @@ import HospitalSettings from '../models/HospitalSettings';
 import { AuthRequest } from '../types';
 import { PERMISSIONS } from '../constants/permissions';
 import { logAudit } from '../services/auditService';
+import { invalidateHospitalBranding } from '../services/hospitalBranding';
 
 /* ============ DEPARTMENTS ============ */
 
@@ -290,6 +291,9 @@ export const updateHospitalSettings = async (req: AuthRequest, res: Response, ne
     }
     settings.updatedBy = req.user?.id as any;
     await settings.save();
+    /* The name is printed app-wide and on receipts: drop the cached value so the
+       next read already shows the new one. */
+    invalidateHospitalBranding();
     await logAudit(req, { action: 'hospital.settings_update', resource: 'HospitalSettings', resourceId: settings._id.toString() });
     res.json({ success: true, settings });
   } catch (error) {

@@ -6,7 +6,7 @@ import { AuthRequest } from '../types';
 import { AppError } from '../services/invoiceService';
 import { reverseCollection } from '../services/paymentService';
 import { logAudit } from '../services/auditService';
-import { HOSPITAL_NAME_AR } from '../config/branding';
+import { getHospitalNames } from '../services/hospitalBranding';
 
 export const listPayments = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -108,13 +108,16 @@ export const getReceipt = async (req: AuthRequest, res: Response, next: NextFunc
 
     const patientUser = (payment.patient as unknown as { user?: { name?: string; phone?: string } }).user;
     const mrn = (payment.patient as unknown as { mrn?: string }).mrn || '';
+    /* Receipt prints the name the hospital admin set in settings; the env
+       override stays available for a receipt-specific display name. */
+    const hospitalName = process.env.HOSPITAL_DISPLAY_NAME || (await getHospitalNames()).ar;
 
     res.json({
       success: true,
       receipt: {
         receiptNumber: payment.receiptNumber || payment.paymentNumber,
         issuedAt: new Date().toISOString(),
-        hospitalName: process.env.HOSPITAL_DISPLAY_NAME || HOSPITAL_NAME_AR,
+        hospitalName,
         currency: payment.currency,
         invoiceNumber: (payment.invoice as unknown as { invoiceNumber?: string })?.invoiceNumber,
         patientName: patientUser?.name || '',

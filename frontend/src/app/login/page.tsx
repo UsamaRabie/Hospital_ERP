@@ -12,7 +12,7 @@ import { login, googleAuth } from '@/store/slices/authSlice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import toast from 'react-hot-toast';
-import { HOSPITAL_NAME_AR } from '@/lib/brand';
+import { useHospitalNames } from '@/lib/useHospitalName';
 
 declare global {
   interface Window { google?: any; }
@@ -35,6 +35,7 @@ function getHomeRedirect(role?: string): string {
 }
 
 export default function LoginPage() {
+  const { ar: hospitalName } = useHospitalNames();
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -126,7 +127,7 @@ export default function LoginPage() {
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl">❤️</div>
         </div>
         <div className="text-center text-white relative z-10">
-          <h2 className="text-4xl font-bold mb-4">{HOSPITAL_NAME_AR}</h2>
+          <h2 className="text-4xl font-bold mb-4">{hospitalName}</h2>
           <p className="text-xl text-white/70">نظام إدارة المستشفى المتكامل</p>
           <p className="text-white/50 mt-2 max-w-md">المواعيد، الملفات الطبية، الفواتير، والخزينة — في مكان واحد</p>
         </div>

@@ -1,8 +1,11 @@
+'use client';
+
 import Link from 'next/link';
-import { HOSPITAL_NAME } from '@/lib/branding';
+import { useHospitalNames } from '@/lib/useHospitalName';
 import { Globe, Linkedin, Github, Mail, Heart, MessageCircle } from 'lucide-react';
 
 export function Footer() {
+  const { ar: hospitalName } = useHospitalNames();
   return (
     <footer className="border-t bg-background">
       <div className="max-w-7xl mx-auto px-4 py-12 md:py-16">
@@ -10,10 +13,10 @@ export function Footer() {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <span className="text-3xl">🩺</span>
-              <span className="text-xl font-bold text-primary">{HOSPITAL_NAME}</span>
+              <span className="text-xl font-bold text-primary">{hospitalName}</span>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed">
-              {HOSPITAL_NAME}: نظام متكامل لإدارة المستشفى: المواعيد والزيارات والفواتير والصيدلية والمخزون والموارد البشرية والحسابات.
+              {hospitalName}: نظام متكامل لإدارة المستشفى: المواعيد والزيارات والفواتير والصيدلية والمخزون والموارد البشرية والحسابات.
             </p>
           </div>
 
@@ -60,7 +63,7 @@ export function Footer() {
 
         <div className="mt-10 pt-6 border-t text-center text-sm text-muted-foreground">
           <p className="flex items-center justify-center gap-1">
-            © {new Date().getFullYear()} {HOSPITAL_NAME}. جميع الحقوق محفوظة. صمم وطور بواسطة
+            © {new Date().getFullYear()} {hospitalName}. جميع الحقوق محفوظة. صمم وطور بواسطة
             <a href="https://portfolio-usamarabie.netlify.app/" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline inline-flex items-center gap-1">
               <Heart className="h-3.5 w-3.5 fill-red-500 text-red-500" /> أسامة ربيع
             </a>

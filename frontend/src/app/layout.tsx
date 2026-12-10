@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Providers } from '@/components/shared/Providers';
 import { HOSPITAL_NAME } from '@/lib/branding';
-import { HOSPITAL_NAME_AR } from '@/lib/brand';
+import { HOSPITAL_NAME_AR } from '@/lib/branding';
 
 export const metadata: Metadata = {
   title: `${HOSPITAL_NAME} | نظام إدارة المستشفى`,

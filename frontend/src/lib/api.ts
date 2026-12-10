@@ -238,6 +238,14 @@ export const adminApi = {
     api.get('/admin/patients', { params }),
   getAllUsers: (params?: Record<string, string | number>) =>
     api.get('/admin/users', { params }),
+  /* Hospital admin creates a login for any staff role */
+  createUser: (data: {
+    name: string;
+    email: string;
+    password: string;
+    role: string;
+    phone?: string;
+  }) => api.post('/admin/users', data),
   getAnalytics: () => api.get('/admin/analytics'),
   getSettings: () => api.get('/admin/settings'),
   updateSettings: (data: any) => api.put('/admin/settings', data),
@@ -709,6 +717,25 @@ export const supplierSettlementApi = {
 export const medicationApi = {
   list: (params?: Record<string, string | number | undefined>) => api.get('/medications', { params }),
   get: (id: string) => api.get(`/medications/${id}`),
+  create: (data: Record<string, unknown>) => api.post('/medications', data),
+  update: (id: string, data: Record<string, unknown>) => api.put(`/medications/${id}`, data),
+  archive: (id: string) => api.patch(`/medications/${id}/archive`),
+};
+
+/* ================= Pharmacy operations (queue, dispensing, history) ================= */
+
+export const pharmacyApi = {
+  queue: (params?: Record<string, string | number | undefined>) =>
+    api.get('/pharmacy/queue', { params }),
+  dispensing: (params?: Record<string, string | number | undefined>) =>
+    api.get('/pharmacy/dispensing', { params }),
+  getDispensing: (id: string) => api.get(`/pharmacy/dispensing/${id}`),
+  dispense: (
+    prescriptionId: string,
+    data: { lines: { itemId: string; quantity: number }[]; idempotencyKey?: string; notes?: string }
+  ) => api.post(`/pharmacy/prescriptions/${prescriptionId}/dispense`, data),
+  cancelDispensing: (id: string, reason?: string) =>
+    api.post(`/pharmacy/dispensing/${id}/cancel`, { reason }),
 };
 
 export const inpatientApi = {

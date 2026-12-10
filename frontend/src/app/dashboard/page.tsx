@@ -15,10 +15,11 @@ import { appointmentApi } from '@/lib/api';
 import { formatArabicDate, formatTime12h, translateStatus, getStatusColor } from '@/lib/utils';
 import { IAppointment } from '@/types';
 import Link from 'next/link';
-import { HOSPITAL_NAME_AR } from '@/lib/brand';
+import { useHospitalNames } from '@/lib/useHospitalName';
 
 /* ERP: patient-only home. Staff/doctor/admin roles have dedicated dashboards. */
 export default function DashboardPage() {
+  const { ar: hospitalName } = useHospitalNames();
   const { user } = useAppSelector((state) => state.auth);
   const router = useRouter();
   const [appointments, setAppointments] = useState<IAppointment[]>([]);
@@ -52,7 +53,7 @@ export default function DashboardPage() {
   return (
     <DashboardLayout allowedRoles={['patient']}>
       <div className="space-y-8">
-        <div><h1 className="text-3xl font-bold">لوحة التحكم</h1><p className="text-muted-foreground mt-1">مرحباً بك في منصة {HOSPITAL_NAME_AR}</p></div>
+        <div><h1 className="text-3xl font-bold">لوحة التحكم</h1><p className="text-muted-foreground mt-1">مرحباً بك في منصة {hospitalName}</p></div>
 
         {(() => {
           if (user?.phone) return null;

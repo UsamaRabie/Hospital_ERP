@@ -152,6 +152,9 @@ const adminNav: NavItem[] = [
   { label: 'الموظفون', href: '/employees', icon: <Briefcase className="h-[18px] w-[18px]" /> },
   { label: 'المالية', href: '/accountant/report', icon: <TrendingUp className="h-[18px] w-[18px]" /> },
   { label: 'المستخدمون', href: '/admin/users', icon: <Users className="h-[18px] w-[18px]" /> },
+  { label: 'صرف الروشتات', href: '/pharmacy/dispensing', icon: <Pill className="h-5 w-5" /> },
+  { label: 'سجل الصرف', href: '/pharmacy/dispensing/history', icon: <History className="h-5 w-5" /> },
+  { label: 'كتالوج الأدوية', href: '/pharmacy/medications', icon: <Pill className="h-5 w-5" /> },
   { label: 'سجل التدقيق', href: '/admin/audit', icon: <History className="h-[18px] w-[18px]" /> },
   { label: 'المخزون', href: '/admin/inventory', icon: <Package className="h-5 w-5" /> },
   { label: 'المستودعات', href: '/admin/inventory/warehouses', icon: <Warehouse className="h-5 w-5" /> },
@@ -197,8 +200,11 @@ const insuranceNav: NavItem[] = [
   { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
 ];
 
-/* Pharmacy — catalog and stock screens only; dispensing has no screen yet */
+/* Pharmacy — the dispensing console plus the catalog and stock screens */
 const pharmacistNav: NavItem[] = [
+  { label: 'صرف الروشتات', href: '/pharmacy/dispensing', icon: <Pill className="h-5 w-5" /> },
+  { label: 'سجل الصرف', href: '/pharmacy/dispensing/history', icon: <History className="h-5 w-5" /> },
+  { label: 'كتالوج الأدوية', href: '/pharmacy/medications', icon: <Pill className="h-5 w-5" /> },
   { label: 'الأصناف والأرصدة', href: '/admin/inventory', icon: <Package className="h-5 w-5" /> },
   { label: 'تنبيهات المخزون', href: '/admin/inventory/alerts', icon: <BarChart3 className="h-5 w-5" /> },
   { label: 'استلام البضائع', href: '/admin/procurement/receipts', icon: <PackageCheck className="h-5 w-5" /> },
