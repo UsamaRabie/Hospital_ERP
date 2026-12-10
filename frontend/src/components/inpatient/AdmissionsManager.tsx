@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
 import Pagination, { PaginationState } from '@/components/shared/Pagination';
 import AdmitModal from '@/components/inpatient/AdmitModal';
-import { inpatientApi, doctorApi, hrApi } from '@/lib/api';
+import { inpatientApi, doctorApi } from '@/lib/api';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
@@ -191,7 +191,7 @@ function AdmissionDetail({ id, onClose, onChanged, canAssignDoctor, canAssignNur
 }) {
   const [d, setD] = useState<Detail | null>(null);
   const [doctors, setDoctors] = useState<Array<{ _id: string; name: string }>>([]);
-  const [nurses, setNurses] = useState<Array<{ _id: string; name: string; employeeCode?: string }>>([]);
+  const [nurses, setNurses] = useState<Array<{ _id: string; name: string; role?: string }>>([]);
   const [attending, setAttending] = useState('');
   const [consulting, setConsulting] = useState('');
   const [nurse, setNurse] = useState('');
@@ -202,7 +202,7 @@ function AdmissionDetail({ id, onClose, onChanged, canAssignDoctor, canAssignNur
       const res = await inpatientApi.admission(id);
       setD(res.data as Detail);
       doctorApi.getAll({ limit: 200 }).then((r) => setDoctors(((r.data as { doctors?: Array<{ _id: string; name: string }> }).doctors) || [])).catch(() => undefined);
-      hrApi.employees({ limit: 200 }).then((r) => setNurses(((r.data as { employees?: Array<{ _id: string; name: string; employeeCode?: string }> }).employees) || [])).catch(() => undefined);
+      inpatientApi.staff().then((r) => setNurses(((r.data as { staff?: Array<{ _id: string; name: string; role: string }> }).staff || []).filter((x) => x.role === 'nurse'))).catch(() => undefined);
     } catch {
       toast.error('تعذر تحميل تفاصيل التنويم');
     }
@@ -280,7 +280,7 @@ function AdmissionDetail({ id, onClose, onChanged, canAssignDoctor, canAssignNur
             )}
             {canAssignNurse && (
               <div className="flex gap-2 items-end">
-                <Select label="الممرض" value={nurse} onChange={(e) => setNurse(e.target.value)} options={nurses.map((x) => ({ value: x._id, label: `${x.name}${x.employeeCode ? ` (${x.employeeCode})` : ''}` }))} />
+                <Select label="الممرض" value={nurse} onChange={(e) => setNurse(e.target.value)} options={nurses.map((x) => ({ value: x._id, label: x.name }))} />
                 <Select label="الدور" value={nurseRole} onChange={(e) => setNurseRole(e.target.value)} options={[{ value: 'assigned_nurse', label: 'مسند' }, { value: 'primary_nurse', label: 'أساسي' }]} />
                 <Button size="sm" onClick={assignNurse}>تعيين</Button>
               </div>

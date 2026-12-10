@@ -740,6 +740,9 @@ export const inpatientApi = {
   rejectRequest: (id: string, reason: string) => api.patch(`/inpatient/requests/${id}/reject`, { reason }),
   cancelRequest: (id: string) => api.patch(`/inpatient/requests/${id}/cancel`),
 
+  /* staff picker for the admission screens (name + role only) */
+  staff: () => api.get('/inpatient/staff'),
+
   /* admissions */
   admissions: (params?: Record<string, string | number | undefined>) => api.get('/inpatient/admissions', { params }),
   admission: (id: string) => api.get(`/inpatient/admissions/${id}`),

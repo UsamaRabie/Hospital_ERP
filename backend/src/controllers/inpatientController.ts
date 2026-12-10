@@ -6,6 +6,7 @@ import * as admSvc from '../services/inpatientAdmissionService';
 import * as clinSvc from '../services/inpatientClinicalService';
 import * as disSvc from '../services/inpatientDischargeService';
 import * as anSvc from '../services/inpatientAnalyticsService';
+import User from '../models/User';
 
 type H = (req: AuthRequest, res: Response, next: NextFunction) => Promise<void>;
 
@@ -209,3 +210,17 @@ export const censusAnalyticsHandler = wrap(async (req) =>
     ward: req.query.wardId as string | undefined,
   })
 );
+
+/* Staff picker for admission assignment. Returns name + role only, so the
+   admitting nurse or doctor never needs hr.employees.view (which would open
+   the whole employee file, salaries included). */
+export const listAssignableStaffHandler: H = async (_req, res) => {
+  const users = await User.find({ role: { $in: ['nurse', 'doctor'] }, isActive: true })
+    .select('name role')
+    .sort('name')
+    .limit(500);
+  res.json({
+    success: true,
+    staff: users.map((u: any) => ({ _id: u._id, name: u.name, role: u.role })),
+  });
+};

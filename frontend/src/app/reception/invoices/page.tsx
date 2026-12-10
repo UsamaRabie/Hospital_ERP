@@ -7,7 +7,7 @@ import { FileText } from 'lucide-react';
 /* Reception staff create/issue/collect — no cancellation (admin-only) */
 export default function ReceptionInvoicesPage() {
   return (
-    <DashboardLayout allowedRoles={['receptionist', 'nurse', 'hospital_admin']}>
+    <DashboardLayout allowedRoles={['receptionist', 'hospital_admin']}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="h-6 w-6 text-primary" /> فواتير الاستقبال</h1>

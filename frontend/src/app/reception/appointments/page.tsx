@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
 import { appointmentApi, visitApi, invoicesApi } from '@/lib/api';
+import { hasPermission, PERMISSIONS } from '@/lib/permissions';
+import { useAppSelector } from '@/hooks/redux';
 import type { IAppointment } from '@/types';
 import toast from 'react-hot-toast';
 import { CheckCircle2, XCircle, DoorOpen, UserX, CalendarX2, Banknote, FileText } from 'lucide-react';
@@ -34,6 +36,7 @@ export default function ReceptionAppointmentsPage() {
 
 function ReceptionAppointmentsInner() {
   const searchParams = useSearchParams();
+  const user = useAppSelector((s) => s.auth.user);
   const [appointments, setAppointments] = useState<IAppointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || '');
@@ -51,6 +54,11 @@ function ReceptionAppointmentsInner() {
   }, [statusFilter, dateFilter]);
 
   useEffect(() => { load(); }, [load]);
+
+  /* Money actions are hidden from roles that cannot perform them (nursing
+     checks patients in and out but never collects). */
+  const canRecordPayment = hasPermission(user?.permissions, PERMISSIONS.PAYMENTS_RECORD);
+  const canCreateInvoice = hasPermission(user?.permissions, PERMISSIONS.INVOICES_CREATE);
 
   const transition = async (id: string, status: string, extra?: any) => {
     try {
@@ -191,12 +199,12 @@ function ReceptionAppointmentsInner() {
                           <CalendarX2 className="h-4 w-4 ml-1" /> إلغاء
                         </Button>
                       )}
-                      {apt.status === 'completed' && !apt.isPaid && (
+                      {canCreateInvoice && apt.status === 'completed' && !apt.isPaid && (
                         <Button size="sm" variant="outline" onClick={() => generateVisitInvoice(apt._id)}>
                           <FileText className="h-4 w-4 ml-1" /> فاتورة الزيارة
                         </Button>
                       )}
-                      {apt.amount !== undefined && !apt.isPaid && !['cancelled', 'rejected'].includes(apt.status) && (
+                      {canRecordPayment && apt.amount !== undefined && !apt.isPaid && !['cancelled', 'rejected'].includes(apt.status) && (
                         <Button size="sm" variant="outline" className="text-green-700 border-green-300 hover:bg-green-50"
                           onClick={() => collectPayment(apt._id)}>
                           <Banknote className="h-4 w-4 ml-1" /> تحصيل

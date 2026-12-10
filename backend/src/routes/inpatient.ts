@@ -20,6 +20,13 @@ const anyInpatientView = [
   PERMISSIONS.INPATIENT_ADMISSION_APPROVE,
 ];
 
+/* Staff picker for the admission screens: name + role only */
+router.get(
+  '/staff',
+  requireAnyPermission(PERMISSIONS.INPATIENT_NURSE_ASSIGN, PERMISSIONS.INPATIENT_DOCTOR_ASSIGN),
+  c.listAssignableStaffHandler
+);
+
 /* ==================== WARD ==================== */
 router.get(
   '/wards',
