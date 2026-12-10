@@ -16,11 +16,10 @@ export const getSocket = (): Socket | null => socket;
 export const connectSocket = (_userId?: string): Socket => {
   if (socket?.connected) return socket;
 
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-
+  /* The handshake carries the httpOnly session cookie; no token in JS. */
   socket = io(SOCKET_URL, {
     transports: ['websocket', 'polling'],
-    auth: { token },
+    withCredentials: true,
   });
 
   return socket;

@@ -47,6 +47,14 @@ export const rateLimiters = {
     legacyHeaders: false,
     message: { message: 'أرسلت رسائل كثيرة في وقت قصير، انتظر قليلاً' },
   }),
+  /* Password recovery: a handful of requests per hour per IP is plenty. */
+  passwordReset: rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'طلبات كثيرة لإعادة تعيين كلمة المرور، حاول بعد ساعة' },
+  }),
   telegramTest: rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 5,

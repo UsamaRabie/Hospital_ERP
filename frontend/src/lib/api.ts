@@ -3,19 +3,12 @@ import toast from 'react-hot-toast';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
+/* The session token is an httpOnly cookie set by the API, so it is sent
+   automatically and is never readable from page JavaScript. */
 const api = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
-});
-
-api.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-  return config;
 });
 
 api.interceptors.response.use(
@@ -24,7 +17,6 @@ api.interceptors.response.use(
     const message = error.response?.data?.message || 'حدث خطأ غير متوقع';
     if (error.response?.status === 401) {
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
         localStorage.removeItem('user');
         window.location.href = '/login';
       }
@@ -42,6 +34,9 @@ export const authApi = {
   googleAuth: (data: { credential: string; role?: string }) =>
     api.post('/auth/google', data),
   getMe: () => api.get('/auth/me'),
+  forgotPassword: (data: { email: string }) => api.post('/auth/forgot-password', data),
+  resetPassword: (data: { token: string; password: string }) => api.post('/auth/reset-password', data),
+  logout: () => api.post('/auth/logout'),
   updateProfile: (data: FormData) =>
     api.put('/auth/profile', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
 };

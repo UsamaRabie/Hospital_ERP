@@ -373,6 +373,13 @@ export async function calculatePeriod(req: AuthRequest, actor: ActorContext, per
 }
 
 export async function approvePeriod(req: AuthRequest, actor: ActorContext, periodId: string) {
+  const existing = await PayrollPeriod.findById(periodId).select('createdBy');
+  if (!existing) throw new AppError(404, 'دورة الرواتب غير موجودة', 'PAYROLL_PERIOD_NOT_FOUND');
+  /* Segregation of duties: the payroll that a user calculated cannot be
+     approved by that same user. */
+  if (String(existing.createdBy) === String(actor.id)) {
+    throw new AppError(403, 'لا يمكنك اعتماد دورة رواتب قمت بإنشائها بنفسك — يلزم معتمد آخر', 'SELF_APPROVAL_FORBIDDEN');
+  }
   const period = await flipPeriod(periodId, ['calculated'], 'approved', {
     approvedBy: actor.id,
     approvedAt: new Date(),

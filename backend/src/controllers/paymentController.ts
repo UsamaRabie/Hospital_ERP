@@ -90,7 +90,7 @@ export const getReceipt = async (req: AuthRequest, res: Response, next: NextFunc
     const payment = await Payment.findById(req.params.id)
       .populate('invoice', 'invoiceNumber total amountPaid balance')
       .populate('receivedBy', 'name')
-      .populate({ path: 'patient', select: 'mrn nationalId user', populate: { path: 'user', select: 'name phone' } });
+      .populate({ path: 'patient', select: 'mrn user', populate: { path: 'user', select: 'name phone' } });
     if (!payment) {
       res.status(404).json({ message: 'الدفعة غير موجودة' });
       return;

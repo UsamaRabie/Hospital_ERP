@@ -105,10 +105,37 @@ export const sendMessage = async (req: AuthRequest, res: Response, next: NextFun
       return;
     }
 
+    /* An appointment reference must be a record the sender is actually part of;
+       otherwise any user could tag a message onto a stranger's visit. */
+    let verifiedAppointment: string | undefined;
+    if (appointmentId) {
+      if (!mongoose.isValidObjectId(appointmentId)) {
+        res.status(400).json({ success: false, message: 'معرّف الموعد غير صالح' });
+        return;
+      }
+      const appointment = await Appointment.findById(appointmentId).select('patient doctor');
+      if (!appointment) {
+        res.status(404).json({ success: false, message: 'الموعد غير موجود' });
+        return;
+      }
+      const [senderPatient, senderDoctor] = await Promise.all([
+        Patient.findOne({ user: req.user?.id }).select('_id'),
+        Doctor.findOne({ user: req.user?.id }).select('_id'),
+      ]);
+      const senderIsParty =
+        (senderPatient && String(appointment.patient) === String(senderPatient._id)) ||
+        (senderDoctor && String(appointment.doctor) === String(senderDoctor._id));
+      if (!senderIsParty) {
+        res.status(403).json({ success: false, message: 'لا يمكنك ربط رسالة بموعد لا يخصك' });
+        return;
+      }
+      verifiedAppointment = String(appointment._id);
+    }
+
     const message = await Message.create({
       sender: req.user?.id,
       receiver: receiverId,
-      appointment: appointmentId,
+      appointment: verifiedAppointment,
       content: content.trim(),
     });
 

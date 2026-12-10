@@ -29,6 +29,13 @@ export interface IUserDocument extends Document {
   telegramLinkedAt?: Date;
   isActive: boolean;
   isVerified: boolean;
+  /* Bumped on logout / password change / password reset: every JWT carries the
+     value it was issued with, so bumping it revokes all older sessions. */
+  tokenVersion?: number;
+  resetPasswordTokenHash?: string;
+  resetPasswordExpires?: Date;
+  failedLoginAttempts?: number;
+  lockUntil?: Date;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -92,6 +99,28 @@ const userSchema = new Schema<IUserDocument>(
     isVerified: {
       type: Boolean,
       default: false,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    resetPasswordTokenHash: {
+      type: String,
+      select: false,
+    },
+    resetPasswordExpires: {
+      type: Date,
+      select: false,
+    },
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    lockUntil: {
+      type: Date,
+      select: false,
     },
   },
   {

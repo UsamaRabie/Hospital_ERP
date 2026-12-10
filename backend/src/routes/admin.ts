@@ -33,7 +33,7 @@ router.put(
   async (req, res, next) => {
     try {
       await logAudit(req as any, {
-        action: req.body?.action || 'users.toggle_status',
+        action: 'users.toggle_status',
         resource: 'User',
         resourceId: req.params.id,
       });

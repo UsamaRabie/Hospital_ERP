@@ -18,6 +18,26 @@ export class AppError extends Error {
   }
 }
 
+/* Discount policy is enforced where the catalog prices are known. Callers
+   without the override permission may not exceed the configured cap. */
+export interface DiscountCap {
+  percent: number;
+  allowOverride: boolean;
+}
+
+function assertDiscountWithinCap(totals: { subtotal: number; discount: number }, cap?: DiscountCap): void {
+  if (!cap || cap.allowOverride) return;
+  if (totals.subtotal <= 0) return;
+  const allowed = Math.round(totals.subtotal * (cap.percent / 100) * 100) / 100;
+  if (totals.discount > allowed + 0.009) {
+    throw new AppError(
+      403,
+      `الخصم ${totals.discount} يتجاوز الحد المسموح ${cap.percent}% من إجمالي الفاتورة (${allowed}). الخصم الأعلى يحتاج موافقة مدير المستشفى.`,
+      'DISCOUNT_ABOVE_CAP'
+    );
+  }
+}
+
 export interface CreateInvoiceInput {
   patientId: string;
   items: Array<{ serviceId: string; quantity: number; discount?: number; tax?: number }>;
@@ -27,6 +47,7 @@ export interface CreateInvoiceInput {
   notes?: string;
   invoiceDiscount?: number;
   actorId: string;
+  discountCap?: DiscountCap;
 }
 
 async function loadCatalogServices(
@@ -89,6 +110,7 @@ export async function createInvoice(input: CreateInvoiceInput): Promise<IInvoice
     tax: i.tax,
   }));
   const totals = computeInvoiceTotals(rawItems, input.invoiceDiscount);
+  assertDiscountWithinCap(totals, input.discountCap);
 
   const items: IInvoiceItem[] = input.items.map((i, idx) => {
     const svc = services.get(i.serviceId)!;
@@ -206,6 +228,7 @@ export interface UpdateDraftInput {
   visitId?: string;
   notes?: string;
   invoiceDiscount?: number;
+  discountCap?: DiscountCap;
 }
 
 export async function updateDraftInvoice(
@@ -241,6 +264,7 @@ export async function updateDraftInvoice(
     const levelDiscount =
       input.invoiceDiscount ?? Math.max(round2(previousLevelDiscount), 0);
     const finalTotals = computeInvoiceTotals(rawItems, levelDiscount);
+    assertDiscountWithinCap(finalTotals, input.discountCap);
 
     invoice.items = input.items.map((i, idx) => {
       const svc = services.get(i.serviceId)!;

@@ -19,6 +19,7 @@ import { errorHandler, notFound } from './middleware/errorHandler';
 import { normalizePagination } from './middleware/pagination';
 import { setIO } from './utils/socket';
 import { logger } from './utils/logger';
+import User from './models/User';
 
 import authRoutes from './routes/auth';
 import doctorRoutes from './routes/doctors';
@@ -68,7 +69,10 @@ const io = new Server(server, {
 
 setIO(io);
 
-app.set('trust proxy', 1);
+/* Only proxies an operator explicitly declares (TRUST_PROXY) may set the
+   client IP. With the default of 0, X-Forwarded-For is ignored entirely, so a
+   caller cannot spoof its address into the rate limiter or the audit log. */
+app.set('trust proxy', config.trustProxy);
 
 app.use(
   helmet({
@@ -139,12 +143,30 @@ app.use(errorHandler);
 
 /* Every socket must authenticate with a JWT before joining any room.
    Clients can only ever receive events addressed to their own user id. */
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   try {
-    const token = socket.handshake.auth?.token as string | undefined;
+    let token = socket.handshake.auth?.token as string | undefined;
+    if (!token) {
+      /* Browser clients authenticate with the httpOnly session cookie. */
+      const raw = socket.handshake.headers?.cookie;
+      if (raw) {
+        for (const part of raw.split(';')) {
+          const idx = part.indexOf('=');
+          if (idx !== -1 && part.slice(0, idx).trim() === 'token') {
+            token = decodeURIComponent(part.slice(idx + 1).trim());
+            break;
+          }
+        }
+      }
+    }
     if (!token) return next(new Error('unauthorized'));
-    const decoded = jwt.verify(token, config.jwtSecret) as { id?: string };
+    const decoded = jwt.verify(token, config.jwtSecret) as { id?: string; tv?: number };
     if (!decoded?.id) return next(new Error('unauthorized'));
+    /* Same revocation rule as the HTTP API: a deactivated account, or one whose
+       sessions were revoked, cannot open a socket either. */
+    const user = await User.findById(decoded.id).select('+tokenVersion');
+    if (!user || !user.isActive) return next(new Error('unauthorized'));
+    if (Number(decoded.tv || 0) !== Number(user.tokenVersion || 0)) return next(new Error('unauthorized'));
     socket.data.userId = String(decoded.id);
     next();
   } catch {

@@ -7,6 +7,10 @@ import { resolveDoctorForUser } from '../utils/doctorResolver';
 import { getRangeAvailability } from '../services/appointmentEngine';
 import { escapeRegexSafe } from '../utils/helpers';
 
+/* Public directory fields. Earnings, patient counts, staff links and employment
+   status are internal, so the public list and profile exclude them. */
+const PUBLIC_DOCTOR_EXCLUDE = '-totalEarnings -totalPatients -totalAppointments -staff -createdBy -employmentStatus';
+
 export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const {
@@ -61,6 +65,7 @@ export const getDoctors = async (req: AuthRequest, res: Response, next: NextFunc
 
     const [doctors, total] = await Promise.all([
       Doctor.find(query)
+        .select(PUBLIC_DOCTOR_EXCLUDE)
         .populate('user', 'name avatar')
         .sort(sortKey)
         .skip(skip)
@@ -104,6 +109,7 @@ export const getMyDoctorProfile = async (req: AuthRequest, res: Response, next: 
 export const getDoctorById = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const doctor = await Doctor.findById(req.params.id)
+      .select(PUBLIC_DOCTOR_EXCLUDE)
       .populate('user', 'name avatar');
 
     if (!doctor || !doctor.isApproved) {

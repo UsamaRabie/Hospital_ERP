@@ -828,12 +828,25 @@ export const getQueueInfo = async (req: AuthRequest, res: Response, next: NextFu
       }
     }
 
-    const appointments = todayAppointments.map((a, i) => ({
-      id: a._id,
-      queueNumber: i + 1,
-      status: a.status,
-      startTime: a.startTime,
-    }));
+    /* The full queue is a staff view: it carries other patients' appointment
+       ids. A patient gets counters plus their own ticket only. */
+    const isPatient = req.user?.role === 'patient';
+    const appointments = isPatient
+      ? []
+      : todayAppointments.map((a, i) => ({
+          id: a._id,
+          queueNumber: i + 1,
+          status: a.status,
+          startTime: a.startTime,
+        }));
+    const myAppointment =
+      isPatient && myPosition
+        ? {
+            queueNumber: myPosition,
+            status: todayAppointments[myPosition - 1].status,
+            startTime: todayAppointments[myPosition - 1].startTime,
+          }
+        : null;
 
     res.json({
       success: true,
@@ -842,6 +855,7 @@ export const getQueueInfo = async (req: AuthRequest, res: Response, next: NextFu
         completedSoFar: todayAppointments.filter((a) => a.status === 'completed').length,
         checkedInCount: todayAppointments.filter((a) => a.status === 'checked_in').length,
         myPosition,
+        myAppointment,
         appointments,
       },
     });

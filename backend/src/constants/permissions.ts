@@ -68,6 +68,9 @@ export const PERMISSIONS = {
   INVOICES_CREATE: 'invoices.create',
   INVOICES_ISSUE: 'invoices.issue',
   INVOICES_CANCEL: 'invoices.cancel',
+  /* Applying a discount above DISCOUNT_CAP_PERCENT needs this permission, so a
+     receptionist can no longer zero a bill on their own. */
+  INVOICES_DISCOUNT_OVERRIDE: 'invoices.discount_override',
   PAYMENTS_VIEW: 'payments.view',
   PAYMENTS_RECORD: 'payments.record',
   /* Controlled reversal of a recorded collection — accounting correction only */
@@ -707,6 +710,7 @@ const hospitalAdminPermissions: Permission[] = [
   /* Billing: owns the catalog (incl. cancellation of invoices) */
   PERMISSIONS.SERVICES_MANAGE,
   PERMISSIONS.INVOICES_CANCEL,
+  PERMISSIONS.INVOICES_DISCOUNT_OVERRIDE,
   PERMISSIONS.PAYMENTS_REVERSE,
   PERMISSIONS.VISITS_VIEW,
   /* Pharmacy oversight + medication catalog ownership */

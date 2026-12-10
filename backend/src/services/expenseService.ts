@@ -126,6 +126,12 @@ export async function approveExpense(input: {
   const expense = await getExpense(input.expenseId);
   if (expense.status !== 'pending_approval') throw new AppError(400, 'المصروف ليس قيد الاعتماد', 'EXPENSE_NOT_PENDING');
 
+  /* Segregation of duties: whoever requested the spend cannot approve it, so a
+     single compromised finance login cannot push its own spending through. */
+  if (String(expense.requestedBy) === String(input.approvedBy)) {
+    throw new AppError(403, 'لا يمكنك اعتماد مصروف أنشأته بنفسك — يلزم معتمد آخر', 'SELF_APPROVAL_FORBIDDEN');
+  }
+
   return Expense.findByIdAndUpdate(
     input.expenseId,
     {

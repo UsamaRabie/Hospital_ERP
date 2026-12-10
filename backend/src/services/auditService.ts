@@ -11,12 +11,12 @@ export interface AuditEntry {
   metadata?: Record<string, any>;
 }
 
+/* The recorded address comes from the socket (or, when TRUST_PROXY is set,
+   from Express' own proxy-aware resolution) — never straight from a header,
+   which the caller controls. */
 function extractIp(req: Request): string {
-  return (
-    (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-    req.socket?.remoteAddress ||
-    ''
-  );
+  const ip = req.ip || req.socket?.remoteAddress || '';
+  return String(ip).replace(/^::ffff:/, '').slice(0, 60);
 }
 
 /**

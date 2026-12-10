@@ -573,6 +573,11 @@ export async function approveTransfer(input: {
   if (!transfer) throw new AppError(404, 'التحويل غير موجود', 'TRANSFER_NOT_FOUND');
   if (transfer.status !== 'pending') throw new AppError(400, 'التحويل ليس قيد الانتظار', 'TRANSFER_NOT_PENDING');
 
+  /* Segregation of duties: the creator of a transfer cannot approve it. */
+  if (String(transfer.createdBy) === String(input.approvedBy)) {
+    throw new AppError(403, 'لا يمكنك اعتماد تحويل أنشأته بنفسك — يلزم معتمد آخر', 'SELF_APPROVAL_FORBIDDEN');
+  }
+
   return TreasuryTransfer.findByIdAndUpdate(
     input.transferId,
     {

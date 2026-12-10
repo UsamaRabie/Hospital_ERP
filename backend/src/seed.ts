@@ -714,9 +714,12 @@ async function seed() {
       procurement_officer: 'مسؤول المشتريات',
       cashier: 'أمين الخزينة',
     };
+    const showPasswords = process.env.NODE_ENV !== 'production';
     for (const acc of accounts) {
-      console.log(`  ${(roleLabels[acc.role] || acc.role).padEnd(18)} | ${acc.email.padEnd(24)} | ${acc.password}`);
+      const shown = showPasswords ? acc.password : '********';
+      console.log(`  ${(roleLabels[acc.role] || acc.role).padEnd(18)} | ${acc.email.padEnd(24)} | ${shown}`);
     }
+    if (!showPasswords) console.log('  (كلمات المرور مخفية — راجع .env)');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
 
     await mongoose.disconnect();

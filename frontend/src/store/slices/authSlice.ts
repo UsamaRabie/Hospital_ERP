@@ -2,15 +2,8 @@ import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { authApi } from '@/lib/api';
 import { IUser } from '@/types';
 
-const setCookie = (token: string) => {
-  if (typeof document !== 'undefined')
-    document.cookie = `token=${token}; path=/; max-age=${30 * 24 * 60 * 60}; SameSite=Lax`;
-};
-
-const clearCookie = () => {
-  if (typeof document !== 'undefined')
-    document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
-};
+/* The session token is set by the API as an httpOnly cookie: this store keeps
+   only the user profile, never the credential. */
 
 interface AuthState {
   user: IUser | null;
@@ -21,7 +14,7 @@ interface AuthState {
 
 const initialState: AuthState = {
   user: typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('user') || 'null') : null,
-  token: typeof window !== 'undefined' ? localStorage.getItem('token') : null,
+  token: null,
   loading: false,
   error: null,
 };
@@ -82,9 +75,7 @@ const authSlice = createSlice({
       state.user = null;
       state.token = null;
       state.error = null;
-      localStorage.removeItem('token');
       localStorage.removeItem('user');
-      clearCookie();
     },
     setUser: (state, action: PayloadAction<IUser>) => {
       state.user = action.payload;
@@ -100,10 +91,8 @@ const authSlice = createSlice({
       .addCase(login.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload.user;
-        state.token = action.payload.token;
-        localStorage.setItem('token', action.payload.token);
+        state.token = null;
         localStorage.setItem('user', JSON.stringify(action.payload.user));
-        setCookie(action.payload.token);
       })
       .addCase(login.rejected, (state, action) => {
         state.loading = false;
@@ -113,10 +102,8 @@ const authSlice = createSlice({
       .addCase(register.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload.user;
-        state.token = action.payload.token;
-        localStorage.setItem('token', action.payload.token);
+        state.token = null;
         localStorage.setItem('user', JSON.stringify(action.payload.user));
-        setCookie(action.payload.token);
       })
       .addCase(register.rejected, (state, action) => {
         state.loading = false;
@@ -126,10 +113,8 @@ const authSlice = createSlice({
       .addCase(googleAuth.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload.user;
-        state.token = action.payload.token;
-        localStorage.setItem('token', action.payload.token);
+        state.token = null;
         localStorage.setItem('user', JSON.stringify(action.payload.user));
-        setCookie(action.payload.token);
       })
       .addCase(googleAuth.rejected, (state, action) => {
         state.loading = false;

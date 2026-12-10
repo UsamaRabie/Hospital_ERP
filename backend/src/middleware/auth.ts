@@ -5,6 +5,7 @@ import Doctor from '../models/Doctor';
 import { AuthRequest, UserRole } from '../types';
 import { getPermissionsForRole } from '../constants/permissions';
 import { config } from '../config/env';
+import { readAuthCookie } from '../utils/cookies';
 
 export function normalizeRole(role: string): UserRole {
   return role as UserRole;
@@ -18,20 +19,30 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
       token = req.headers.authorization.split(' ')[1];
     }
 
+    /* Browser sessions carry the token in an httpOnly cookie; the bearer header
+       stays supported for scripts and non-browser clients. */
+    if (!token) token = readAuthCookie(req);
+
     if (!token) {
       res.status(401).json({ message: 'غير مصرح بالوصول. يرجى تسجيل الدخول' });
       return;
     }
 
-    const decoded = jwt.verify(token, config.jwtSecret) as { id: string; role: string };
+    const decoded = jwt.verify(token, config.jwtSecret) as { id: string; role: string; tv?: number };
 
-    const user = await User.findById(decoded.id);
+    const user = await User.findById(decoded.id).select('+tokenVersion');
     if (!user) {
       res.status(401).json({ message: 'المستخدم غير موجود' });
       return;
     }
     if (!user.isActive) {
       res.status(403).json({ message: 'تم حظر حسابك. يرجى التواصل مع الإدارة' });
+      return;
+    }
+    /* Session revocation: logout, password change and password reset bump the
+       stored version, so every token minted before that is refused here. */
+    if (Number(decoded.tv || 0) !== Number(user.tokenVersion || 0)) {
+      res.status(401).json({ message: 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول من جديد' });
       return;
     }
 

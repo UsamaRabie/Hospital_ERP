@@ -14,6 +14,17 @@ import {
   updateDraftInvoice,
 } from '../services/invoiceService';
 import { recordPayment } from '../services/paymentService';
+import { config } from '../config/env';
+import { PERMISSIONS } from '../constants/permissions';
+
+/* Discount policy per caller: staff without invoices.discount_override may only
+   discount up to the configured cap, so no single receptionist can zero a bill. */
+function discountCapFor(req: AuthRequest): { percent: number; allowOverride: boolean } {
+  return {
+    percent: config.discountCapPercent,
+    allowOverride: (req.user?.permissions || []).includes(PERMISSIONS.INVOICES_DISCOUNT_OVERRIDE),
+  };
+}
 
 const PAYMENT_METHODS = ['cash', 'card', 'bank_transfer', 'other'] as const;
 
@@ -75,6 +86,7 @@ export const createInvoiceHandler = async (req: AuthRequest, res: Response, next
       notes: typeof body.notes === 'string' ? body.notes.slice(0, 2000) : undefined,
       invoiceDiscount: Number.isFinite(Number(body.invoiceDiscount)) ? Math.max(Number(body.invoiceDiscount), 0) : 0,
       actorId: req.user!.id,
+      discountCap: discountCapFor(req),
     });
     created = await created.populate('patient', 'mrn');
 
@@ -95,7 +107,7 @@ export const createInvoiceHandler = async (req: AuthRequest, res: Response, next
       action: 'invoices.create',
       resource: 'Invoice',
       resourceId: String(saved._id),
-      metadata: { invoiceNumber: saved.invoiceNumber, total: saved.total, itemsCount: saved.items.length },
+      metadata: { invoiceNumber: saved.invoiceNumber, total: saved.total, itemsCount: saved.items.length, discount: saved.discount },
     });
 
     res.status(201).json({ success: true, invoice: saved });
@@ -119,6 +131,7 @@ export const updateInvoiceHandler = async (req: AuthRequest, res: Response, next
           body.invoiceDiscount !== undefined && Number.isFinite(Number(body.invoiceDiscount))
             ? Math.max(Number(body.invoiceDiscount), 0)
             : undefined,
+        discountCap: discountCapFor(req),
       },
       req.user!.id
     );
@@ -127,7 +140,7 @@ export const updateInvoiceHandler = async (req: AuthRequest, res: Response, next
       action: 'invoices.update_draft',
       resource: 'Invoice',
       resourceId: String(updated._id),
-      metadata: { invoiceNumber: updated.invoiceNumber },
+      metadata: { invoiceNumber: updated.invoiceNumber, discount: updated.discount, total: updated.total },
     });
 
     res.json({ success: true, invoice: updated });

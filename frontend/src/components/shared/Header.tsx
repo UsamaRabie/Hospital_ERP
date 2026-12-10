@@ -10,6 +10,7 @@ import { useAppSelector, useAppDispatch } from '@/hooks/redux';
 import { logout } from '@/store/slices/authSlice';
 import { toggleSidebar } from '@/store/slices/uiSlice';
 import { fetchNotifications, addNotification, markAsRead, markAllAsRead } from '@/store/slices/notificationSlice';
+import { authApi } from '@/lib/api';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { connectSocket } from '@/lib/socket';
@@ -65,7 +66,14 @@ export function Header() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    /* End the session on the server (clears the httpOnly cookie and revokes the
+       token) before dropping local state. */
+    try {
+      await authApi.logout();
+    } catch {
+      /* already signed out */
+    }
     dispatch(logout());
     router.push('/login');
   };

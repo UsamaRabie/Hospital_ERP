@@ -287,10 +287,24 @@ export async function patientDiagnosticsHandler(req: AuthRequest, res: Response,
   try {
     const patientId = String(req.params.patientId);
     if (!mongoose.isValidObjectId(patientId)) throw new AppError(400, 'معرف غير صالح', 'INVALID_ID');
-    if (req.user?.role === 'doctor') {
-      const doctor = await Doctor.findOne({ user: req.user.id }).select('_id');
-      if (!doctor) throw new AppError(403, 'حساب الطبيب غير مرتبط بملف طبيب', 'DOCTOR_PROFILE_REQUIRED');
-      await assertDoctorPatientAccess(String(doctor._id), patientId);
+    /* Reading another patient's diagnostics needs a real relationship:
+       a doctor must have treated the patient, a patient only sees their own
+       record, hospital admins see everything, every other role is refused. */
+    const role = req.user?.role || '';
+    const isAdmin = ['admin', 'hospital_admin', 'super_admin'].includes(role);
+    if (!isAdmin) {
+      if (role === 'doctor') {
+        const doctor = await Doctor.findOne({ user: req.user?.id }).select('_id');
+        if (!doctor) throw new AppError(403, 'حساب الطبيب غير مرتبط بملف طبيب', 'DOCTOR_PROFILE_REQUIRED');
+        await assertDoctorPatientAccess(String(doctor._id), patientId);
+      } else if (role === 'patient') {
+        const own = await Patient.findOne({ user: req.user?.id }).select('_id');
+        if (!own || String(own._id) !== patientId) {
+          throw new AppError(403, 'غير مصرح لك بعرض هذا السجل', 'FORBIDDEN');
+        }
+      } else {
+        throw new AppError(403, 'غير مصرح لك بعرض السجل التشخيصي لهذا المريض', 'FORBIDDEN');
+      }
     }
     const { page, limit } = parsePageLimit(req);
     /* Bounded reference rows — never copies into the Patient document */

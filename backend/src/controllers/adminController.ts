@@ -192,7 +192,7 @@ export const getAllUsers = async (req: AuthRequest, res: Response, next: NextFun
     res.json({
       success: true,
       users: users.map((u) => {
-        const plain = u.toObject() as Record<string, unknown>;
+        const plain = u.toObject() as unknown as Record<string, unknown>;
         if (u.role === 'doctor') {
           const profile = doctorByUser.get(String(u._id));
           plain.doctorProfileIncomplete = !profile || !String(profile.specialty || '').trim();
