@@ -28,6 +28,6 @@ Accounts: admin@example.com / ChangeMe@12345 (from .env), the rest @test.com wit
 | Procurement PO to receipt to supplier invoice | done, 23 checks (backend/tests/flow-procurement.js) |
 | HR leave request and approval | done, part of 21 checks (backend/tests/flow-hr-treasury-accounting.js) |
 | Booking, leave and invoice payment in the browser | done (ui-flow-booking.js, ui-flow-hr-leave.js, ui-flow-invoice-payment.js) |
-| Admin user creation from the UI | attempted, not completed (script input issue, no product defect proven) |
+| Admin user creation from the UI | done (backend/tests/ui-flow-admin-create-user.js) |
 | Mobile layouts | 14 pages checked at 390px, no overflow, no bad text (backend/tests/ui-check.js) |
 | Auth controller / CSRF / rate limit static review | done (static); CSRF fail-closed verified by test, 8 checks |

@@ -1,0 +1,33 @@
+/* Browser flow: admin creates a staff login from the users screen. See docs/QA-COVERAGE.md. */
+const puppeteer=require('puppeteer-core');
+const F='http://localhost:3000';const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const br=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage']});
+ const pg=await br.newPage();await pg.setViewport({width:1440,height:900});
+ pg.on('response',async r=>{if(r.url().includes(':5000')&&r.request().method()==='POST'){let b='';try{b=(await r.text()).slice(0,150)}catch{};console.log('  POST',r.status(),r.url().replace('http://localhost:5000',''),b)}});
+ await pg.goto(F+'/login',{waitUntil:'networkidle2'});
+ await pg.type('input[type=email]','admin@example.com');await pg.type('input[type=password]','ChangeMe@12345');
+ await Promise.all([pg.click('button[type=submit]'),pg.waitForNavigation({timeout:20000,waitUntil:'networkidle2'}).catch(()=>{})]);
+ await sleep(1500);
+ await pg.goto(F+'/admin/users',{waitUntil:'networkidle2'});await sleep(2200);
+ await pg.evaluate(()=>{const b=Array.from(document.querySelectorAll('button')).find(x=>x.textContent.trim()==='إنشاء مستخدم');b&&b.click()});
+ await sleep(1500);
+ const fields=await pg.evaluate(()=>Array.from(document.querySelectorAll('input,select')).map(e=>({tag:e.tagName,type:e.type||'',label:((e.closest('div')||{}).textContent||'').trim().slice(0,40),req:e.required})));
+ console.log('fields',fields.length);
+ /* scope to the create-user dialog: the container that holds the password field */
+ const email='qa.ui.'+Date.now()+'@test.com';
+ const scopeHandle=await pg.evaluateHandle(()=>{const pw=document.querySelector('input[type=password]');let el=pw;while(el&&el.parentElement&&!el.querySelectorAll('select').length){el=el.parentElement}return el});
+ const ins=await scopeHandle.$$('input:not([type=password])');
+ console.log('modal inputs',ins.length);
+ await ins[0].type('QA UI User');await ins[1].type(email);
+ const pws=await scopeHandle.$$('input[type=password]');await pws[0].type('Demo@12345');
+ const sels=await scopeHandle.$$('select');const roleSel=sels[sels.length-1];
+ const opts=await pg.evaluate(s=>Array.from(s.options).map(o=>o.value),roleSel);await roleSel.select(opts[1]);
+ await sleep(400);
+ const vals=await pg.evaluate(()=>Array.from(document.querySelectorAll('input')).map(i=>i.type+'='+i.value.slice(0,22)));
+ console.log('values',JSON.stringify(vals).slice(0,300));
+ await pg.evaluate(()=>{const b=Array.from(document.querySelectorAll('button')).find(x=>x.textContent.trim()==='إنشاء الحساب');b&&b.click()});
+ await sleep(3000);
+ const toasts=await pg.evaluate(()=>Array.from(document.querySelectorAll('div')).map(d=>d.textContent.trim()).filter(t=>t.length>0&&t.length<90&&/تم |فشل|تعذر|مطلوبة|غير صالح|موجود/.test(t)).slice(0,4));
+ console.log('toasts',JSON.stringify(toasts).slice(0,300));
+ await pg.screenshot({path:'/tmp/shots/ui_user_after2.png'});
+ await br.close();process.exit(0)})().catch(e=>{console.log('ERR',e.message);process.exit(1)});
