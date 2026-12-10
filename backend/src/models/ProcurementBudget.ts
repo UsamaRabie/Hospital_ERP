@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const BUDGET_STATUSES = ['draft', 'active', 'closed', 'cancelled'] as const;
 export type BudgetStatus = (typeof BUDGET_STATUSES)[number];
@@ -48,14 +49,10 @@ const procurementBudgetSchema = new Schema<IProcurementBudgetDocument>(
     department: { type: Schema.Types.ObjectId, ref: 'Department' },
     category: { type: String, trim: true, maxlength: 100 },
     currency: { type: String, default: 'SAR', maxlength: 3 },
-    allocatedAmount: {
-      type: Number,
-      required: [true, 'المبلغ المخصص مطلوب'],
-      min: [0, 'المبلغ المخصص لا يمكن أن يكون سالبًا'],
-    },
-    committedAmount: { type: Number, default: 0, min: 0 },
-    spentAmount: { type: Number, default: 0, min: 0 },
-    remainingAmount: { type: Number, default: 0 },
+    allocatedAmount: moneyField({ required: true, requiredMessage: 'المبلغ المخصص مطلوب', min: 0, minMessage: 'المبلغ المخصص لا يمكن أن يكون سالبًا' }),
+    committedAmount: moneyField({ default: 0, min: 0 }),
+    spentAmount: moneyField({ default: 0, min: 0 }),
+    remainingAmount: moneyField({ default: 0 }),
     status: {
       type: String,
       enum: { values: BUDGET_STATUSES, message: 'حالة الميزانية غير صالحة' },

@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type PayrollPeriodStatus =
   | 'draft'
@@ -58,9 +59,9 @@ const payrollPeriodSchema = new Schema<IPayrollPeriodDocument>(
     totals: {
       _id: false,
       employeeCount: { type: Number, default: 0 },
-      grossTotal: { type: Number, default: 0, min: 0 },
-      deductionTotal: { type: Number, default: 0, min: 0 },
-      netTotal: { type: Number, default: 0, min: 0 },
+      grossTotal: moneyField({ default: 0, min: 0 }),
+      deductionTotal: moneyField({ default: 0, min: 0 }),
+      netTotal: moneyField({ default: 0, min: 0 }),
     },
     notes: { type: String, trim: true, maxlength: 500 },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },

@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type TreasuryTransferStatus = 'pending' | 'approved' | 'completed' | 'rejected' | 'cancelled';
 
@@ -35,7 +36,7 @@ const treasuryTransferSchema = new Schema<ITreasuryTransferDocument>(
     transferNumber: { type: String, required: true, unique: true },
     fromAccount: { type: Schema.Types.ObjectId, ref: 'TreasuryAccount', required: true, index: true },
     toAccount: { type: Schema.Types.ObjectId, ref: 'TreasuryAccount', required: true, index: true },
-    amount: { type: Number, required: true, min: 0.01 },
+    amount: moneyField({ required: true, min: 0.01 }),
     currency: { type: String, enum: ['EGP', 'SAR', 'USD'], default: 'SAR' },
     transferDate: { type: Date, default: Date.now },
     status: {

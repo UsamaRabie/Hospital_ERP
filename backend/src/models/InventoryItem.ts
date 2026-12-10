@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const ITEM_CATEGORIES = [
   'medication',
@@ -117,10 +118,7 @@ const inventoryItemSchema = new Schema<IInventoryItemDocument>(
       min: [0, 'الحد الأقصى للمخزون لا يمكن أن يكون سالبًا'],
     },
     preferredSupplier: { type: Schema.Types.ObjectId, ref: 'Supplier' },
-    defaultUnitCost: {
-      type: Number,
-      min: [0, 'تكلفة الوحدة الافتراضية لا يمكن أن تكون سالبة'],
-    },
+    defaultUnitCost: moneyField({ min: 0, minMessage: 'تكلفة الوحدة الافتراضية لا يمكن أن تكون سالبة' }),
     medicationRef: { type: Schema.Types.ObjectId, ref: 'Medication' },
     nameNormalized: { type: String },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },

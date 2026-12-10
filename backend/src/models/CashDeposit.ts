@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type CashDepositStatus = 'pending' | 'confirmed' | 'rejected';
 
@@ -33,7 +34,7 @@ const cashDepositSchema = new Schema<ICashDepositDocument>(
     drawer: { type: Schema.Types.ObjectId, ref: 'CashDrawer', required: true, index: true },
     session: { type: Schema.Types.ObjectId, ref: 'CashierSession' },
     treasuryAccount: { type: Schema.Types.ObjectId, ref: 'TreasuryAccount', required: true },
-    amount: { type: Number, required: true, min: 0.01 },
+    amount: moneyField({ required: true, min: 0.01 }),
     currency: { type: String, enum: ['EGP', 'SAR', 'USD'], default: 'SAR' },
     depositDate: { type: Date, default: Date.now },
     bankReference: { type: String, trim: true, maxlength: 100 },

@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const BATCH_STATUSES = ['active', 'expired', 'depleted', 'quarantined'] as const;
 export type BatchStatus = (typeof BATCH_STATUSES)[number];
@@ -40,11 +41,7 @@ const stockBatchSchema = new Schema<IStockBatchDocument>(
       required: true,
       min: [0, 'الكمية المتاحة لا يمكن أن تكون سالبة'],
     },
-    unitCost: {
-      type: Number,
-      required: true,
-      min: [0, 'تكلفة الوحدة لا يمكن أن تكون سالبة'],
-    },
+    unitCost: moneyField({ required: true, min: 0, minMessage: 'تكلفة الوحدة لا يمكن أن تكون سالبة' }),
     status: {
       type: String,
       enum: { values: BATCH_STATUSES, message: 'حالة دفعة غير صالحة' },

@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export interface IAppointmentDocument extends Document {
   doctor: mongoose.Types.ObjectId;
@@ -112,7 +113,7 @@ const appointmentSchema = new Schema<IAppointmentDocument>(
       type: String,
       enum: ['cash', 'card', 'bank_transfer', 'insurance', 'other'],
     },
-    amount: { type: Number, required: true },
+    amount: moneyField({ required: true }),
     cancelledBy: { type: String },
     cancellationReason: { type: String },
     reminded24h: { type: Boolean, default: false },

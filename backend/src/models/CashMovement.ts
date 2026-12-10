@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type CashMovementType =
   | 'collection'
@@ -48,7 +49,7 @@ const cashMovementSchema = new Schema<ICashMovementDocument>({
   },
   drawer: { type: Schema.Types.ObjectId, ref: 'CashDrawer', required: true, index: true },
   session: { type: Schema.Types.ObjectId, ref: 'CashierSession', required: true, index: true },
-  amount: { type: Number, required: true, min: 0.01 },
+  amount: moneyField({ required: true, min: 0.01 }),
   currency: { type: String, enum: ['EGP', 'SAR', 'USD'], default: 'SAR' },
   description: { type: String, trim: true, maxlength: 500 },
   referenceModel: { type: String, trim: true },

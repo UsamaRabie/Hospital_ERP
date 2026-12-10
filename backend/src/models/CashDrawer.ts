@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type CashDrawerStatus = 'active' | 'inactive';
 
@@ -25,7 +26,7 @@ const cashDrawerSchema = new Schema<ICashDrawerDocument>(
     location: { type: String, trim: true, maxlength: 200 },
     branch: { type: Schema.Types.ObjectId, ref: 'Branch' },
     defaultCurrency: { type: String, enum: ['EGP', 'SAR', 'USD'], default: 'SAR' },
-    maxBalance: { type: Number, min: 0 },
+    maxBalance: moneyField({ min: 0 }),
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },
     currentSession: { type: Schema.Types.ObjectId, ref: 'CashierSession' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },

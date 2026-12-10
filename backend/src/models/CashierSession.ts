@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type CashierSessionStatus = 'open' | 'closed' | 'reconciled';
 
@@ -35,9 +36,9 @@ const cashierSessionSchema = new Schema<ICashierSessionDocument>(
     openedAt: { type: Date, default: Date.now },
     closedAt: { type: Date },
     closingUser: { type: Schema.Types.ObjectId, ref: 'User' },
-    openingBalance: { type: Number, required: true, min: 0 },
-    expectedClosingBalance: { type: Number },
-    actualClosingBalance: { type: Number },
+    openingBalance: moneyField({ required: true, min: 0 }),
+    expectedClosingBalance: moneyField({  }),
+    actualClosingBalance: moneyField({  }),
     difference: { type: Number },
     closed: { type: Boolean, default: false },
     reconciledAt: { type: Date },

@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 import { IPrescriptionItemSnapshot } from './Prescription';
 
 /* Dispensing is a separate bounded entity (see PHARMACY-ARCHITECTURE.md):
@@ -142,7 +143,7 @@ const dispensingSchema = new Schema<IDispensingDocument>(
             batchId: { type: Schema.Types.ObjectId, required: true, ref: 'StockBatch' },
             batchNumber: { type: String, required: true, trim: true },
             quantity: { type: Number, required: true, min: [1, 'كمية التخصيص يجب أن تكون 1 على الأقل'] },
-            unitCost: { type: Number, min: [0, 'تكلفة الوحدة لا يمكن أن تكون سالبة'] },
+            unitCost: moneyField({ min: 0, minMessage: 'تكلفة الوحدة لا يمكن أن تكون سالبة' }),
           },
           { _id: false }
         ),

@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type ContractType = 'permanent' | 'temporary' | 'probation' | 'part_time' | 'contract';
 export type ContractStatus = 'draft' | 'active' | 'expired' | 'terminated' | 'cancelled';
@@ -85,13 +86,13 @@ const contractSchema = new Schema<IContractDocument>(
       enum: ['draft', 'active', 'expired', 'terminated', 'cancelled'],
       default: 'draft',
     },
-    baseSalary: { type: Number, required: true, min: 0 },
+    baseSalary: moneyField({ required: true, min: 0 }),
     allowances: [
       {
         _id: false,
         code: { type: String, trim: true, maxlength: 40 },
         label: { type: String, trim: true, maxlength: 150 },
-        amount: { type: Number, min: 0 },
+        amount: moneyField({ min: 0 }),
       },
     ],
     deductions: [
@@ -99,7 +100,7 @@ const contractSchema = new Schema<IContractDocument>(
         _id: false,
         code: { type: String, trim: true, maxlength: 40 },
         label: { type: String, trim: true, maxlength: 150 },
-        amount: { type: Number, min: 0 },
+        amount: moneyField({ min: 0 }),
       },
     ],
     workingHoursPerWeek: { type: Number, min: 1, max: 60, default: 40 },
@@ -119,8 +120,8 @@ const contractSchema = new Schema<IContractDocument>(
         reason: { type: String, trim: true, maxlength: 500 },
         oldEndDate: { type: Date },
         newEndDate: { type: Date },
-        oldBaseSalary: { type: Number, min: 0 },
-        newBaseSalary: { type: Number, min: 0 },
+        oldBaseSalary: moneyField({ min: 0 }),
+        newBaseSalary: moneyField({ min: 0 }),
         changedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
         changedAt: { type: Date, default: Date.now },
         notes: { type: String, trim: true, maxlength: 500 },

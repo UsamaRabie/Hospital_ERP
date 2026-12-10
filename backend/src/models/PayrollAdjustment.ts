@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 /* PayrollAdjustment — a manual, auditable correction applied to a payroll
    entry (PayrollRecord) before it is paid. Adjustments are additive
@@ -34,7 +35,7 @@ const payrollAdjustmentSchema = new Schema<IPayrollAdjustmentDocument>(
       enum: ['bonus', 'deduction', 'correction'],
       required: true,
     },
-    amount: { type: Number, required: true },
+    amount: moneyField({ required: true }),
     label: { type: String, required: true, trim: true, maxlength: 120 },
     reason: { type: String, required: true, trim: true, maxlength: 500 },
     status: {

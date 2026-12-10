@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const GR_STATUSES = ['draft', 'posted', 'cancelled'] as const;
 export type GRStatus = (typeof GR_STATUSES)[number];
@@ -56,11 +57,7 @@ const grLineSchema = new Schema<IGoodsReceiptLine>(
       default: 'STD',
     },
     expiryDate: { type: Date },
-    unitCost: {
-      type: Number,
-      required: true,
-      min: [0, 'تكلفة الوحدة لا يمكن أن تكون سالبة'],
-    },
+    unitCost: moneyField({ required: true, min: 0, minMessage: 'تكلفة الوحدة لا يمكن أن تكون سالبة' }),
   },
   { _id: true }
 );

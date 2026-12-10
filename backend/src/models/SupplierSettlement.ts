@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type SupplierSettlementStatus = 'draft' | 'pending_approval' | 'approved' | 'paid' | 'cancelled' | 'reversed';
 
@@ -36,7 +37,7 @@ const supplierSettlementSchema = new Schema<ISupplierSettlementDocument>(
   {
     settlementNumber: { type: String, required: true, unique: true },
     supplier: { type: Schema.Types.ObjectId, ref: 'Supplier', required: true, index: true },
-    amount: { type: Number, required: true, min: 0.01 },
+    amount: moneyField({ required: true, min: 0.01 }),
     currency: { type: String, enum: ['EGP', 'SAR', 'USD'], default: 'SAR' },
     paymentMethod: { type: String, enum: ['cash', 'card', 'bank_transfer', 'other'], required: true },
     paymentDate: { type: Date, default: Date.now },

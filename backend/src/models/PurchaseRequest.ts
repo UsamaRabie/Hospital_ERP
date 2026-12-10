@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const PR_STATUSES = ['draft', 'submitted', 'approved', 'rejected', 'cancelled', 'converted'] as const;
 export type PRStatus = (typeof PR_STATUSES)[number];
@@ -64,8 +65,8 @@ const prItemSchema = new Schema<IPurchaseRequestItem>(
       min: [1, 'الكمية المطلوبة يجب أن تكون 1 على الأقل'],
     },
     unit: { type: String, trim: true, maxlength: 30 },
-    estimatedUnitPrice: { type: Number, min: 0 },
-    estimatedTotal: { type: Number, min: 0 },
+    estimatedUnitPrice: moneyField({ min: 0 }),
+    estimatedTotal: moneyField({ min: 0 }),
     preferredSupplier: { type: Schema.Types.ObjectId, ref: 'Supplier' },
     justification: { type: String, trim: true, maxlength: 300 },
     notes: {
@@ -112,8 +113,8 @@ const purchaseRequestSchema = new Schema<IPurchaseRequestDocument>(
       maxlength: [500, 'السبب يجب ألا يتجاوز 500 حرف'],
     },
     currency: { type: String, default: 'SAR', maxlength: 3 },
-    estimatedTotal: { type: Number, default: 0, min: 0 },
-    approvedAmount: { type: Number, min: 0 },
+    estimatedTotal: moneyField({ default: 0, min: 0 }),
+    approvedAmount: moneyField({ min: 0 }),
     status: {
       type: String,
       enum: { values: PR_STATUSES, message: 'حالة طلب الشراء غير صالحة' },

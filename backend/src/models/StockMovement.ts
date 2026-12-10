@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const MOVEMENT_TYPES = [
   'RECEIPT',
@@ -51,10 +52,7 @@ const stockMovementSchema = new Schema<IStockMovementDocument>(
       required: true,
       min: [1, 'الكمية يجب أن تكون أكبر من صفر'],
     },
-    unitCost: {
-      type: Number,
-      min: [0, 'تكلفة الوحدة لا يمكن أن تكون سالبة'],
-    },
+    unitCost: moneyField({ min: 0, minMessage: 'تكلفة الوحدة لا يمكن أن تكون سالبة' }),
     referenceType: { type: String },
     referenceId: { type: Schema.Types.ObjectId },
     reason: {

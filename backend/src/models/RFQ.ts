@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const RFQ_STATUSES = ['draft', 'issued', 'quotation_received', 'comparison', 'awarded', 'cancelled'] as const;
 export type RFQStatus = (typeof RFQ_STATUSES)[number];
@@ -68,7 +69,7 @@ const rfqItemSchema = new Schema<IRFQItem>(
       min: [1, 'الكمية يجب أن تكون 1 على الأقل'],
     },
     unit: { type: String, required: true, trim: true, maxlength: 30 },
-    targetPrice: { type: Number, min: 0 },
+    targetPrice: moneyField({ min: 0 }),
   },
   { _id: true }
 );

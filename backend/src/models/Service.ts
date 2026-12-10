@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type ServiceCategory = 'consultation' | 'lab' | 'imaging' | 'procedure' | 'other';
 
@@ -59,12 +60,7 @@ const serviceSchema = new Schema<IServiceDocument>(
 
     department: { type: Schema.Types.ObjectId, ref: 'Department' },
 
-    defaultPrice: {
-      type: Number,
-      required: [true, 'السعر الافتراضي مطلوب'],
-      min: [0, 'السعر لا يمكن أن يكون سالباً'],
-      max: 10_000_000,
-    },
+    defaultPrice: moneyField({ required: true, requiredMessage: 'السعر الافتراضي مطلوب', min: 0, minMessage: 'السعر لا يمكن أن يكون سالباً' }),
 
     currency: { type: String, enum: [...CURRENCIES], default: 'SAR' },
 

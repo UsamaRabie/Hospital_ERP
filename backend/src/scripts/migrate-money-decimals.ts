@@ -42,6 +42,25 @@ import SupplierQuotation from '../models/SupplierQuotation';
 import SupplierInvoice from '../models/SupplierInvoice';
 import DailyFinancialClose from '../models/DailyFinancialClose';
 import Doctor from '../models/Doctor';
+import Appointment from '../models/Appointment';
+import CashDeposit from '../models/CashDeposit';
+import CashDrawer from '../models/CashDrawer';
+import CashMovement from '../models/CashMovement';
+import CashierSession from '../models/CashierSession';
+import Contract from '../models/Contract';
+import Dispensing from '../models/Dispensing';
+import GoodsReceipt from '../models/GoodsReceipt';
+import InventoryItem from '../models/InventoryItem';
+import PayrollAdjustment from '../models/PayrollAdjustment';
+import PayrollPeriod from '../models/PayrollPeriod';
+import ProcurementBudget from '../models/ProcurementBudget';
+import PurchaseRequest from '../models/PurchaseRequest';
+import RFQ from '../models/RFQ';
+import Service from '../models/Service';
+import StockBatch from '../models/StockBatch';
+import StockMovement from '../models/StockMovement';
+import SupplierSettlement from '../models/SupplierSettlement';
+import TreasuryTransfer from '../models/TreasuryTransfer';
 
 interface Target {
   collection: string;
@@ -181,6 +200,41 @@ const TARGETS: Target[] = [
     ],
   },
   { collection: 'doctors', Model: Doctor as any, fields: ['totalEarnings'] },
+  { collection: 'appointments', Model: Appointment as any, fields: ['amount'] },
+  { collection: 'cashdeposits', Model: CashDeposit as any, fields: ['amount'] },
+  { collection: 'cashdrawers', Model: CashDrawer as any, fields: ['maxBalance'] },
+  { collection: 'cashmovements', Model: CashMovement as any, fields: ['amount'] },
+  {
+    collection: 'cashiersessions',
+    Model: CashierSession as any,
+    fields: ['openingBalance', 'expectedClosingBalance', 'actualClosingBalance'],
+  },
+  {
+    collection: 'contracts',
+    Model: Contract as any,
+    fields: ['baseSalary', 'amount', 'oldBaseSalary', 'newBaseSalary'],
+  },
+  { collection: 'dispensings', Model: Dispensing as any, fields: ['unitCost'] },
+  { collection: 'goodsreceipts', Model: GoodsReceipt as any, fields: ['unitCost'] },
+  { collection: 'inventoryitems', Model: InventoryItem as any, fields: ['defaultUnitCost'] },
+  { collection: 'payrolladjustments', Model: PayrollAdjustment as any, fields: ['amount'] },
+  { collection: 'payrollperiods', Model: PayrollPeriod as any, fields: ['grossTotal', 'deductionTotal', 'netTotal'] },
+  {
+    collection: 'procurementbudgets',
+    Model: ProcurementBudget as any,
+    fields: ['allocatedAmount', 'committedAmount', 'spentAmount', 'remainingAmount'],
+  },
+  {
+    collection: 'purchaserequests',
+    Model: PurchaseRequest as any,
+    fields: ['estimatedUnitPrice', 'estimatedTotal', 'approvedAmount'],
+  },
+  { collection: 'rfqs', Model: RFQ as any, fields: ['targetPrice'] },
+  { collection: 'services', Model: Service as any, fields: ['defaultPrice'] },
+  { collection: 'stockbatches', Model: StockBatch as any, fields: ['unitCost'] },
+  { collection: 'stockmovements', Model: StockMovement as any, fields: ['unitCost'] },
+  { collection: 'suppliersettlements', Model: SupplierSettlement as any, fields: ['amount'] },
+  { collection: 'treasurytransfers', Model: TreasuryTransfer as any, fields: ['amount'] },
 ];
 
 const args = process.argv.slice(2);
