@@ -26,6 +26,7 @@ import Invoice from './models/Invoice';
 import Payment from './models/Payment';
 import Expense from './models/Expense';
 import JournalEntry from './models/JournalEntry';
+import { seedDemoOps } from './seedDemoOps';
 
 dotenv.config();
 
@@ -84,8 +85,16 @@ const SERVICES = [
   { code: 'CONSULTATION', name: 'كشف عادي', category: 'consultation', defaultPrice: 350, description: 'استشارة طبية — كشف' },
   { code: 'CONSULTATION_FOLLOWUP', name: 'إعادة كشف', category: 'consultation', defaultPrice: 150, description: 'زيارة متابعة خلال أسبوعين' },
   { code: 'LAB_CBC', name: 'صورة دم كاملة CBC', category: 'lab', defaultPrice: 120 },
+  { code: 'LAB_HBA1C', name: 'السكر التراكمي HbA1c', category: 'lab', defaultPrice: 180 },
+  { code: 'LAB_LIPID', name: 'دهون الدم الكاملة', category: 'lab', defaultPrice: 220 },
+  { code: 'LAB_CREAT', name: 'وظائف كلى (كرياتينين)', category: 'lab', defaultPrice: 90 },
+  { code: 'LAB_URINE', name: 'تحليل بول كامل', category: 'lab', defaultPrice: 70 },
+  { code: 'LAB_LFT', name: 'وظائف كبد', category: 'lab', defaultPrice: 200 },
+  { code: 'LAB_TSH', name: 'هرمون الغدة الدرقية TSH', category: 'lab', defaultPrice: 160 },
   { code: 'XRAY_CHEST', name: 'أشعة صدر', category: 'imaging', defaultPrice: 200 },
+  { code: 'XRAY_KNEE', name: 'أشعة ركبة', category: 'imaging', defaultPrice: 180 },
   { code: 'ULTRASOUND_ABDOMEN', name: 'سونار بالبطن', category: 'imaging', defaultPrice: 400 },
+  { code: 'CT_BRAIN', name: 'أشعة مقطعية على المخ', category: 'imaging', defaultPrice: 1200 },
   { code: 'PROCEDURE_SUTURING', name: 'غيار جروح', category: 'procedure', defaultPrice: 500 },
 ];
 
@@ -280,6 +289,7 @@ async function seed() {
     accounts.push({ role: 'patient', email: 'patient@test.com', password: SEED_PASSWORD });
 
     /* ── حسابات الموظفين (دور واحد لكل حساب) ── */
+    const staffByRole: Record<string, any> = {};
     for (const s of STAFF_ACCOUNTS) {
       const staffUser = await User.create({
         name: s.name,
@@ -290,6 +300,7 @@ async function seed() {
         isActive: true,
       });
       await linkEmployee(staffUser, staffUser.name);
+      staffByRole[s.role] = staffUser;
       accounts.push({ role: s.role, email: s.email, password: SEED_PASSWORD });
     }
 
@@ -694,6 +705,38 @@ async function seed() {
         }))
       );
     }
+
+    /* ── بيانات تشغيلية تجريبية ──
+       الشاشات التشغيلية (الصيدلية، المختبر، الأشعة، المخزون، المشتريات،
+       التنويم) كانت تفتح على صفر صفوف لأن الـ seed ما كانش بيعمل أي نشاط
+       سريري أو مخزني. كل اللي تحت بيتم من خلال نفس خدمات الدومين اللي
+       الـ API بيستخدمها، فالسجلات والأرصدة وأرقام الدخول تفضل متسقة. */
+    console.log('\n🏥 تجهيز البيانات التشغيلية التجريبية...');
+    const demoOps = await seedDemoOps({
+      adminUserId: String(adminUser._id),
+      adminName: adminUser.name,
+      doctorUserId: String(doctorUser._id),
+      doctorName: doctorUser.name,
+      doctorProfileId: String(doctor._id),
+      branchId: String(branch._id),
+      departmentId: String(department._id),
+      specialtyId: String(specialty._id),
+      patientUserId: String(patientUser._id),
+      patientProfileId: String(demoPatient!._id),
+      pharmacistUserId: String(staffByRole['pharmacist']._id),
+      labUserId: String(staffByRole['lab_technician']._id),
+      radiologyUserId: String(staffByRole['radiology_technician']._id),
+      inventoryUserId: String(staffByRole['inventory_manager']._id),
+      procurementUserId: String(staffByRole['procurement_officer']._id),
+      nurseUserId: String(staffByRole['nurse']._id),
+      cashierUserId: String(staffByRole['cashier']._id),
+      insuranceUserId: String(staffByRole['insurance_officer']._id),
+      accountantUserId: String(staffByRole['accountant']._id),
+      password: SEED_PASSWORD,
+    });
+    console.log(
+      `   ✅ ${demoOps.patients} مرضى، ${demoOps.visits} زيارة، ${demoOps.items} صنف مخزني`
+    );
 
     /* ── التقرير النهائي ── */
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');

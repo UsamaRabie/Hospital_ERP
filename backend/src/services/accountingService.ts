@@ -1040,8 +1040,11 @@ export async function getAccountsReceivable() {
 
 export async function getAccountsPayable() {
   const GoodsReceipt = mongoose.model('GoodsReceipt');
+  /* Goods receipts only ever reach 'posted' through the procurement flow, so a
+     filter that accepts 'received'/'completed' alone made the payables report
+     permanently empty even with received goods on the books. */
   const results = await GoodsReceipt.aggregate([
-    { $match: { status: { $in: ['received', 'completed'] } } },
+    { $match: { status: { $in: ['posted', 'received', 'completed'] } } },
     {
       $group: {
         _id: '$supplier',
