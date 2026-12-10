@@ -10,6 +10,7 @@ Accounts: admin@example.com / ChangeMe@12345 (from .env), the rest @test.com wit
 ## Automated checks
 - `node backend/tests/role-matrix.js` (API guards, 534 routes x 13 roles)
 - `npm run test:booking`, `npm run test:decimal` (backend)
+- `node backend/tests/csrf.js` (cookie writes must carry the double-submit token; fail closed)
 - `node backend/tests/flow-reception-to-billing.js`, `flow-diagnostics.js`, `flow-pharmacy.js`, `flow-procurement.js` (cross-role flows, need a running backend)
 - `backend/tests/crawl-pages-by-role.js` (puppeteer-core + Chrome; logs in as each role, opens every menu page)
 
@@ -26,4 +27,4 @@ Accounts: admin@example.com / ChangeMe@12345 (from .env), the rest @test.com wit
 | Procurement PO to receipt to supplier invoice | done, 23 checks (backend/tests/flow-procurement.js) |
 | HR leave request and approval | not started |
 | Mobile layouts | partial (no overflow on 2 reception screens) |
-| Auth controller / CSRF / rate limit static review | not started |
+| Auth controller / CSRF / rate limit static review | done (static); CSRF fail-closed verified by test, 8 checks |

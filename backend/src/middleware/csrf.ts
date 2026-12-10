@@ -57,11 +57,19 @@ export const csrfProtect = (req: Request, res: Response, next: NextFunction): vo
   }
   const cookieToken = readCookie(req.headers.cookie, CSRF_COOKIE);
   if (!cookieToken) {
-    /* A session that predates this cookie (or a first write after a deploy):
-       hand one out now and let this request through. Every later write has to
-       echo it, so a forged cross-site request cannot ride the bootstrap. */
+    /* Fail closed. A cookie-authenticated write without the double-submit token
+       cannot be told apart from a forged cross-site write, so it is refused
+       even when the session predates the token (an old session, or a first
+       write after a deploy). The token is issued with this refusal, so the
+       caller's next attempt carries it; the client shows its "refresh the page"
+       message once. Letting the write through here would have made the very
+       first write of any session forgeable. */
     issueCsrfToken(res);
-    next();
+    res.status(403).json({
+      success: false,
+      code: 'CSRF_TOKEN_MISSING',
+      message: 'انتهت صلاحية الجلسة، حدّث الصفحة وحاول مرة أخرى',
+    });
     return;
   }
   const headerToken = req.headers[CSRF_HEADER];
