@@ -7,6 +7,14 @@ import mongoose from 'mongoose';
    what it is today. The exact value lives in the database; only the boundary
    is re-floated, for display. */
 
+/* Also used at the response boundary: aggregation pipelines return plain
+   objects, which bypass the schema transforms, so a $sum over Decimal128 comes
+   back as { $numberDecimal }. Converting the whole body once keeps every
+   response shape a number, wherever the value came from. */
+export function toPlainNumbers(value: unknown): unknown {
+  return convert(value);
+}
+
 function convert(value: unknown): unknown {
   if (value instanceof mongoose.Types.Decimal128) return Number(value.toString());
   if (Array.isArray(value)) return value.map(convert);

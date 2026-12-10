@@ -10,6 +10,7 @@ import hpp from 'hpp';
 import jwt from 'jsonwebtoken';
 import mongoSanitize from 'express-mongo-sanitize';
 import { rateLimiters } from './middleware/rateLimiter';
+import { decimalJsonResponse } from './middleware/decimalJsonResponse';
 import { Server } from 'socket.io';
 import connectDB from './config/database';
 import { config } from './config/env';
@@ -79,6 +80,8 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(mongoSanitize());
 app.use(hpp());
+/* Keep money decimal fields as plain numbers on the wire */
+app.use(decimalJsonResponse);
 
 if (config.env !== 'production') {
   app.use(morgan('dev'));

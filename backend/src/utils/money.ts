@@ -57,6 +57,28 @@ export function allocate(amount: Money | number, parts: number): Money[] {
   );
 }
 
+/* Schema field for a Decimal128 amount. The getter hands document code a plain
+   number, so existing arithmetic on documents keeps working; the setter stores
+   the exact 2-place decimal. Aggregations over the field are exact decimal sums
+   and are converted to numbers once, at the response boundary. */
+export function moneyField(opts: { required?: boolean; min?: number; default?: number } = {}) {
+  const min = opts.min;
+  const field: Record<string, unknown> = {
+    type: mongoose.Schema.Types.Decimal128,
+    get: (v: mongoose.Types.Decimal128 | null | undefined) =>
+      v === null || v === undefined ? v : toNumber(v),
+    set: (v: number | string | mongoose.Types.Decimal128 | null | undefined) => toDecimal(v),
+    validate: {
+      validator: (v: unknown) =>
+        Number.isFinite(toNumber(v as any)) && (min === undefined || toNumber(v as any) >= min),
+      message: min === undefined ? 'money: amount must be a finite number' : `money: amount must be at least ${min}`,
+    },
+  };
+  if (opts.required) field.required = true;
+  if (opts.default !== undefined) field.default = () => toDecimal(opts.default!);
+  return field;
+}
+
 export function equals(a: Money | number, b: Money | number): boolean {
   return toNumber(toDecimal(a)) === toNumber(toDecimal(b));
 }

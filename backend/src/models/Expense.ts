@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { decimalJson } from './plugins/decimalJson';
+import { moneyField } from '../utils/money';
 
 export type ExpenseStatus = 'draft' | 'pending_approval' | 'approved' | 'rejected' | 'paid' | 'reversed';
 export type ExpenseCategory = 'operational' | 'salary' | 'procurement' | 'utilities' | 'maintenance' | 'marketing' | 'insurance' | 'tax' | 'other';
@@ -57,9 +58,9 @@ const expenseSchema = new Schema<IExpenseDocument>(
       required: true,
       index: true,
     },
-    amount: { type: Number, required: true, min: 0.01 },
-    taxAmount: { type: Number, default: 0, min: 0 },
-    totalAmount: { type: Number, required: true, min: 0.01 },
+    amount: moneyField({ required: true, min: 0.01 }),
+    taxAmount: moneyField({ default: 0, min: 0 }),
+    totalAmount: moneyField({ required: true, min: 0.01 }),
     currency: { type: String, enum: ['EGP', 'SAR', 'USD'], default: 'SAR' },
     department: { type: Schema.Types.ObjectId, ref: 'Department' },
     branch: { type: Schema.Types.ObjectId, ref: 'Branch' },

@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "lint": "eslint src",
     "test:matrix": "node tests/role-matrix.js",
-    "test:booking": "ts-node --transpile-only tests/booking-flow.ts"
+    "test:booking": "ts-node --transpile-only tests/booking-flow.ts",
+    "migrate:money": "ts-node --transpile-only src/scripts/migrate-money-decimals.ts"
   },
   "dependencies": {
     "axios": "^1.18.1",

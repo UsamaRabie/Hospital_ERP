@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { decimalJson } from './plugins/decimalJson';
+import { moneyField } from '../utils/money';
 
 export interface IFinancialTransactionDocument extends Document {
   type: 'revenue' | 'expense' | 'collection' | 'collection_reversal';
@@ -47,7 +48,7 @@ const financialTransactionSchema = new Schema<IFinancialTransactionDocument>({
     enum: ['revenue', 'expense', 'collection', 'collection_reversal'],
     required: true,
   },
-  amount: { type: Number, required: true, min: 0 },
+  amount: moneyField({ required: true, min: 0 }),
   source: {
     type: String,
     enum: ['appointment', 'invoice', 'manual_revenue', 'salary', 'operational', 'payment', 'payment_reversal', 'inventory_purchase', 'cash_deposit', 'treasury_transfer', 'expense', 'expense_payment', 'cash_movement', 'other'],
