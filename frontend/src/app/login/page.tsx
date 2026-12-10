@@ -128,7 +128,7 @@ export default function LoginPage() {
         <div className="text-center text-white relative z-10">
           <h2 className="text-4xl font-bold mb-4">{HOSPITAL_NAME_AR}</h2>
           <p className="text-xl text-white/70">نظام إدارة المستشفى المتكامل</p>
-          <p className="text-white/50 mt-2 max-w-md">احجز موعدك، تابع كشوفاتك، وأدر مستشفى الكل من مكان واحد</p>
+          <p className="text-white/50 mt-2 max-w-md">المواعيد، الملفات الطبية، الفواتير، والخزينة — في مكان واحد</p>
         </div>
       </div>
     </div>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Calendar, Users, UserCircle, Star, MessageSquare, Clock, FileText, Settings, Shield, Activity, UsersRound, ClipboardList, Pill, Building2, Briefcase, Wallet, TrendingUp, History, CalendarOff, DoorOpen, Stethoscope, Landmark, UserCog, Banknote, BriefcaseMedical, CalendarCheck2, CalendarPlus, CalendarClock, FileSpreadsheet, UserRound, Package, Warehouse, Truck, PackageCheck, FileCheck, CreditCard, Calculator, BookOpen, Scale, Book, UserCheck, UserX, BarChart3, TimerReset, HandCoins, Settings2, BedDouble, ArrowLeftRight, FileHeart, Hospital } from 'lucide-react';
+import { LayoutDashboard, Bell, FlaskConical, ScanLine, Calendar, Users, UserCircle, Star, MessageSquare, Clock, FileText, Settings, Shield, Activity, UsersRound, ClipboardList, Pill, Building2, Briefcase, Wallet, TrendingUp, History, CalendarOff, DoorOpen, Stethoscope, Landmark, UserCog, Banknote, BriefcaseMedical, CalendarCheck2, CalendarPlus, CalendarClock, FileSpreadsheet, UserRound, Package, Warehouse, Truck, PackageCheck, FileCheck, CreditCard, Calculator, BookOpen, Scale, Book, UserCheck, UserX, BarChart3, TimerReset, HandCoins, Settings2, BedDouble, ArrowLeftRight, FileHeart, Hospital } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppSelector, useAppDispatch } from '@/hooks/redux';
 import { setSidebarOpen } from '@/store/slices/uiSlice';
@@ -173,6 +173,83 @@ const adminNav: NavItem[] = [
   { label: 'أداء الفروع', href: '/admin/analytics/branches', icon: <BarChart3 className="h-[18px] w-[18px]" /> },
 ];
 
+/* Insurance office — only the insurance screens this role may open */
+const insuranceNav: NavItem[] = [
+  { label: 'لوحة التأمين', href: '/admin/insurance', icon: <Shield className="h-5 w-5" /> },
+  { label: 'شركات التأمين', href: '/admin/insurance/companies', icon: <Building2 className="h-5 w-5" /> },
+  { label: 'الخطط التأمينية', href: '/admin/insurance/plans', icon: <FileCheck className="h-5 w-5" /> },
+  { label: 'بوليصات التأمين', href: '/admin/insurance/policies', icon: <CreditCard className="h-5 w-5" /> },
+  { label: 'المطالبات', href: '/admin/insurance/claims', icon: <FileText className="h-5 w-5" /> },
+  { label: 'موظفي', href: '/my-hr', icon: <UserRound className="h-[18px] w-[18px]" /> },
+  { label: 'الإشعارات', href: '/notifications', icon: <Bell className="h-[18px] w-[18px]" /> },
+  { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
+];
+
+/* Pharmacy — catalog and stock screens only; dispensing has no screen yet */
+const pharmacistNav: NavItem[] = [
+  { label: 'الأصناف والأرصدة', href: '/admin/inventory', icon: <Package className="h-5 w-5" /> },
+  { label: 'تنبيهات المخزون', href: '/admin/inventory/alerts', icon: <BarChart3 className="h-5 w-5" /> },
+  { label: 'استلام البضائع', href: '/admin/procurement/receipts', icon: <PackageCheck className="h-5 w-5" /> },
+  { label: 'موظفي', href: '/my-hr', icon: <UserRound className="h-[18px] w-[18px]" /> },
+  { label: 'الإشعارات', href: '/notifications', icon: <Bell className="h-[18px] w-[18px]" /> },
+  { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
+];
+
+/* Laboratory */
+const labNav: NavItem[] = [
+  { label: 'طابور المختبر', href: '/lab/queue', icon: <FlaskConical className="h-5 w-5" /> },
+  { label: 'موظفي', href: '/my-hr', icon: <UserRound className="h-[18px] w-[18px]" /> },
+  { label: 'الإشعارات', href: '/notifications', icon: <Bell className="h-[18px] w-[18px]" /> },
+  { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
+];
+
+/* Radiology */
+const radiologyNav: NavItem[] = [
+  { label: 'طابور الأشعة', href: '/radiology/queue', icon: <ScanLine className="h-5 w-5" /> },
+  { label: 'موظفي', href: '/my-hr', icon: <UserRound className="h-[18px] w-[18px]" /> },
+  { label: 'الإشعارات', href: '/notifications', icon: <Bell className="h-[18px] w-[18px]" /> },
+  { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
+];
+
+/* Cashier — treasury work only, no books and no medical records */
+const cashierNav: NavItem[] = [
+  { label: 'الخزينة', href: '/accountant/treasury', icon: <Wallet className="h-5 w-5" /> },
+  { label: 'إدارة الخزائن', href: '/accountant/treasury/drawers', icon: <Landmark className="h-5 w-5" /> },
+  { label: 'جلسات الخزينة', href: '/accountant/treasury/sessions', icon: <Banknote className="h-5 w-5" /> },
+  { label: 'حركات الخزينة', href: '/accountant/treasury/movements', icon: <Wallet className="h-5 w-5" /> },
+  { label: 'موظفي', href: '/my-hr', icon: <UserRound className="h-[18px] w-[18px]" /> },
+  { label: 'الإشعارات', href: '/notifications', icon: <Bell className="h-[18px] w-[18px]" /> },
+  { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
+];
+
+/* Inventory */
+const inventoryNav: NavItem[] = [
+  { label: 'الأصناف والأرصدة', href: '/admin/inventory', icon: <Package className="h-5 w-5" /> },
+  { label: 'المستودعات', href: '/admin/inventory/warehouses', icon: <Warehouse className="h-5 w-5" /> },
+  { label: 'تنبيهات المخزون', href: '/admin/inventory/alerts', icon: <BarChart3 className="h-5 w-5" /> },
+  { label: 'موظفي', href: '/my-hr', icon: <UserRound className="h-[18px] w-[18px]" /> },
+  { label: 'الإشعارات', href: '/notifications', icon: <Bell className="h-[18px] w-[18px]" /> },
+  { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
+];
+
+/* Procurement */
+const procurementNav: NavItem[] = [
+  { label: 'لوحة المشتريات', href: '/admin/procurement/dashboard', icon: <BarChart3 className="h-5 w-5" /> },
+  { label: 'طلبات الشراء', href: '/admin/procurement/requests', icon: <ClipboardList className="h-5 w-5" /> },
+  { label: 'أوامر الشراء', href: '/admin/procurement/orders', icon: <FileText className="h-5 w-5" /> },
+  { label: 'استلام البضائع', href: '/admin/procurement/receipts', icon: <PackageCheck className="h-5 w-5" /> },
+  { label: 'طلبات عروض الأسعار', href: '/admin/procurement/rfqs', icon: <FileCheck className="h-5 w-5" /> },
+  { label: 'عروض الأسعار', href: '/admin/procurement/quotations', icon: <ClipboardList className="h-5 w-5" /> },
+  { label: 'مرتجعات الشراء', href: '/admin/procurement/returns', icon: <PackageCheck className="h-5 w-5" /> },
+  { label: 'فواتير الموردين', href: '/admin/procurement/supplier-invoices', icon: <FileText className="h-5 w-5" /> },
+  { label: 'الموردون', href: '/admin/procurement/suppliers', icon: <Truck className="h-5 w-5" /> },
+  { label: 'ميزانيات المشتريات', href: '/admin/procurement/budgets', icon: <Wallet className="h-5 w-5" /> },
+  { label: 'تقييم الموردين', href: '/admin/procurement/evaluations', icon: <Star className="h-5 w-5" /> },
+  { label: 'موظفي', href: '/my-hr', icon: <UserRound className="h-[18px] w-[18px]" /> },
+  { label: 'الإشعارات', href: '/notifications', icon: <Bell className="h-[18px] w-[18px]" /> },
+  { label: 'الملف الشخصي', href: '/profile', icon: <UserCircle className="h-[18px] w-[18px]" /> },
+];
+
 export function Sidebar() {
   const pathname = usePathname();
   const dispatch = useAppDispatch();
@@ -184,11 +261,17 @@ export function Sidebar() {
     switch (normalizeRole(user.role)) {
       case 'patient': return patientNav;
       case 'doctor': return doctorNav;
-      case 'hospital_admin':
-      case 'insurance_officer': return adminNav;
+      case 'hospital_admin': return adminNav;
+      case 'insurance_officer': return insuranceNav;
       case 'accountant': return accountantNav;
       case 'receptionist':
       case 'nurse': return receptionNav;
+      case 'pharmacist': return pharmacistNav;
+      case 'lab_technician': return labNav;
+      case 'radiology_technician': return radiologyNav;
+      case 'cashier': return cashierNav;
+      case 'inventory_manager': return inventoryNav;
+      case 'procurement_officer': return procurementNav;
       default: return [];
     }
   };

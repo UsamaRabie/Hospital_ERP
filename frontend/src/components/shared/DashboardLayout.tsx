@@ -72,6 +72,23 @@ export function getRoleHome(role?: string): string {
       return '/reception/dashboard';
     case 'doctor':
       return '/doctor/dashboard';
+    /* Each of these roles has permitted pages but no dashboard of its own, so
+       it lands on the first screen it can actually open. Without an entry here
+       the default below sends it to the patient home, which refuses it and
+       sends it straight back. */
+    case 'lab_technician':
+      return '/lab/queue';
+    case 'radiology_technician':
+      return '/radiology/queue';
+    case 'pharmacist':
+    case 'inventory_manager':
+      return '/admin/inventory';
+    case 'cashier':
+      return '/accountant/treasury';
+    case 'procurement_officer':
+      return '/admin/procurement/dashboard';
+    case 'insurance_officer':
+      return '/admin/insurance';
     default:
       return '/dashboard';
   }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Calendar, Clock, User, FileText, Star, ArrowLeft, CheckCircle } from 'lucide-react';
-import { DashboardLayout } from '@/components/shared/DashboardLayout';
+import { DashboardLayout, getRoleHome } from '@/components/shared/DashboardLayout';
 import { StatCard } from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -26,20 +26,18 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!user) { router.push('/login'); return; }
-    const staffRoles = ['hospital_admin', 'receptionist', 'nurse', 'accountant', 'doctor'];
-    if (staffRoles.includes(user.role)) {
-      import('@/components/shared/DashboardLayout').then(({ getRoleHome }) => {
-        router.push(getRoleHome(user.role));
-      });
-      return;
-    }
+    /* Every role with its own console goes to its own home. Without this a
+       role the patient page does not know lands here and is bounced back to
+       the same address, which renders nothing. */
+    const home = getRoleHome(user.role);
+    if (home !== '/dashboard') { router.push(home); return; }
     appointmentApi.getMyAppointments({ limit: '50' })
       .then((res) => setAppointments(res.data.appointments || []))
       .catch((error) => console.error(error))
       .finally(() => setLoading(false));
   }, [user]);
 
-  if (!user || ['doctor', 'hospital_admin', 'receptionist', 'nurse', 'accountant'].includes(user.role)) {
+  if (!user || getRoleHome(user.role) !== '/dashboard') {
     return <DashboardLayout allowedRoles={['patient']}><div /></DashboardLayout>;
   }
 

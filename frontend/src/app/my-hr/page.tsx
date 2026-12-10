@@ -11,7 +11,7 @@ export default function MyHrPage() {
   const hasHrSelfService = hasAnyPermission(user?.permissions, [PERMISSIONS.HR_LEAVE_REQUEST, PERMISSIONS.HR_ATTENDANCE_VIEW]);
 
   return (
-    <DashboardLayout allowedRoles={['hospital_admin', 'accountant', 'receptionist', 'doctor', 'nurse', 'lab_technician', 'radiology_technician', 'pharmacist']}>
+    <DashboardLayout allowedRoles={['hospital_admin', 'accountant', 'receptionist', 'doctor', 'nurse', 'lab_technician', 'radiology_technician', 'pharmacist', 'cashier', 'insurance_officer', 'inventory_manager', 'procurement_officer']}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2"><UserRound className="h-6 w-6 text-primary" /> موظفي - خدماتي الذاتية</h1>
