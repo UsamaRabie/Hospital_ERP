@@ -9,6 +9,7 @@ import DailyFinancialClose, { IDailyFinancialCloseDocument } from '../models/Dai
 import { nextSessionNumber, nextCashMovementNumber, nextDepositNumber, nextTransferNumber } from './counterService';
 import { AppError } from './invoiceService';
 import { round2 } from './billingMath';
+import { toNumber } from '../utils/money';
 
 function paginationMeta(total: number, page: number, limit: number) {
   return { total, page, limit, pages: Math.ceil(total / limit) };
@@ -126,14 +127,16 @@ export async function closeSession(input: {
   if (session.status !== 'open') throw new AppError(400, 'الجلسة ليست مفتوحة', 'SESSION_NOT_OPEN');
 
   const movements = await CashMovement.find({ session: session._id });
+  /* Amounts are Decimal128. Adding one to a plain number gives NaN, which used
+     to land in the closed session as a NaN expected balance and variance. */
   const totalIn = movements
     .filter((m) => ['collection', 'transfer_in', 'adjustment'].includes(m.movementType))
-    .reduce((sum, m) => sum + m.amount, 0);
+    .reduce((sum, m) => sum + toNumber(m.amount), 0);
   const totalOut = movements
     .filter((m) => ['petty_cash', 'transfer_out', 'expense_payment'].includes(m.movementType))
-    .reduce((sum, m) => sum + m.amount, 0);
+    .reduce((sum, m) => sum + toNumber(m.amount), 0);
 
-  const expectedClosing = round2(session.openingBalance + totalIn - totalOut);
+  const expectedClosing = round2(toNumber(session.openingBalance) + totalIn - totalOut);
   const actual = round2(input.actualClosingBalance);
   const difference = round2(actual - expectedClosing);
 
@@ -890,7 +893,9 @@ export async function listDailyCloses(filters?: { branch?: string; status?: stri
 
 export async function getTreasuryDashboard(filters?: { branch?: string; startDate?: Date; endDate?: Date }) {
   const treasuryAccounts = await TreasuryAccount.find({ isActive: true }).lean();
-  const totalBalance = treasuryAccounts.reduce((sum, a) => sum + a.balance, 0);
+  /* Account balances are Decimal128. Adding one to a number yields NaN, which
+     the dashboard then printed as "ليس رقمًا" for the total. */
+  const totalBalance = treasuryAccounts.reduce((sum, a) => sum + Number(String(a.balance ?? 0)), 0);
 
   const match: Record<string, any> = {};
   if (filters?.branch) match.branch = new mongoose.Types.ObjectId(filters.branch);
