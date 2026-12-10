@@ -44,6 +44,11 @@ router.get(
 );
 
 /* ==================== STOCK BALANCE ==================== */
+/* PROCUREMENT_VIEW is accepted here on purpose: the accountant has no inventory
+   rights, but the procurement dashboard needs to read stock levels. This is a
+   read of balances only - no inventory mutation accepts PROCUREMENT_VIEW - so
+   it does not make the accountant an inventory user. Revisit if stock balances
+   should be restricted to inventory staff. */
 router.get(
   '/stock',
   requireAnyPermission(PERMISSIONS.INVENTORY_VIEW, PERMISSIONS.PROCUREMENT_VIEW),

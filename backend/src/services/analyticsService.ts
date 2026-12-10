@@ -20,6 +20,7 @@ import Prescription from '../models/Prescription';
 import Service from '../models/Service';
 import Doctor from '../models/Doctor';
 import Department from '../models/Department';
+import Branch from '../models/Branch';
 
 import * as accountingService from './accountingService';
 import * as treasuryService from './treasuryService';
@@ -708,7 +709,8 @@ export async function getDoctorPerformance(params: AnalyticsParams): Promise<{
   const doctorIds = apptAgg.map((a: any) => a._id);
   const doctorDocs = doctorIds.length > 0
     ? await Doctor.find({ _id: { $in: doctorIds } })
-        .select('specialty department specialtyRef')
+        .select('specialty department specialtyRef user')
+        .populate('user', 'name')
         .populate('department', 'name')
         .lean()
     : [];
@@ -722,6 +724,7 @@ export async function getDoctorPerformance(params: AnalyticsParams): Promise<{
       const doc = doctorMap[String(a._id)];
       return {
         doctor: a._id,
+        name: (doc?.user as { name?: string } | undefined)?.name || '',
         department: doc?.department?._id || doc?.department || null,
         specialty: doc?.specialty || '',
         appointments: a.total,
@@ -816,6 +819,7 @@ export async function getDepartmentPerformance(params: AnalyticsParams): Promise
       const v = visitMap[String(a._id)];
       return {
         department: a._id,
+        name: dept?.name || '',
         branch: dept?.branch || null,
         appointments: a.appointments,
         visits: v?.visits || 0,
@@ -944,6 +948,19 @@ export async function getBranchPerformance(params: AnalyticsParams): Promise<{
   });
 
   data.sort((a, b) => b.revenue - a.revenue);
+
+  /* The rows carry the branch id; the table shows the name. */
+  const branchIds = data.map((row: any) => row.branch).filter(Boolean);
+  data.forEach((row: any) => {
+    row.name = '';
+  });
+  if (branchIds.length) {
+    const branchDocs = await Branch.find({ _id: { $in: branchIds } }).select('name').lean();
+    const nameById = new Map(branchDocs.map((b: any) => [String(b._id), b.name]));
+    data.forEach((row: any) => {
+      row.name = nameById.get(String(row.branch)) || '';
+    });
+  }
 
   return { period, data };
 }
