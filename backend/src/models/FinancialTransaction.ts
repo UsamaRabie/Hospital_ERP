@@ -5,6 +5,7 @@ export interface IFinancialTransactionDocument extends Document {
   amount: number;
   source:
     | 'appointment'
+    | 'invoice'
     | 'manual_revenue'
     | 'salary'
     | 'operational'
@@ -48,7 +49,7 @@ const financialTransactionSchema = new Schema<IFinancialTransactionDocument>({
   amount: { type: Number, required: true, min: 0 },
   source: {
     type: String,
-    enum: ['appointment', 'manual_revenue', 'salary', 'operational', 'payment', 'payment_reversal', 'inventory_purchase', 'cash_deposit', 'treasury_transfer', 'expense', 'expense_payment', 'cash_movement', 'other'],
+    enum: ['appointment', 'invoice', 'manual_revenue', 'salary', 'operational', 'payment', 'payment_reversal', 'inventory_purchase', 'cash_deposit', 'treasury_transfer', 'expense', 'expense_payment', 'cash_movement', 'other'],
     required: true,
   },
   appointment: { type: Schema.Types.ObjectId, ref: 'Appointment' },
@@ -75,6 +76,12 @@ const financialTransactionSchema = new Schema<IFinancialTransactionDocument>({
 financialTransactionSchema.index({ type: 1, transactionDate: -1 });
 financialTransactionSchema.index({ source: 1 });
 financialTransactionSchema.index({ appointment: 1 }, { unique: true, sparse: true });
+/* One accrual entry per invoice. Collections also carry `invoice`, so the
+   uniqueness is scoped to revenue rows only. */
+financialTransactionSchema.index(
+  { invoice: 1 },
+  { unique: true, partialFilterExpression: { type: 'revenue' } }
+);
 financialTransactionSchema.index({ payment: 1 }, { unique: true, sparse: true });
 financialTransactionSchema.index({ reversedPayment: 1 }, { unique: true, sparse: true });
 financialTransactionSchema.index({ payroll: 1 }, { unique: true, sparse: true });

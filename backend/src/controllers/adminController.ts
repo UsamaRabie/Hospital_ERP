@@ -3,6 +3,7 @@ import User from '../models/User';
 import Doctor from '../models/Doctor';
 import Patient from '../models/Patient';
 import Appointment from '../models/Appointment';
+import FinancialTransaction from '../models/FinancialTransaction';
 import Review from '../models/Review';
 import SystemSettings from '../models/SystemSettings';
 import { AuthRequest } from '../types';
@@ -25,8 +26,8 @@ export const getDashboardStats = async (req: AuthRequest, res: Response, next: N
       Doctor.countDocuments(),
       Patient.countDocuments(),
       Appointment.countDocuments(),
-      Appointment.aggregate([
-        { $match: { status: 'completed' } },
+      FinancialTransaction.aggregate([
+        { $match: { type: 'revenue' } },
         { $group: { _id: null, total: { $sum: '$amount' } } },
       ]),
       Doctor.countDocuments({ isApproved: false }),

@@ -3,6 +3,7 @@ import Service, { IServiceDocument } from '../models/Service';
 import Invoice, { IInvoiceDocument, IInvoiceItem } from '../models/Invoice';
 import Patient from '../models/Patient';
 import { computeInvoiceTotals, canTransition, derivePaymentStatusFrom, round2 } from './billingMath';
+import { postInvoiceRevenue, removeInvoiceRevenue } from './revenueService';
 
 /* Application/domain service for the Invoice lifecycle.
    Controllers stay thin; every money rule lives here. */
@@ -156,7 +157,11 @@ export async function issueInvoice(invoiceId: string, actorId: string): Promise<
   invoice.status = 'issued';
   invoice.issuedAt = new Date();
   invoice.updatedBy = new mongoose.Types.ObjectId(actorId);
-  return invoice.save();
+  const issued = await invoice.save();
+  /* Revenue is recognised here and only here — the invoice is the source of
+     truth for hospital income, never the appointment. */
+  await postInvoiceRevenue(issued, actorId);
+  return issued;
 }
 
 export async function cancelInvoice(
@@ -176,7 +181,10 @@ export async function cancelInvoice(
   invoice.cancelledAt = new Date();
   invoice.cancelReason = reason;
   invoice.updatedBy = new mongoose.Types.ObjectId(actorId);
-  return invoice.save();
+  const cancelled = await invoice.save();
+  /* Withdraw the accrual entry so cancelled bills never count as income. */
+  await removeInvoiceRevenue(cancelled._id);
+  return cancelled;
 }
 
 export async function deleteDraftInvoice(invoiceId: string): Promise<void> {

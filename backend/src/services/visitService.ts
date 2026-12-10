@@ -10,7 +10,6 @@ import Visit, {
 import Service from '../models/Service';
 import Appointment from '../models/Appointment';
 import Doctor from '../models/Doctor';
-import FinancialTransaction from '../models/FinancialTransaction';
 
 export class VisitError extends Error {
   statusCode: number;
@@ -137,36 +136,15 @@ export async function completeVisit(visitId: string, userId: string): Promise<IV
   visit.completedBy = new mongoose.Types.ObjectId(userId);
   await visit.save();
 
-  /* Completing the visit finalizes its appointment through the same
-     financial semantics as the state machine (revenue accrual entry). */
+  /* Completing the visit finalizes its appointment. Money is untouched here:
+     revenue is recognised when the invoice for this encounter is issued. */
   if (visit.appointment) {
     const appointment = await Appointment.findById(visit.appointment);
     if (appointment && appointment.status === 'in_consultation') {
       appointment.status = 'completed';
       appointment.completedAt = new Date();
       await appointment.save();
-      await postCompletionRevenue(appointment);
     }
   }
   return visit;
-}
-
-/* Shared with appointmentController's COMPLETED transition — one revenue
-   semantic, idempotent via unique sparse {appointment} index. */
-export async function postCompletionRevenue(appointment: { _id: mongoose.Types.ObjectId; amount?: number; doctor?: mongoose.Types.ObjectId; department?: mongoose.Types.ObjectId; specialty?: mongoose.Types.ObjectId; branch?: mongoose.Types.ObjectId }): Promise<void> {
-  await FinancialTransaction.findOneAndUpdate(
-    { appointment: appointment._id },
-    {
-      type: 'revenue',
-      amount: appointment.amount || 0,
-      source: 'appointment',
-      appointment: appointment._id,
-      doctor: appointment.doctor,
-      department: appointment.department,
-      specialty: appointment.specialty,
-      branch: appointment.branch,
-      transactionDate: new Date(),
-    },
-    { upsert: true }
-  );
 }

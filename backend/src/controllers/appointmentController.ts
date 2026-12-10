@@ -5,7 +5,6 @@ import Patient from '../models/Patient';
 import Review from '../models/Review';
 import User from '../models/User';
 import Visit from '../models/Visit';
-import { postCompletionRevenue } from '../services/visitService';
 import { AuthRequest, AppointmentStatus } from '../types';
 import { sendEmail } from '../config/nodemailer';
 import { formatArabicDate } from '../utils/helpers';
@@ -375,15 +374,14 @@ export const transitionAppointment = async (req: AuthRequest, res: Response, nex
         appointment.status = target;
         appointment.completedAt = new Date();
 
-        // Revenue entry (idempotent via unique sparse index on appointment)
-        await postCompletionRevenue(appointment);
+        /* No revenue entry here: income is recognised from the invoice that
+           bills this encounter, never from the appointment. */
 
         // Legacy counters preserved
         const doc = await Doctor.findById(appointment.doctor);
         if (doc) {
           doc.totalPatients = await Appointment.distinct('patient', { doctor: doc._id }).then((p) => p.length);
           doc.totalAppointments += 1;
-          doc.totalEarnings += appointment.amount || 0;
           await doc.save();
         }
 
