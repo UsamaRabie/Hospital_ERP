@@ -22,8 +22,8 @@ Accounts: admin@example.com / ChangeMe@12345 (from .env), the rest @test.com wit
 | Reception -> doctor -> invoice -> cashier -> patient/accountant | done, 37 checks |
 | Lab / radiology orders and results across roles | done, 35 checks (backend/tests/flow-diagnostics.js) |
 | Pharmacy dispense and stock | done, 15 checks (backend/tests/flow-pharmacy.js) |
-| Insurance claim lifecycle | not started (lists verified) |
-| Inpatient admit / transfer / discharge | not started |
+| Insurance claim lifecycle | done, part of 25 checks (backend/tests/flow-insurance-inpatient.js) |
+| Inpatient admit / transfer / discharge | done, part of 25 checks (backend/tests/flow-insurance-inpatient.js) |
 | Procurement PO to receipt to supplier invoice | done, 23 checks (backend/tests/flow-procurement.js) |
 | HR leave request and approval | not started |
 | Mobile layouts | partial (no overflow on 2 reception screens) |
