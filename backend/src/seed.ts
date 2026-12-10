@@ -83,8 +83,8 @@ const WAREHOUSES = [
 ];
 
 const INSURANCE_COMPANIES = [
-  { name: 'التأمين الصحي السعودي', code: 'BUPA-SA', licenseNumber: 'INS-2024-001', contactName: 'خالد العتيبي', phone: '+966112345678', email: 'info@bupa-sa.test', address: 'الرياض، المملكة العربية السعودية' },
-  { name: 'شركة أمان التأمين', code: 'ANSHIN-INS', licenseNumber: 'INS-2024-002', contactName: 'سارة الشمري', phone: '+966118765432', email: 'info@anshin-ins.test', address: 'جدة، المملكة العربية السعودية' },
+  { name: 'شركة تأمين تجريبية (١)', code: 'DEMO-INS-1', licenseNumber: 'INS-2024-001', contactName: 'مسؤول التأمين', phone: '+200000000001', email: 'demo1@insurance.test', address: 'القاهرة، مصر' },
+  { name: 'شركة تأمين تجريبية (٢)', code: 'DEMO-INS-2', licenseNumber: 'INS-2024-002', contactName: 'مسؤول التأمين', phone: '+200000000002', email: 'demo2@insurance.test', address: 'القاهرة، مصر' },
 ];
 
 const PLANS_PER_COMPANY = [
