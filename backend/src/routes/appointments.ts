@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import {
+  Router } from 'express';
 import { body } from 'express-validator';
 import {
   bookAppointment,
@@ -12,6 +13,7 @@ import {
   getAllAppointments,
   getAvailability,
   getRangeAvailabilityEndpoint,
+  getConsultationPriceHandler,
 } from '../controllers/appointmentController';
 import {
   protect,
@@ -29,6 +31,7 @@ const router = Router();
 /* Public availability — browsing requires no authentication */
 router.get('/availability', rateLimiters.publicRead, getAvailability);
 router.get('/range-availability', rateLimiters.publicRead, getRangeAvailabilityEndpoint);
+router.get('/consultation-price', rateLimiters.publicRead, getConsultationPriceHandler);
 
 /* Patient booking */
 const bookingRules = [

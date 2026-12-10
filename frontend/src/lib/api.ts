@@ -168,6 +168,7 @@ export const dashboardApi = {
 export const appointmentApi = {
   book: (data: { doctorId: string; date: string; startTime: string; endTime: string; reason?: string; familyMemberId?: string; familyMemberName?: string; familyMemberRelation?: string }) =>
     api.post('/appointments', data),
+  getConsultationPrice: () => api.get('/appointments/consultation-price'),
   getAvailability: (doctorId: string, date: string) =>
     api.get('/appointments/availability', { params: { doctorId, date } }),
   getRangeAvailability: (doctorId: string, from: string, to: string) =>

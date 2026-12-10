@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Calendar, Users, UserCircle, Star, MessageSquare, Clock, FileText, Settings, Shield, Activity, UsersRound, ClipboardList, Pill, Building2, Briefcase, Wallet, TrendingUp, History, CalendarOff, DoorOpen, Stethoscope, Landmark, UserCog, Banknote, BriefcaseMedical, CalendarCheck2, CalendarClock, FileSpreadsheet, UserRound, Package, Warehouse, Truck, PackageCheck, FileCheck, CreditCard, Calculator, BookOpen, Scale, Book, UserCheck, UserX, BarChart3, TimerReset, HandCoins, Settings2, BedDouble, ArrowLeftRight, FileHeart, Hospital } from 'lucide-react';
+import { LayoutDashboard, Calendar, Users, UserCircle, Star, MessageSquare, Clock, FileText, Settings, Shield, Activity, UsersRound, ClipboardList, Pill, Building2, Briefcase, Wallet, TrendingUp, History, CalendarOff, DoorOpen, Stethoscope, Landmark, UserCog, Banknote, BriefcaseMedical, CalendarCheck2, CalendarPlus, CalendarClock, FileSpreadsheet, UserRound, Package, Warehouse, Truck, PackageCheck, FileCheck, CreditCard, Calculator, BookOpen, Scale, Book, UserCheck, UserX, BarChart3, TimerReset, HandCoins, Settings2, BedDouble, ArrowLeftRight, FileHeart, Hospital } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppSelector, useAppDispatch } from '@/hooks/redux';
 import { setSidebarOpen } from '@/store/slices/uiSlice';
@@ -17,6 +17,7 @@ interface NavItem {
 const patientNav: NavItem[] = [
   { label: 'لوحة التحكم', href: '/dashboard', icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
   { label: 'مواعيدي', href: '/appointments', icon: <Calendar className="h-[18px] w-[18px]" /> },
+  { label: 'حجز موعد', href: '/appointments/book', icon: <CalendarPlus className="h-[18px] w-[18px]" /> },
   { label: 'وصفاتي الطبية', href: '/prescriptions', icon: <Pill className="h-[18px] w-[18px]" /> },
   { label: 'أفراد العائلة', href: '/family', icon: <UsersRound className="h-[18px] w-[18px]" /> },
   { label: 'ملفي الطبي', href: '/medical', icon: <Activity className="h-[18px] w-[18px]" /> },

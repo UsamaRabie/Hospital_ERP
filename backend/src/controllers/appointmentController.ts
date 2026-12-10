@@ -48,6 +48,20 @@ export const getAvailability = async (req: AuthRequest, res: Response, next: Nex
   }
 };
 
+/* The price the patient is shown comes from the same catalog lookup the
+   booking itself uses, so the two can never disagree. */
+export const getConsultationPriceHandler = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    res.json({ success: true, price: await getConsultationPrice() });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getRangeAvailabilityEndpoint = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { doctorId, from, days } = req.query;
