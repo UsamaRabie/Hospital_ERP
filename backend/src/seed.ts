@@ -259,7 +259,7 @@ async function seed() {
 
     /* ── المريض ── */
     const patientUser = await User.create({
-      name: 'عمر المستخدم',
+      name: 'أحمد محمد',
       email: 'patient@test.com',
       password: SEED_PASSWORD,
       role: 'patient',
