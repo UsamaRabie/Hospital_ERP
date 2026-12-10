@@ -3,7 +3,7 @@ import Service, { IServiceDocument } from '../models/Service';
 import Invoice, { IInvoiceDocument, IInvoiceItem } from '../models/Invoice';
 import Patient from '../models/Patient';
 import { computeInvoiceTotals, canTransition, derivePaymentStatusFrom, round2 } from './billingMath';
-import { postInvoiceRevenue, removeInvoiceRevenue } from './revenueService';
+import { postInvoiceRevenue, postInvoiceJournal, withdrawInvoiceRevenue } from './revenueService';
 
 /* Application/domain service for the Invoice lifecycle.
    Controllers stay thin; every money rule lives here. */
@@ -159,8 +159,10 @@ export async function issueInvoice(invoiceId: string, actorId: string): Promise<
   invoice.updatedBy = new mongoose.Types.ObjectId(actorId);
   const issued = await invoice.save();
   /* Revenue is recognised here and only here — the invoice is the source of
-     truth for hospital income, never the appointment. */
+     truth for hospital income, never the appointment. Two records, kept in
+     step: the operational revenue row and the GL accrual journal. */
   await postInvoiceRevenue(issued, actorId);
+  await postInvoiceJournal(issued, actorId);
   return issued;
 }
 
@@ -182,8 +184,9 @@ export async function cancelInvoice(
   invoice.cancelReason = reason;
   invoice.updatedBy = new mongoose.Types.ObjectId(actorId);
   const cancelled = await invoice.save();
-  /* Withdraw the accrual entry so cancelled bills never count as income. */
-  await removeInvoiceRevenue(cancelled._id);
+  /* Reverse the GL accrual (the books keep the trail) and withdraw the
+     operational revenue row so cancelled bills never count as income. */
+  await withdrawInvoiceRevenue(cancelled, reason, actorId);
   return cancelled;
 }
 
