@@ -18,7 +18,24 @@ import InsurancePlan from './models/InsurancePlan';
 
 dotenv.config();
 
-const DEFAULT_PASSWORD = '123456';
+const isProduction = process.env.NODE_ENV === 'production';
+
+/* Development keeps the well-known password so local testing and the UAT guide
+   still work. Production must supply SEED_PASSWORD: the seed creates accounts
+   with known passwords, which is a login hole on a real server. */
+const DEV_PASSWORD = '123456';
+const SEED_PASSWORD = (() => {
+  const fromEnv = process.env.SEED_PASSWORD;
+  if (fromEnv && fromEnv.length >= 8) return fromEnv;
+  if (isProduction) {
+    console.error('❌ في الإنتاج يجب تحديد SEED_PASSWORD (8 أحرف على الأقل) قبل تشغيل الـ seed');
+    process.exit(1);
+  }
+  if (fromEnv) {
+    console.warn('⚠️  SEED_PASSWORD أقل من 8 أحرف — تم تجاهله في التطوير');
+  }
+  return DEV_PASSWORD;
+})();
 
 const STAFF_ACCOUNTS = [
   { name: 'موظف الاستقبال', email: 'reception@test.com', role: 'receptionist' },
@@ -107,6 +124,11 @@ async function seed() {
       process.exit(1);
     }
 
+    if (!isProduction && SEED_PASSWORD === DEV_PASSWORD) {
+      console.warn('⚠️  بيانات تطوير: كل الحسابات التجريبية (عدا مدير المستشفى) بكلمة المرور 123456.');
+      console.warn('⚠️  متشغلش الـ seed على سيرفر حقيقي. في الإنتاج حدد SEED_PASSWORD في .env.');
+    }
+
     await mongoose.connect(uri);
     console.log('📦 متصل بقاعدة البيانات');
 
@@ -165,7 +187,7 @@ async function seed() {
     const doctorUser = await User.create({
       name: 'د. أحمد السيد',
       email: 'doctor@test.com',
-      password: DEFAULT_PASSWORD,
+      password: SEED_PASSWORD,
       role: 'doctor',
       isVerified: true,
       isActive: true,
@@ -201,13 +223,13 @@ async function seed() {
       })).concat([{ day: 'friday', isWorking: false, periods: [], breaks: [] }]),
       createdBy: doctorUser._id,
     });
-    accounts.push({ role: 'doctor', email: 'doctor@test.com', password: DEFAULT_PASSWORD });
+    accounts.push({ role: 'doctor', email: 'doctor@test.com', password: SEED_PASSWORD });
 
     /* ── المريض ── */
     const patientUser = await User.create({
       name: 'عمر المستخدم',
       email: 'patient@test.com',
-      password: DEFAULT_PASSWORD,
+      password: SEED_PASSWORD,
       role: 'patient',
       isVerified: true,
       isActive: true,
@@ -223,19 +245,19 @@ async function seed() {
         { name: 'نور عمر', relation: 'daughter', gender: 'female', dateOfBirth: new Date('2020-07-03'), allergies: [] },
       ],
     });
-    accounts.push({ role: 'patient', email: 'patient@test.com', password: DEFAULT_PASSWORD });
+    accounts.push({ role: 'patient', email: 'patient@test.com', password: SEED_PASSWORD });
 
     /* ── حسابات الموظفين (دور واحد لكل حساب) ── */
     for (const s of STAFF_ACCOUNTS) {
       await User.create({
         name: s.name,
         email: s.email,
-        password: DEFAULT_PASSWORD,
+        password: SEED_PASSWORD,
         role: s.role as string,
         isVerified: true,
         isActive: true,
       });
-      accounts.push({ role: s.role, email: s.email, password: DEFAULT_PASSWORD });
+      accounts.push({ role: s.role, email: s.email, password: SEED_PASSWORD });
     }
 
     /* ── إعدادات المستشفى ── */
