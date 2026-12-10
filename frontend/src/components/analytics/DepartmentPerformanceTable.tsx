@@ -15,6 +15,7 @@ interface DepartmentPerformance {
   name?: string;
   department?: string;
   branch?: string;
+  branchName?: string;
   appointments?: number;
   visits?: number;
   patients?: number;
@@ -86,7 +87,7 @@ export default function DepartmentPerformanceTable({ data: propData }: Departmen
                   <tr key={dept._id} className="border-b border-border/30 hover:bg-muted/50">
                     <td className="py-2 px-3 font-medium">{dept.name}</td>
                     <td className="py-2 px-3">
-                      <Badge variant="info">{dept.branch}</Badge>
+                      <Badge variant="info">{dept.branchName || dept.branch || '-'}</Badge>
                     </td>
                     <td className="py-2 px-3">{dept.appointments}</td>
                     <td className="py-2 px-3">{dept.visits}</td>

@@ -846,6 +846,14 @@ export async function getDepartmentPerformance(params: AnalyticsParams): Promise
   const deptMap: Record<string, any> = {};
   for (const d of deptDocs) deptMap[String(d._id)] = d;
 
+  /* The table shows the branch by name, not by id. */
+  const branchIds = deptDocs.map((d: any) => d.branch).filter(Boolean);
+  const branchNameById = new Map<string, string>();
+  if (branchIds.length) {
+    const branchDocs = await Branch.find({ _id: { $in: branchIds } }).select('name').lean();
+    branchDocs.forEach((b: any) => branchNameById.set(String(b._id), b.name));
+  }
+
   return {
     period,
     data: apptAgg.map((a: any) => {
@@ -855,6 +863,7 @@ export async function getDepartmentPerformance(params: AnalyticsParams): Promise
         department: a._id,
         name: dept?.name || '',
         branch: dept?.branch || null,
+        branchName: dept?.branch ? branchNameById.get(String(dept.branch)) || '' : '',
         appointments: a.appointments,
         visits: v?.visits || 0,
         patients: a.patients,
