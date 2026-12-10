@@ -13,6 +13,7 @@
 import mongoose from 'mongoose';
 import User from './models/User';
 import Patient from './models/Patient';
+import Appointment from './models/Appointment';
 import Visit from './models/Visit';
 import Service from './models/Service';
 import Medication from './models/Medication';
@@ -46,6 +47,7 @@ import * as treasury from './services/treasuryService';
 import * as insurance from './services/insuranceService';
 import * as discharge from './services/inpatientDischargeService';
 import * as hrAttendance from './services/hrAttendanceService';
+import * as hrLeave from './services/hrLeaveService';
 import { createContract, activateContract } from './services/hrEmployeeService';
 import { createAdvance, approveAdvance } from './services/hrAdvanceService';
 import { createOvertime, approveOvertime } from './services/hrOvertimeService';
@@ -168,6 +170,35 @@ async function seedVisits(ctx: DemoOpsContext, patients: DemoPatient[]): Promise
     } as any);
     created.push({ patient: p, visitId: String(visit._id) });
     day += 2;
+  }
+
+  /* one patient checked in right now: the doctor's consultation queue reads
+     today's appointments, so the appointment is what has to exist, and the
+     open visit hangs off it (one documented visit per appointment) */
+  if (patients[0]) {
+    const today = new Date();
+    const appt = await Appointment.create({
+      patient: patients[0].patientId,
+      doctor: ctx.doctorProfileId,
+      branch: ctx.branchId,
+      date: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
+      startTime: '10:00',
+      endTime: '10:30',
+      status: 'checked_in',
+      source: 'reception',
+      reason: 'متابعة نتائج التحاليل',
+      amount: consult?.defaultPrice ?? 0,
+      createdBy: ctx.adminUserId,
+    } as any);
+    await Visit.create({
+      patient: patients[0].patientId,
+      doctor: ctx.doctorProfileId,
+      appointment: appt._id,
+      visitDate: new Date(),
+      status: 'in_progress',
+      chiefComplaint: 'متابعة نتائج التحاليل',
+      createdBy: ctx.adminUserId,
+    } as any);
   }
   return created;
 }
@@ -733,6 +764,12 @@ async function seedHrAndComms(ctx: DemoOpsContext, patients: DemoPatient[]) {
     { code: 'POS-REC', name: 'موظف استقبال', description: 'استقبال المرضى' },
     { code: 'POS-PHR', name: 'صيدلي', description: 'صيدلي إكلينيكي' },
     { code: 'POS-ACC', name: 'محاسب', description: 'محاسبة ومالية' },
+    { code: 'POS-LAB', name: 'فني مختبر', description: 'مختبرات طبية' },
+    { code: 'POS-RAD', name: 'فني أشعة', description: 'قسم الأشعة' },
+    { code: 'POS-INS', name: 'مسؤول تأمين', description: 'التأمين الطبي' },
+    { code: 'POS-INV', name: 'مدير مخزون', description: 'المخازن والمستودعات' },
+    { code: 'POS-PRO', name: 'مسؤول مشتريات', description: 'المشتريات والعقود' },
+    { code: 'POS-CSH', name: 'أمين خزينة', description: 'الخزينة والتحصيل' },
   ]) {
     await JobPosition.create({ ...p, department: ctx.departmentId, branch: ctx.branchId, active: true } as any);
   }
@@ -1200,18 +1237,57 @@ async function seedInpatientExtras(
    Contracts, attendance, a schedule, an advance and an overtime request give
    the HR screens something real; the payroll period is then calculated so the
    payroll records table is not empty. */
+/* the position each role was hired for, and the monthly salary that position
+   carries: the contract holds the salary, and every payroll slip is derived
+   from the contract, never typed in */
+const ROLE_POSITION: Record<string, string> = {
+  hospital_admin: 'POS-ACC',
+  doctor: 'POS-DOC',
+  nurse: 'POS-NUR',
+  receptionist: 'POS-REC',
+  pharmacist: 'POS-PHR',
+  accountant: 'POS-ACC',
+  lab_technician: 'POS-LAB',
+  radiology_technician: 'POS-RAD',
+  insurance_officer: 'POS-INS',
+  inventory_manager: 'POS-INV',
+  procurement_officer: 'POS-PRO',
+  cashier: 'POS-CSH',
+};
+const POSITION_BASE_SALARY: Record<string, number> = {
+  'POS-DOC': 24000,
+  'POS-NUR': 11000,
+  'POS-REC': 9000,
+  'POS-PHR': 13000,
+  'POS-ACC': 14000,
+  'POS-LAB': 10000,
+  'POS-RAD': 10000,
+  'POS-INS': 11000,
+  'POS-INV': 10000,
+  'POS-PRO': 12000,
+  'POS-CSH': 9500,
+};
+
 async function seedHrExtras(ctx: DemoOpsContext) {
   const adminReq = fakeReq(ctx.adminUserId, 'hospital_admin', ctx.adminName);
   const adminActor = actorFor(ctx.adminUserId, 'hospital_admin');
-  const employees = await Employee.find({}).limit(6);
+  const employees = await Employee.find({});
   const morning = await Shift.findOne({ code: 'MORNING' });
 
   for (const emp of employees) {
+    /* give the employee the position his login was hired for, so the contract
+       below carries that position's salary instead of one flat figure */
+    const staffUser = emp.user ? await User.findById(emp.user).select('role') : null;
+    const positionCode = ROLE_POSITION[String((staffUser as any)?.role)] ?? 'POS-REC';
+    const position = await JobPosition.findOne({ code: positionCode });
+    if (position) {
+      await Employee.updateOne({ _id: emp._id }, { $set: { jobPosition: position._id } });
+    }
     const contract = await createContract(adminReq, adminActor, {
       employee: String(emp._id),
       contractType: 'permanent',
       startDate: daysAgo(300),
-      baseSalary: 12000,
+      baseSalary: POSITION_BASE_SALARY[positionCode] ?? 9500,
       workingHoursPerWeek: 40,
       notes: 'عقد مفتوح',
     } as any);
@@ -1299,19 +1375,6 @@ async function seedHrExtras(ctx: DemoOpsContext) {
     await calculatePeriod(adminReq, adminActor, String((period as any)._id));
   }
 
-  /* one late arrival with a correction request: the employee says he arrived
-     on time and the device was slow, which is exactly the dispute the
-     attendance-corrections screen exists for */
-  const lateRecord = await AttendanceRecord.findOne({ attendanceStatus: 'late' });
-  if (lateRecord) {
-    const proposedIn = new Date(lateRecord.attendanceDate);
-    proposedIn.setHours(8, 1, 0, 0);
-    await requestCorrection(adminReq, adminActor, String(lateRecord._id), {
-      reason: 'جهاز البصمة كان معطلاً وتم تسجيل الحضور متأخراً',
-      proposedValues: { checkInAt: proposedIn, attendanceStatus: 'present' },
-    } as any);
-  }
-
   /* a payroll adjustment on the newest slip, so the adjustments screen shows a
      real bonus tied to a real record */
   const slip = await PayrollRecord.findOne({}).sort({ createdAt: -1 });
@@ -1325,6 +1388,81 @@ async function seedHrExtras(ctx: DemoOpsContext) {
     } as any);
   }
 
+  /* every staff account needs its own HR rows: the "my HR" screens (attendance,
+     advances, overtime, corrections, leave) read the caller's employee record,
+     so one employee with data and eleven without reads as a broken page */
+  const positions = await JobPosition.find({}).select('code name');
+  const positionName = new Map(positions.map((p: any) => [String(p._id), p.name]));
+  const allEmployees = await Employee.find({});
+  let idx = 0;
+  for (const emp of allEmployees) {
+    idx += 1;
+    if (!emp.user) continue;
+    const leaveYear = new Date().getFullYear();
+    const own = await AttendanceRecord.findOne({
+      employee: emp._id,
+      attendanceStatus: 'late',
+    });
+    if (own) {
+      const proposedIn = new Date(own.attendanceDate);
+      proposedIn.setHours(8, 2, 0, 0);
+      await requestCorrection(adminReq, adminActor, String(own._id), {
+        reason: 'كنت في غرفة العمليات وتم تسجيل الحضور بعد انتهاء العملية',
+        proposedValues: { checkInAt: proposedIn, attendanceStatus: 'present' },
+      } as any);
+    }
+
+    const advance = await createAdvance(adminReq, adminActor, {
+      amount: 1000 + idx * 250,
+      installments: 2,
+      reason: `سلفة ${positionName.get(String(emp.jobPosition)) || 'موظف'}`,
+      employeeId: String(emp._id),
+      branch: ctx.branchId,
+    } as any);
+    await approveAdvance(adminReq, adminActor, String(advance._id));
+
+    const overtime = await createOvertime(adminReq, adminActor, {
+      date: daysAgo(2 + (idx % 3)).toISOString(),
+      startTime: '16:00',
+      endTime: idx % 2 === 0 ? '19:00' : '20:00',
+      reason: 'تغطية احتياج القسم بعد انتهاء الوردية',
+      employeeId: String(emp._id),
+      branch: ctx.branchId,
+    } as any);
+    await approveOvertime(adminReq, adminActor, String(overtime._id));
+
+    const annual = await LeaveType.findOne({ code: 'annual' });
+    if (annual) {
+      /* a Sunday-to-Monday leave: the request counts only working days, and a
+         range that falls on the weekend charges nothing and is rejected */
+      const daysToSunday = (7 - new Date().getDay()) % 7 || 7;
+      const from = daysAgo(-(daysToSunday + 7 * (idx % 3)));
+      const to = new Date(from);
+      to.setDate(to.getDate() + 1);
+      const leave = await hrLeave.submitLeaveRequest(adminReq, adminActor, {
+        employeeId: String(emp._id),
+        leaveTypeId: String(annual._id),
+        startDate: from,
+        endDate: to,
+        reason: 'إجازة سنوية معتمدة من مدير القسم',
+      } as any);
+      await hrLeave.approveLeaveRequest(adminReq, adminActor, String((leave as any)._id));
+      void leaveYear;
+    }
+
+    await Message.create([
+      { sender: ctx.adminUserId, receiver: emp.user, content: 'تم اعتماد طلبك، وبرجاء مراجعة جدول الورديات الجديد.', isRead: true, createdAt: daysAgo(2, 11) },
+      { sender: emp.user, receiver: ctx.adminUserId, content: 'شكراً، هبدأ الوردية الجديدة من يوم السبت.', isRead: false, createdAt: daysAgo(1, 9) },
+    ] as any);
+
+    await notify({
+      userIds: [String(emp.user)],
+      type: 'system',
+      title: 'تم اعتماد طلب الإجازة',
+      message: 'تم اعتماد طلب الإجازة السنوية الخاص بك على نظام الموارد البشرية.',
+    });
+  }
+
   /* a doctor leave so the doctors-admin leave screen shows a row */
   await ScheduleException.create({
     doctor: ctx.doctorProfileId,
@@ -1335,6 +1473,67 @@ async function seedHrExtras(ctx: DemoOpsContext) {
     reason: 'إجازة سنوية',
     createdBy: ctx.adminUserId,
   } as any);
+}
+
+
+/* ── Patient portal ───────────────────────────────────────────────────────
+   The patient's own record screen reads three things nothing else writes: the
+   uploaded lab documents, the medical-history entries and the treatment line
+   on past appointments. Each row below is derived from work the hospital
+   really did for this patient (his visits and his signed-off lab order), not
+   invented text. */
+async function seedPatientPortal(ctx: DemoOpsContext, patients: DemoPatient[]) {
+  const demo = patients[0];
+  if (!demo) return;
+
+  const visits = await Visit.find({ patient: demo.patientId, status: 'completed' }).sort({ visitDate: -1 }).limit(3);
+  const prescriptions = await mongoose.model('Prescription').find({ patient: demo.patientId }).select('medications').lean();
+  const rxText = (prescriptions as any[])
+    .flatMap((rx) => (rx.medications || []).map((m: any) => `${m.medicationName || m.name || 'دواء'} ${m.dosage || ''}`.trim()))
+    .slice(0, 4)
+    .join(' / ');
+
+  const patient = await Patient.findById(demo.patientId);
+  if (!patient) return;
+  if (!patient.medicalHistory?.length) {
+    patient.medicalHistory = visits.map((v: any) => ({
+      date: v.visitDate,
+      diagnosis: v.diagnosis || 'متابعة عامة',
+      prescription: rxText,
+      doctor: ctx.doctorProfileId,
+      attachments: [],
+      sharedWith: [],
+    })) as any;
+  }
+
+  /* the patient keeps a copy of the result the lab signed off on; the link is
+     the authenticated result endpoint he can actually open */
+  if (!patient.labResults?.length) {
+    const orders = await mongoose
+      .model('DiagnosticOrder')
+      .find({ patient: demo.patientId, status: 'completed' })
+      .sort({ createdAt: -1 })
+      .limit(2)
+      .lean();
+    patient.labResults = (orders as any[]).map((o) => ({
+      date: o.result?.finalizedAt || o.updatedAt || new Date(),
+      name: (o.items || []).map((i: any) => i.serviceName).filter(Boolean).join(' + ') || 'تحاليل معملية',
+      file: { url: `/api/diagnostics/my/results/${String(o._id)}`, name: 'نتيجة التحاليل.pdf', type: 'url' },
+      notes: o.result?.reportText || '',
+      sharedWith: [],
+    })) as any;
+  }
+  await patient.save();
+
+  /* the treatment line on past appointments comes from the diagnosis the
+     doctor recorded on the visit */
+  const diagnosis = visits[0]?.diagnosis;
+  if (diagnosis) {
+    await Appointment.updateMany(
+      { patient: demo.patientId, treatment: { $in: [null, ''] } },
+      { $set: { treatment: diagnosis } }
+    );
+  }
 }
 
 export async function seedDemoOps(ctx: DemoOpsContext) {
@@ -1351,5 +1550,6 @@ export async function seedDemoOps(ctx: DemoOpsContext) {
   await seedInsurance(ctx, visits);
   await seedHrAndComms(ctx, patients);
   await seedHrExtras(ctx);
+  await seedPatientPortal(ctx, patients);
   return { patients: patients.length, visits: visits.length, items: items.length };
 }
