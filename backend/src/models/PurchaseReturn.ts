@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const RETURN_STATUSES = ['draft', 'submitted', 'approved', 'processed', 'cancelled'] as const;
 export type ReturnStatus = (typeof RETURN_STATUSES)[number];
@@ -48,18 +49,10 @@ const returnItemSchema = new Schema<IPurchaseReturnItem>(
       required: true,
       min: [1, 'الكمية يجب أن تكون 1 على الأقل'],
     },
-    unitPrice: {
-      type: Number,
-      required: true,
-      min: [0, 'سعر الوحدة لا يمكن أن يكون سالبًا'],
-    },
+    unitPrice: moneyField({ required: true, min: 0, minMessage: 'سعر الوحدة لا يمكن أن يكون سالبًا' }),
     taxRate: { type: Number, default: 0, min: 0, max: 100 },
-    taxAmount: { type: Number, default: 0, min: 0 },
-    total: {
-      type: Number,
-      required: true,
-      min: [0, 'الإجمالي لا يمكن أن يكون سالبًا'],
-    },
+    taxAmount: moneyField({ default: 0, min: 0 }),
+    total: moneyField({ required: true, min: 0, minMessage: 'الإجمالي لا يمكن أن يكون سالبًا' }),
   },
   { _id: true }
 );
@@ -91,9 +84,9 @@ const purchaseReturnSchema = new Schema<IPurchaseReturnDocument>(
       index: true,
     },
     currency: { type: String, default: 'SAR', maxlength: 3 },
-    subtotal: { type: Number, default: 0, min: 0 },
-    taxAmount: { type: Number, default: 0, min: 0 },
-    totalAmount: { type: Number, default: 0, min: 0 },
+    subtotal: moneyField({ default: 0, min: 0 }),
+    taxAmount: moneyField({ default: 0, min: 0 }),
+    totalAmount: moneyField({ default: 0, min: 0 }),
     approvedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     approvedAt: { type: Date },
     processedBy: { type: Schema.Types.ObjectId, ref: 'User' },

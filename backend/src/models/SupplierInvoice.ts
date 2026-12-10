@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const SUPPLIER_INVOICE_STATUSES = ['draft', 'matched', 'partially_matched', 'mismatch', 'approved', 'posted', 'cancelled'] as const;
 export type SupplierInvoiceStatus = (typeof SUPPLIER_INVOICE_STATUSES)[number];
@@ -49,14 +50,10 @@ const supplierInvoiceSchema = new Schema<ISupplierInvoiceDocument>(
     invoiceDate: { type: Date, default: Date.now },
     dueDate: { type: Date },
     currency: { type: String, default: 'SAR', maxlength: 3 },
-    subtotal: { type: Number, default: 0, min: 0 },
-    discount: { type: Number, default: 0, min: 0 },
-    taxAmount: { type: Number, default: 0, min: 0 },
-    totalAmount: {
-      type: Number,
-      required: [true, 'الإجمالي مطلوب'],
-      min: [0, 'الإجمالي لا يمكن أن يكون سالبًا'],
-    },
+    subtotal: moneyField({ default: 0, min: 0 }),
+    discount: moneyField({ default: 0, min: 0 }),
+    taxAmount: moneyField({ default: 0, min: 0 }),
+    totalAmount: moneyField({ required: true, requiredMessage: 'الإجمالي مطلوب', min: 0, minMessage: 'الإجمالي لا يمكن أن يكون سالبًا' }),
     status: {
       type: String,
       enum: { values: SUPPLIER_INVOICE_STATUSES, message: 'حالة فاتورة المورد غير صالحة' },
@@ -79,8 +76,8 @@ const supplierInvoiceSchema = new Schema<ISupplierInvoiceDocument>(
       enum: PAYMENT_STATUSES,
       default: 'unpaid',
     },
-    paidAmount: { type: Number, default: 0, min: 0 },
-    outstandingAmount: { type: Number, default: 0, min: 0 },
+    paidAmount: moneyField({ default: 0, min: 0 }),
+    outstandingAmount: moneyField({ default: 0, min: 0 }),
     invoiceReference: { type: String, trim: true, maxlength: 100 },
     attachments: [{ type: String, maxlength: 500 }],
     notes: { type: String, trim: true, maxlength: 1000 },

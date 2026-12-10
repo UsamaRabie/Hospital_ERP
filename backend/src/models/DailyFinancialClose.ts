@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type DailyCloseStatus = 'open' | 'closing' | 'closed' | 'reviewed';
 
@@ -38,16 +39,16 @@ const dailyFinancialCloseSchema = new Schema<IDailyFinancialCloseDocument>(
     closeDate: { type: Date, required: true, index: true },
     branch: { type: Schema.Types.ObjectId, ref: 'Branch' },
     status: { type: String, enum: ['open', 'closing', 'closed', 'reviewed'], default: 'open', index: true },
-    totalRevenue: { type: Number, default: 0 },
-    totalExpenses: { type: Number, default: 0 },
-    totalCollections: { type: Number, default: 0 },
-    totalDeposits: { type: Number, default: 0 },
-    totalTransfers: { type: Number, default: 0 },
-    pettyCashIn: { type: Number, default: 0 },
-    pettyCashOut: { type: Number, default: 0 },
-    cashVariance: { type: Number, default: 0 },
-    expectedCash: { type: Number, default: 0 },
-    actualCash: { type: Number, default: 0 },
+    totalRevenue: moneyField({ default: 0 }),
+    totalExpenses: moneyField({ default: 0 }),
+    totalCollections: moneyField({ default: 0 }),
+    totalDeposits: moneyField({ default: 0 }),
+    totalTransfers: moneyField({ default: 0 }),
+    pettyCashIn: moneyField({ default: 0 }),
+    pettyCashOut: moneyField({ default: 0 }),
+    cashVariance: moneyField({ default: 0 }),
+    expectedCash: moneyField({ default: 0 }),
+    actualCash: moneyField({ default: 0 }),
     closedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     closedAt: { type: Date },
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
@@ -57,7 +58,7 @@ const dailyFinancialCloseSchema = new Schema<IDailyFinancialCloseDocument>(
       {
         type: { type: String, trim: true },
         description: { type: String, trim: true },
-        amount: { type: Number },
+        amount: moneyField({  }),
         severity: { type: String, trim: true },
       },
     ],

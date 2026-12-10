@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type ClaimStatus = 'draft' | 'ready' | 'submitted' | 'accepted' | 'partially_approved' | 'approved' | 'rejected' | 'cancelled';
 export type ClaimLineType = 'service' | 'diagnostic' | 'medication' | 'other';
@@ -86,36 +87,12 @@ const claimLineSchema = new Schema<IClaimLine>(
       required: true,
       min: [1, 'الكمية يجب أن تكون 1 على الأقل'],
     },
-    unitPrice: {
-      type: Number,
-      required: true,
-      min: [0, 'سعر الوحدة لا يمكن أن يكون سالبًا'],
-    },
-    grossAmount: {
-      type: Number,
-      required: true,
-      min: [0, 'المبلغ الإجمالي لا يمكن أن يكون سالبًا'],
-    },
-    requestedAmount: {
-      type: Number,
-      required: true,
-      min: [0, 'المبلغ المطلوب لا يمكن أن يكون سالبًا'],
-    },
-    approvedAmount: {
-      type: Number,
-      default: 0,
-      min: [0, 'المبلغ المعتمد لا يمكن أن يكون سالبًا'],
-    },
-    rejectedAmount: {
-      type: Number,
-      default: 0,
-      min: [0, 'المبلغ المرفوض لا يمكن أن يكون سالبًا'],
-    },
-    patientAmount: {
-      type: Number,
-      default: 0,
-      min: [0, 'مبلغ المريض لا يمكن أن يكون سالبًا'],
-    },
+    unitPrice: moneyField({ required: true, min: 0, minMessage: 'سعر الوحدة لا يمكن أن يكون سالبًا' }),
+    grossAmount: moneyField({ required: true, min: 0, minMessage: 'المبلغ الإجمالي لا يمكن أن يكون سالبًا' }),
+    requestedAmount: moneyField({ required: true, min: 0, minMessage: 'المبلغ المطلوب لا يمكن أن يكون سالبًا' }),
+    approvedAmount: moneyField({ default: 0, min: 0, minMessage: 'المبلغ المعتمد لا يمكن أن يكون سالبًا' }),
+    rejectedAmount: moneyField({ default: 0, min: 0, minMessage: 'المبلغ المرفوض لا يمكن أن يكون سالبًا' }),
+    patientAmount: moneyField({ default: 0, min: 0, minMessage: 'مبلغ المريض لا يمكن أن يكون سالبًا' }),
     lineStatus: {
       type: String,
       enum: ['pending', 'approved', 'partially_approved', 'rejected'],
@@ -133,11 +110,11 @@ const claimLineSchema = new Schema<IClaimLine>(
 
 const claimTotalsSchema = new Schema<IClaimTotals>(
   {
-    totalBilled: { type: Number, default: 0 },
-    totalApproved: { type: Number, default: 0 },
-    totalRejected: { type: Number, default: 0 },
-    patientResponsibility: { type: Number, default: 0 },
-    insurerResponsibility: { type: Number, default: 0 },
+    totalBilled: moneyField({ default: 0 }),
+    totalApproved: moneyField({ default: 0 }),
+    totalRejected: moneyField({ default: 0 }),
+    patientResponsibility: moneyField({ default: 0 }),
+    insurerResponsibility: moneyField({ default: 0 }),
   },
   { _id: false }
 );

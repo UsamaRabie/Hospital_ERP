@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export interface IWorkingDay {
   day: string;
@@ -102,7 +103,7 @@ const doctorSchema = new Schema<IDoctorDocument>(
     },
     totalPatients: { type: Number, default: 0 },
     totalAppointments: { type: Number, default: 0 },
-    totalEarnings: { type: Number, default: 0 },
+    totalEarnings: moneyField({ default: 0 }),
   },
   {
     timestamps: true,

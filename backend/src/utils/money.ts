@@ -65,7 +65,15 @@ export function allocate(amount: Money | number, parts: number): Money[] {
    number, so existing arithmetic on documents keeps working; the setter stores
    the exact 2-place decimal. Aggregations over the field are exact decimal sums
    and are converted to numbers once, at the response boundary. */
-export function moneyField(opts: { required?: boolean; min?: number; default?: number } = {}) {
+export function moneyField(
+  opts: {
+    required?: boolean;
+    requiredMessage?: string;
+    min?: number;
+    minMessage?: string;
+    default?: number;
+  } = {}
+) {
   const min = opts.min;
   const field: Record<string, unknown> = {
     type: mongoose.Schema.Types.Decimal128,
@@ -75,10 +83,15 @@ export function moneyField(opts: { required?: boolean; min?: number; default?: n
     validate: {
       validator: (v: unknown) =>
         Number.isFinite(toNumber(v as any)) && (min === undefined || toNumber(v as any) >= min),
-      message: min === undefined ? 'money: amount must be a finite number' : `money: amount must be at least ${min}`,
+      message:
+        opts.minMessage ??
+        (min === undefined ? 'money: amount must be a finite number' : `money: amount must be at least ${min}`),
     },
   };
-  if (opts.required) field.required = true;
+  if (opts.required) {
+    field.required = true;
+    if (opts.requiredMessage) field.required = [true, opts.requiredMessage];
+  }
   if (opts.default !== undefined) field.default = () => toDecimal(opts.default!);
   return field;
 }

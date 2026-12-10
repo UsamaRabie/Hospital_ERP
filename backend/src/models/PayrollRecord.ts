@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type PayrollRecordStatus = 'calculated' | 'approved' | 'paid';
 
@@ -68,15 +69,15 @@ const payrollRecordSchema = new Schema<IPayrollRecordDocument>(
     employeeCode: { type: String, trim: true },
     salarySnapshot: {
       _id: false,
-      baseSalary: { type: Number, min: 0 },
-      housingAllowance: { type: Number, min: 0 },
-      transportAllowance: { type: Number, min: 0 },
+      baseSalary: moneyField({ min: 0 }),
+      housingAllowance: moneyField({ min: 0 }),
+      transportAllowance: moneyField({ min: 0 }),
       otherAllowances: [
         {
           _id: false,
           code: { type: String },
           label: { type: String },
-          amount: { type: Number, min: 0 },
+          amount: moneyField({ min: 0 }),
         },
       ],
       fixedDeductions: [
@@ -84,7 +85,7 @@ const payrollRecordSchema = new Schema<IPayrollRecordDocument>(
           _id: false,
           code: { type: String },
           label: { type: String },
-          amount: { type: Number, min: 0 },
+          amount: moneyField({ min: 0 }),
         },
       ],
       currency: { type: String },
@@ -109,7 +110,7 @@ const payrollRecordSchema = new Schema<IPayrollRecordDocument>(
         _id: false,
         code: { type: String },
         label: { type: String },
-        amount: { type: Number, min: 0 },
+        amount: moneyField({ min: 0 }),
       },
     ],
     deductions: [
@@ -117,19 +118,19 @@ const payrollRecordSchema = new Schema<IPayrollRecordDocument>(
         _id: false,
         code: { type: String },
         label: { type: String },
-        amount: { type: Number, min: 0 },
+        amount: moneyField({ min: 0 }),
       },
     ],
     overtimeMinutes: { type: Number, default: 0, min: 0 },
-    overtimeAmount: { type: Number, default: 0, min: 0 },
-    bonusAmount: { type: Number, default: 0, min: 0 },
-    advanceDeduction: { type: Number, default: 0, min: 0 },
+    overtimeAmount: moneyField({ default: 0, min: 0 }),
+    bonusAmount: moneyField({ default: 0, min: 0 }),
+    advanceDeduction: moneyField({ default: 0, min: 0 }),
     advanceSource: { type: String, trim: true },
-    adjustmentTotal: { type: Number, default: 0 },
+    adjustmentTotal: moneyField({ default: 0 }),
     workingDays: { type: Number, default: 0, min: 0 },
-    grossSalary: { type: Number, required: true, min: 0 },
-    totalDeductions: { type: Number, required: true, min: 0 },
-    netSalary: { type: Number, required: true, min: 0 },
+    grossSalary: moneyField({ required: true, min: 0 }),
+    totalDeductions: moneyField({ required: true, min: 0 }),
+    netSalary: moneyField({ required: true, min: 0 }),
     status: {
       type: String,
       enum: ['calculated', 'approved', 'paid'],

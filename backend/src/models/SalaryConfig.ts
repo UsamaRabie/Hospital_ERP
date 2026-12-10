@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export interface ISalaryConfigDocument extends Document {
   employee: mongoose.Types.ObjectId;
@@ -21,15 +22,15 @@ export interface ISalaryConfigDocument extends Document {
 const salaryConfigSchema = new Schema<ISalaryConfigDocument>(
   {
     employee: { type: Schema.Types.ObjectId, ref: 'Employee', required: true },
-    baseSalary: { type: Number, required: true, min: 0 },
-    housingAllowance: { type: Number, default: 0, min: 0 },
-    transportAllowance: { type: Number, default: 0, min: 0 },
+    baseSalary: moneyField({ required: true, min: 0 }),
+    housingAllowance: moneyField({ default: 0, min: 0 }),
+    transportAllowance: moneyField({ default: 0, min: 0 }),
     otherAllowances: [
       {
         _id: false,
         code: { type: String, trim: true, maxlength: 40 },
         label: { type: String, trim: true, maxlength: 150 },
-        amount: { type: Number, min: 0 },
+        amount: moneyField({ min: 0 }),
       },
     ],
     fixedDeductions: [
@@ -37,7 +38,7 @@ const salaryConfigSchema = new Schema<ISalaryConfigDocument>(
         _id: false,
         code: { type: String, trim: true, maxlength: 40 },
         label: { type: String, trim: true, maxlength: 150 },
-        amount: { type: Number, min: 0 },
+        amount: moneyField({ min: 0 }),
       },
     ],
     effectiveFrom: { type: Date, required: true },

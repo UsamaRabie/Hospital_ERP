@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export interface ISalaryDocument extends Document {
   employee: mongoose.Types.ObjectId;
@@ -27,10 +28,10 @@ const salarySchema = new Schema<ISalaryDocument>(
     },
     month: { type: Number, required: true, min: 1, max: 12 },
     year: { type: Number, required: true },
-    baseAmount: { type: Number, required: true, min: 0 },
-    bonuses: { type: Number, default: 0, min: 0 },
-    deductions: { type: Number, default: 0, min: 0 },
-    netAmount: { type: Number, required: true, min: 0 },
+    baseAmount: moneyField({ required: true, min: 0 }),
+    bonuses: moneyField({ default: 0, min: 0 }),
+    deductions: moneyField({ default: 0, min: 0 }),
+    netAmount: moneyField({ required: true, min: 0 }),
     paymentStatus: { type: String, enum: ['pending', 'paid'], default: 'pending' },
     paidDate: { type: Date },
     paymentMethod: { type: String, enum: ['cash', 'bank_transfer', 'cheque'] },

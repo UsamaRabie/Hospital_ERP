@@ -30,6 +30,18 @@ import Expense from '../models/Expense';
 import Invoice from '../models/Invoice';
 import Payment from '../models/Payment';
 import JournalEntry from '../models/JournalEntry';
+import TreasuryAccount from '../models/TreasuryAccount';
+import Salary from '../models/Salary';
+import SalaryConfig from '../models/SalaryConfig';
+import EmployeeAdvance from '../models/EmployeeAdvance';
+import PayrollRecord from '../models/PayrollRecord';
+import InsuranceClaim from '../models/InsuranceClaim';
+import PurchaseOrder from '../models/PurchaseOrder';
+import PurchaseReturn from '../models/PurchaseReturn';
+import SupplierQuotation from '../models/SupplierQuotation';
+import SupplierInvoice from '../models/SupplierInvoice';
+import DailyFinancialClose from '../models/DailyFinancialClose';
+import Doctor from '../models/Doctor';
 
 interface Target {
   collection: string;
@@ -64,6 +76,111 @@ const TARGETS: Target[] = [
     Model: JournalEntry as any,
     fields: ['lines.debit', 'lines.credit', 'totalDebit', 'totalCredit'],
   },
+  { collection: 'treasuryaccounts', Model: TreasuryAccount as any, fields: ['balance'] },
+  { collection: 'salaries', Model: Salary as any, fields: ['baseAmount', 'bonuses', 'deductions', 'netAmount'] },
+  {
+    collection: 'salaryconfigs',
+    Model: SalaryConfig as any,
+    fields: ['baseSalary', 'housingAllowance', 'transportAllowance', 'otherAllowances.amount', 'fixedDeductions.amount'],
+  },
+  { collection: 'employeeadvances', Model: EmployeeAdvance as any, fields: ['amount', 'installmentAmount'] },
+  {
+    collection: 'payrollrecords',
+    Model: PayrollRecord as any,
+    fields: [
+      'salarySnapshot.baseSalary',
+      'salarySnapshot.housingAllowance',
+      'salarySnapshot.transportAllowance',
+      'salarySnapshot.otherAllowances.amount',
+      'salarySnapshot.fixedDeductions.amount',
+      'allowances.amount',
+      'deductions.amount',
+      'overtimeAmount',
+      'bonusAmount',
+      'advanceDeduction',
+      'adjustmentTotal',
+      'grossSalary',
+      'totalDeductions',
+      'netSalary',
+    ],
+  },
+  {
+    collection: 'insuranceclaims',
+    Model: InsuranceClaim as any,
+    fields: [
+      'lines.unitPrice',
+      'lines.grossAmount',
+      'lines.requestedAmount',
+      'lines.approvedAmount',
+      'lines.rejectedAmount',
+      'lines.patientAmount',
+      'totals.totalBilled',
+      'totals.totalApproved',
+      'totals.totalRejected',
+      'totals.patientResponsibility',
+      'totals.insurerResponsibility',
+    ],
+  },
+  {
+    collection: 'purchaseorders',
+    Model: PurchaseOrder as any,
+    fields: [
+      'items.unitCost',
+      'items.discountAmount',
+      'items.lineTotal',
+      'totals.subtotal',
+      'totals.taxTotal',
+      'totals.discount',
+      'totals.shipping',
+      'totals.total',
+      'receivedAmount',
+      'invoicedAmount',
+      'outstandingAmount',
+    ],
+  },
+  {
+    collection: 'purchasereturns',
+    Model: PurchaseReturn as any,
+    fields: ['items.unitPrice', 'items.taxAmount', 'items.total', 'subtotal', 'taxAmount', 'totalAmount'],
+  },
+  {
+    collection: 'supplierquotations',
+    Model: SupplierQuotation as any,
+    fields: [
+      'items.unitPrice',
+      'items.discount',
+      'items.taxAmount',
+      'items.lineTotal',
+      'subtotal',
+      'discount',
+      'taxAmount',
+      'shippingAmount',
+      'totalAmount',
+    ],
+  },
+  {
+    collection: 'supplierinvoices',
+    Model: SupplierInvoice as any,
+    fields: ['subtotal', 'discount', 'taxAmount', 'totalAmount', 'paidAmount', 'outstandingAmount'],
+  },
+  {
+    collection: 'dailyfinancialcloses',
+    Model: DailyFinancialClose as any,
+    fields: [
+      'totalRevenue',
+      'totalExpenses',
+      'totalCollections',
+      'totalDeposits',
+      'totalTransfers',
+      'pettyCashIn',
+      'pettyCashOut',
+      'cashVariance',
+      'expectedCash',
+      'actualCash',
+      'exceptions.amount',
+    ],
+  },
+  { collection: 'doctors', Model: Doctor as any, fields: ['totalEarnings'] },
 ];
 
 const args = process.argv.slice(2);
@@ -102,7 +219,9 @@ function readPath(doc: any, path: string): unknown[] {
 
 function piasters(value: unknown): number | null {
   if (value === null || value === undefined) return null;
-  if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value * 100) : null;
+  /* a double is compared in the 2-place form it will be stored as, so a value
+     with more decimals than a piaster is reported as rounding, not as a change */
+  if (typeof value === 'number') return Number.isFinite(value) ? Math.round(round2HalfUp(value) * 100) : null;
   if (value instanceof mongoose.Types.Decimal128) return Math.round(Number(value.toString()) * 100);
   if (typeof value === 'object' && '_bsontype' in (value as any)) {
     return Math.round(Number(String(value)) * 100);
@@ -147,6 +266,8 @@ interface FieldReport {
   collection: string;
   field: string;
   docs: number;
+  rounded: number;
+  roundedBy: string;
   converted: number;
   alreadyDecimal: number;
   missing: number;
@@ -168,6 +289,8 @@ async function migrateField(target: Target, field: string): Promise<FieldReport>
   let converted = 0;
   let alreadyDecimal = 0;
   let missing = 0;
+  let rounded = 0;
+  let roundedByP = 0;
   let sumP = 0;
   const toConvert: Array<{ id: any; values: unknown[] }> = [];
 
@@ -180,7 +303,13 @@ async function migrateField(target: Target, field: string): Promise<FieldReport>
         continue;
       }
       sumP += p;
-      if (typeof v !== 'number') alreadyDecimal += 1;
+      if (typeof v === 'number') {
+        const raw = Math.round(v * 100);
+        if (raw !== p) {
+          rounded += 1;
+          roundedByP += p - raw;
+        }
+      } else alreadyDecimal += 1;
     }
     if (numeric.length > 0) toConvert.push({ id: row._id, values: numeric });
   }
@@ -196,6 +325,7 @@ async function migrateField(target: Target, field: string): Promise<FieldReport>
             ? mongoose.Types.Decimal128.fromString(round2HalfUp(v).toFixed(2))
             : v
       );
+      delete (update as Record<string, unknown>)._id;
       await col.updateOne({ _id: item.id }, { $set: update });
       converted += item.values.length;
     }
@@ -216,9 +346,11 @@ async function migrateField(target: Target, field: string): Promise<FieldReport>
   const checksumAfter = checksum(rowsAfter);
 
   return {
-    collection: target.collection,
+    collection: col.collectionName,
     field,
     docs: rowsBefore.length,
+    rounded,
+    roundedBy: money(roundedByP),
     converted: apply ? converted : toConvert.reduce((s, i) => s + i.values.length, 0),
     alreadyDecimal,
     missing,
@@ -334,9 +466,13 @@ async function main() {
     return;
   }
 
-  const targets = only ? TARGETS.filter((t) => t.collection === only) : TARGETS;
+  const targets = only
+    ? TARGETS.filter((t) => t.collection === only || t.Model.collection.collectionName === only)
+    : TARGETS;
   if (targets.length === 0) {
-    console.error(`unknown collection: ${only}. Known: ${TARGETS.map((t) => t.collection).join(', ')}`);
+    console.error(
+      `unknown collection: ${only}. Known: ${TARGETS.map((t) => t.Model.collection.collectionName).join(', ')}`
+    );
     process.exit(1);
   }
 
@@ -349,10 +485,16 @@ async function main() {
   }
 
   console.log('');
-  console.log('collection.field                        docs  toConvert  decimal  sumBefore      sumAfter       checksum before -> after  same');
+  console.log(
+    'collection.field                        docs  toConvert  decimal  sumBefore      sumAfter       rounded  by      checksum before -> after  same'
+  );
   let ok = true;
+  const failed: string[] = [];
   for (const r of reports) {
-    if (!r.valuesUnchanged || r.sumBefore !== r.sumAfter) ok = false;
+    if (!r.valuesUnchanged || r.sumBefore !== r.sumAfter) {
+      ok = false;
+      failed.push(`${r.collection}.${r.field} (${r.sumBefore} -> ${r.sumAfter}, checksum ${r.checksumBefore} -> ${r.checksumAfter})`);
+    }
     console.log(
       [
         `${r.collection}.${r.field}`.padEnd(38),
@@ -361,6 +503,8 @@ async function main() {
         String(r.alreadyDecimal).padStart(8),
         r.sumBefore.padStart(14),
         r.sumAfter.padStart(14),
+        String(r.rounded).padStart(8),
+        r.roundedBy.padStart(7),
         `${r.checksumBefore} -> ${r.checksumAfter}`.padStart(28),
         r.valuesUnchanged ? 'yes' : 'NO',
       ].join(' ')
@@ -381,6 +525,7 @@ async function main() {
   await mongoose.disconnect();
   if (!ok) {
     console.error('CHECKSUM MISMATCH: values changed during conversion. Do not proceed.');
+    for (const f of failed) console.error('  ' + f);
     process.exit(1);
   }
   if (apply && !checksOk) {

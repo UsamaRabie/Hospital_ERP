@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type AdvanceStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'cancelled';
 
@@ -29,10 +30,10 @@ const employeeAdvanceSchema = new Schema<IEmployeeAdvanceDocument>(
     advanceNumber: { type: String, required: true, unique: true, trim: true, uppercase: true },
     employee: { type: Schema.Types.ObjectId, ref: 'Employee', required: true },
     branch: { type: Schema.Types.ObjectId, ref: 'Branch' },
-    amount: { type: Number, required: true, min: 1 },
+    amount: moneyField({ required: true, min: 1 }),
     reason: { type: String, required: true, trim: true, maxlength: 500 },
     installments: { type: Number, required: true, min: 1, max: 24 },
-    installmentAmount: { type: Number, required: true, min: 0 },
+    installmentAmount: moneyField({ required: true, min: 0 }),
     status: {
       type: String,
       enum: ['draft', 'pending', 'approved', 'rejected', 'cancelled'],

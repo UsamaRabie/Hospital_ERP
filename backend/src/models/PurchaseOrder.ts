@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const PO_STATUSES = ['draft', 'pending_approval', 'approved', 'issued', 'sent', 'partially_received', 'fully_received', 'partially_invoiced', 'fully_invoiced', 'closed', 'cancelled'] as const;
 export type POStatus = (typeof PO_STATUSES)[number];
@@ -93,27 +94,15 @@ const poLineSchema = new Schema<IPurchaseOrderLine>(
       default: 0,
       min: 0,
     },
-    unitCost: {
-      type: Number,
-      required: true,
-      min: [0, 'تكلفة الوحدة لا يمكن أن تكون سالبة'],
-    },
+    unitCost: moneyField({ required: true, min: 0, minMessage: 'تكلفة الوحدة لا يمكن أن تكون سالبة' }),
     taxPercent: {
       type: Number,
       default: 0,
       min: [0, 'نسبة الضريبة لا يمكن أن تكون سالبة'],
       max: [100, 'نسبة الضريبة لا يمكن أن تتجاوز 100'],
     },
-    discountAmount: {
-      type: Number,
-      default: 0,
-      min: [0, 'مبلغ الخصم لا يمكن أن يكون سالبًا'],
-    },
-    lineTotal: {
-      type: Number,
-      required: true,
-      min: [0, 'الإجمالي الفرعي لا يمكن أن يكون سالبًا'],
-    },
+    discountAmount: moneyField({ default: 0, min: 0, minMessage: 'مبلغ الخصم لا يمكن أن يكون سالبًا' }),
+    lineTotal: moneyField({ required: true, min: 0, minMessage: 'الإجمالي الفرعي لا يمكن أن يكون سالبًا' }),
     expectedDeliveryDate: { type: Date },
   },
   { _id: true }
@@ -121,11 +110,11 @@ const poLineSchema = new Schema<IPurchaseOrderLine>(
 
 const orderTotalsSchema = new Schema<IOrderTotals>(
   {
-    subtotal: { type: Number, default: 0 },
-    taxTotal: { type: Number, default: 0 },
-    discount: { type: Number, default: 0 },
-    shipping: { type: Number, default: 0 },
-    total: { type: Number, default: 0 },
+    subtotal: moneyField({ default: 0 }),
+    taxTotal: moneyField({ default: 0 }),
+    discount: moneyField({ default: 0 }),
+    shipping: moneyField({ default: 0 }),
+    total: moneyField({ default: 0 }),
   },
   { _id: false }
 );
@@ -180,9 +169,9 @@ const purchaseOrderSchema = new Schema<IPurchaseOrderDocument>(
     cancelledBy: { type: Schema.Types.ObjectId, ref: 'User' },
     cancelledAt: { type: Date },
     cancellationReason: { type: String, trim: true, maxlength: 500 },
-    receivedAmount: { type: Number, default: 0, min: 0 },
-    invoicedAmount: { type: Number, default: 0, min: 0 },
-    outstandingAmount: { type: Number, default: 0, min: 0 },
+    receivedAmount: moneyField({ default: 0, min: 0 }),
+    invoicedAmount: moneyField({ default: 0, min: 0 }),
+    outstandingAmount: moneyField({ default: 0, min: 0 }),
     notes: {
       type: String,
       trim: true,

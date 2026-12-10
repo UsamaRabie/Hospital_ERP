@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export const QUOTATION_STATUSES = ['draft', 'submitted', 'selected', 'rejected', 'expired'] as const;
 export type QuotationStatus = (typeof QUOTATION_STATUSES)[number];
@@ -56,19 +57,11 @@ const quotationItemSchema = new Schema<IQuotationItem>(
       min: [1, 'الكمية يجب أن تكون 1 على الأقل'],
     },
     unit: { type: String, required: true, trim: true, maxlength: 30 },
-    unitPrice: {
-      type: Number,
-      required: true,
-      min: [0, 'سعر الوحدة لا يمكن أن يكون سالبًا'],
-    },
-    discount: { type: Number, default: 0, min: 0 },
+    unitPrice: moneyField({ required: true, min: 0, minMessage: 'سعر الوحدة لا يمكن أن يكون سالبًا' }),
+    discount: moneyField({ default: 0, min: 0 }),
     taxRate: { type: Number, default: 0, min: 0, max: 100 },
-    taxAmount: { type: Number, default: 0, min: 0 },
-    lineTotal: {
-      type: Number,
-      required: true,
-      min: [0, 'الإجمالي لا يمكن أن يكون سالبًا'],
-    },
+    taxAmount: moneyField({ default: 0, min: 0 }),
+    lineTotal: moneyField({ required: true, min: 0, minMessage: 'الإجمالي لا يمكن أن يكون سالبًا' }),
     availableQuantity: { type: Number, min: 0 },
     leadTimeDays: { type: Number, min: 0 },
   },
@@ -88,11 +81,11 @@ const supplierQuotationSchema = new Schema<ISupplierQuotationDocument>(
     quotationDate: { type: Date, default: Date.now },
     validUntil: { type: Date, required: [true, 'تاريخ انتهاء الصلاحية مطلوب'] },
     currency: { type: String, default: 'SAR', maxlength: 3 },
-    subtotal: { type: Number, default: 0, min: 0 },
-    discount: { type: Number, default: 0, min: 0 },
-    taxAmount: { type: Number, default: 0, min: 0 },
-    shippingAmount: { type: Number, default: 0, min: 0 },
-    totalAmount: { type: Number, default: 0, min: 0 },
+    subtotal: moneyField({ default: 0, min: 0 }),
+    discount: moneyField({ default: 0, min: 0 }),
+    taxAmount: moneyField({ default: 0, min: 0 }),
+    shippingAmount: moneyField({ default: 0, min: 0 }),
+    totalAmount: moneyField({ default: 0, min: 0 }),
     paymentTerms: { type: String, trim: true, maxlength: 200 },
     deliveryTerms: { type: String, trim: true, maxlength: 200 },
     leadTimeDays: { type: Number, min: 0 },

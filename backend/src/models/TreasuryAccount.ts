@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { moneyField } from '../utils/money';
 
 export type TreasuryAccountType = 'bank' | 'cash_vault' | 'investment' | 'other';
 
@@ -32,7 +33,7 @@ const treasuryAccountSchema = new Schema<ITreasuryAccountDocument>(
     bankBranch: { type: String, trim: true, maxlength: 100 },
     iban: { type: String, trim: true, maxlength: 30 },
     currency: { type: String, enum: ['EGP', 'SAR', 'USD'], default: 'SAR' },
-    balance: { type: Number, default: 0 },
+    balance: moneyField({ default: 0 }),
     glAccount: { type: Schema.Types.ObjectId, ref: 'Account', required: true },
     branch: { type: Schema.Types.ObjectId, ref: 'Branch' },
     isActive: { type: Boolean, default: true },
