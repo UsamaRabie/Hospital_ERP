@@ -9,10 +9,12 @@ export interface ISystemSettings extends Document {
 }
 
 const systemSettingsSchema = new Schema<ISystemSettings>({
+  /* Empty until an operator configures it: required:true here made the
+     admin settings bootstrap fail with a validation error (500). */
   whatsappNumber: {
     type: String,
-    default: '201095673814',
-    required: true,
+    default: '',
+    trim: true,
   },
   whatsappBusinessId: { type: String },
   whatsappToken: { type: String },

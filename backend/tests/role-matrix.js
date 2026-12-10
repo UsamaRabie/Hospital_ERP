@@ -159,7 +159,7 @@ function routesOf(router, prefix) {
   const listener = app.listen(0);
   const port = listener.address().port;
 
-  const counts = { calls: 0, 'allow/ok': 0, 'deny/ok': 0, 'deny/pass': 0, 'allow/fail': 0, 'allow/5xx': 0, 'denied-in-handler': 0, 'rate-limited': 0 };
+  const counts = { calls: 0, 'allow/ok': 0, 'deny/ok': 0, 'deny/pass': 0, 'allow/fail': 0, 'allow/5xx': 0, 'denied-in-handler': 0, 'allow/unavailable': 0, 'rate-limited': 0 };
   const rows = [];
 
   for (const r of routes) {
@@ -188,6 +188,7 @@ function routesOf(router, prefix) {
       if (status === 429) verdict = 'rate-limited';
       else if (expectedDeny) verdict = status === 401 || status === 403 ? 'deny/ok' : 'deny/pass';
       else if (status === 403) verdict = lastBlock ? 'allow/fail' : 'denied-in-handler';
+      else if (status === 503) verdict = 'allow/unavailable'; // deliberate: dependency not configured
       else if (typeof status === 'number' && status >= 500) verdict = 'allow/5xx';
       else verdict = 'allow/ok';
       counts[verdict] += 1;
@@ -203,7 +204,7 @@ function routesOf(router, prefix) {
   const fivexx = pick('allow/5xx');
 
   console.log(`\nroutes: ${routes.length}   roles: ${Object.keys(users).length}   calls: ${counts.calls}`);
-  console.log(`allow/ok ${counts['allow/ok']}   deny/ok ${counts['deny/ok']}   deny/pass ${counts['deny/pass']}   allow/fail ${counts['allow/fail']}   allow/5xx ${counts['allow/5xx']}   denied-in-handler ${counts['denied-in-handler']}   rate-limited ${counts['rate-limited']}`);
+  console.log(`allow/ok ${counts['allow/ok']}   deny/ok ${counts['deny/ok']}   deny/pass ${counts['deny/pass']}   allow/fail ${counts['allow/fail']}   allow/5xx ${counts['allow/5xx']}   denied-in-handler ${counts['denied-in-handler']}   allow/unavailable ${counts['allow/unavailable']}   rate-limited ${counts['rate-limited']}`);
 
   console.log(`\n=== deny/pass: should be refused, was not (${denyPass.length}) ===`);
   for (const x of denyPass) console.log(`  ${x.role.padEnd(22)} ${x.method.padEnd(6)} ${x.path.padEnd(48)} ${String(x.status).padEnd(4)} needs ${x.guard.perm.join(',') || x.guard.auth.join(',')}`);

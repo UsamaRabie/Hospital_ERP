@@ -14,13 +14,13 @@ export const generateLink = async (req: AuthRequest, res: Response, next: NextFu
 
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     if (!botToken) {
-      res.status(500).json({ message: 'خدمة Telegram غير متاحة حالياً' });
+      res.status(503).json({ message: 'خدمة Telegram غير مهيأة على هذا الخادم' });
       return;
     }
 
     const botName = getBotUsername();
     if (!botName) {
-      res.status(500).json({ message: 'فشل الاتصال بـ Telegram Bot' });
+      res.status(503).json({ message: 'تعذر الاتصال ببوت Telegram' });
       return;
     }
 

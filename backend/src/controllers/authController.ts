@@ -128,10 +128,22 @@ export const googleAuth = async (req: AuthRequest, res: Response, next: NextFunc
   try {
     const { credential } = req.body;
 
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    if (!credential || typeof credential !== 'string') {
+      res.status(400).json({ message: 'بيانات اعتماد Google مطلوبة' });
+      return;
+    }
+
+    let ticket;
+    try {
+      ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+    } catch {
+      /* a bad or unverifiable token is a client error, not a server error */
+      res.status(400).json({ message: 'رمز Google غير صالح' });
+      return;
+    }
 
     const payload = ticket.getPayload();
     if (!payload || !payload.email) {
