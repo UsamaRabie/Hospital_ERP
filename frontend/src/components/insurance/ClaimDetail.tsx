@@ -24,6 +24,7 @@ interface ClaimLine {
   quantity: number;
   unitPrice: number;
   grossAmount: number;
+  requestedAmount?: number;
 }
 
 interface ClaimDetailData {
@@ -77,7 +78,9 @@ export default function ClaimDetail({ claimId }: Props) {
   const [loading, setLoading] = useState(true);
 
   const [decideModal, setDecideModal] = useState(false);
-  const [decideForm, setDecideForm] = useState({ decision: 'approved', approvedAmount: '', reason: '' });
+  /* POST /insurance/claims/:id/decision wants one entry per claim line */
+  const [decideForm, setDecideForm] = useState({ decision: 'approved', reason: '', reference: '' });
+  const [decideLines, setDecideLines] = useState<Array<{ lineId: string; requestedAmount: number; approvedAmount: string }>>([]);
 
   const [cancelModal, setCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -99,6 +102,8 @@ export default function ClaimDetail({ claimId }: Props) {
   const submitClaim = async () => {
     if (!claim) return;
     try {
+      /* draft -> ready -> submitted, the order the API enforces */
+      if (claim.status === 'draft') await insuranceApi.markReady(claim._id);
       await insuranceApi.submitClaim(claim._id);
       toast.success('تم إرسال المطالبة');
       void load();
@@ -107,13 +112,40 @@ export default function ClaimDetail({ claimId }: Props) {
     }
   };
 
+  const openDecide = () => {
+    if (!claim) return;
+    setDecideLines((claim.lines || []).map((l) => ({
+      lineId: l._id,
+      requestedAmount: Number((l as { requestedAmount?: number }).requestedAmount ?? 0),
+      approvedAmount: String((l as { requestedAmount?: number }).requestedAmount ?? 0),
+    })));
+    setDecideForm({ decision: 'approved', reason: '', reference: '' });
+    setDecideModal(true);
+  };
+
   const decideClaim = async () => {
     if (!claim) return;
+    if (decideLines.length === 0) return toast.error('لا توجد بنود للبت فيها');
+    const lines = decideLines.map((l) => {
+      const approved = Math.min(Math.max(Number(l.approvedAmount) || 0, 0), l.requestedAmount);
+      const rejected = Math.round((l.requestedAmount - approved) * 100) / 100;
+      return {
+        lineId: l.lineId,
+        approvedAmount: approved,
+        rejectedAmount: rejected,
+        lineStatus: rejected === 0 ? 'approved' : approved === 0 ? 'rejected' : 'partially_approved',
+      };
+    });
     try {
-      await insuranceApi.decideClaim(claim._id, { decision: decideForm.decision, approvedAmount: Number(decideForm.approvedAmount) || 0, reason: decideForm.reason });
+      await insuranceApi.decideClaim(claim._id, {
+        decision: decideForm.decision,
+        lines,
+        notes: decideForm.reason.trim() || undefined,
+        approvalReference: decideForm.reference.trim() || undefined,
+      });
       toast.success('تم اتخاذ القرار');
       setDecideModal(false);
-      setDecideForm({ decision: 'approved', approvedAmount: '', reason: '' });
+      setDecideLines([]);
       void load();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -215,7 +247,7 @@ export default function ClaimDetail({ claimId }: Props) {
           <Button onClick={() => void submitClaim()}><Send className="h-4 w-4 ml-1" /> إرسال المطالبة</Button>
         )}
         {canDecide && claim.status === 'submitted' && (
-          <Button onClick={() => { setDecideModal(true); setDecideForm({ decision: 'approved', approvedAmount: String(claim.totals?.totalBilled ?? 0), reason: '' }); }}>
+          <Button onClick={openDecide}>
             <CheckCircle className="h-4 w-4 ml-1" /> اتخاذ قرار
           </Button>
         )}
@@ -227,7 +259,16 @@ export default function ClaimDetail({ claimId }: Props) {
       <Modal isOpen={decideModal} onClose={() => setDecideModal(false)} title="قرار المطالبة">
         <div className="space-y-3">
           <Input label="القرار" value={decideForm.decision} onChange={(e) => setDecideForm({ ...decideForm, decision: e.target.value })} />
-          <Input label="المبلغ المعتمد" type="number" value={decideForm.approvedAmount} onChange={(e) => setDecideForm({ ...decideForm, approvedAmount: e.target.value })} />
+          <div className="space-y-2">
+            <span className="text-sm font-medium">المبالغ المعتمدة لكل بند</span>
+            {decideLines.map((l, i) => (
+              <div key={l.lineId} className="grid grid-cols-2 gap-2 items-end">
+                <Input label={`المطلوب (بند ${i + 1})`} value={String(l.requestedAmount)} disabled />
+                <Input label="المعتمد" type="number" value={l.approvedAmount} onChange={(e) => setDecideLines((rows) => rows.map((r, idx) => idx === i ? { ...r, approvedAmount: e.target.value } : r))} />
+              </div>
+            ))}
+          </div>
+          <Input label="رقم الموافقة (اختياري)" value={decideForm.reference} onChange={(e) => setDecideForm({ ...decideForm, reference: e.target.value })} />
           <Input label="السبب / الملاحظات" value={decideForm.reason} onChange={(e) => setDecideForm({ ...decideForm, reason: e.target.value })} />
           <div className="flex justify-end gap-2 mt-4">
             <Button variant="outline" onClick={() => setDecideModal(false)}>إلغاء</Button>

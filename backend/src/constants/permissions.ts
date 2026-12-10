@@ -652,6 +652,9 @@ const insuranceOfficerPerms: Permission[] = [
   /* Phase 17: opening a patient file is required to work a claim */
   PERMISSIONS.PATIENTS_VIEW,
   PERMISSIONS.PATIENTS_SEARCH,
+  /* A claim is built from the billable service catalog: the officer needs the
+     service names and default prices to add claim lines. Read-only. */
+  PERMISSIONS.SERVICES_VIEW,
   PERMISSIONS.HOSPITAL_STRUCTURE_VIEW,
   /* Phase 13: Insurance analytics */
   PERMISSIONS.ANALYTICS_VIEW,

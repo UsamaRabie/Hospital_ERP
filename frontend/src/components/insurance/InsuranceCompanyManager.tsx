@@ -17,11 +17,12 @@ import { Building2, PlusCircle, Search, ShieldCheck, ShieldOff, BarChart3 } from
 interface CompanyRow {
   _id: string;
   name: string;
-  code: string;
+  licenseNumber?: string;
   contactName: string;
   email: string;
   phone: string;
-  address: string;
+  address?: string;
+  notes?: string;
   isActive: boolean;
 }
 
@@ -33,7 +34,10 @@ interface CompanyStats {
   totalClaimedAmount: number;
 }
 
-const emptyForm = { name: '', code: '', contactPerson: '', email: '', phone: '', address: '' };
+/* POST/PUT /insurance/companies accept name, licenseNumber, contactName,
+   phone, email, address and notes. `code` has no home in that contract, so it
+   is not offered as a field. */
+const emptyForm = { name: '', licenseNumber: '', contactPerson: '', email: '', phone: '', address: '', notes: '' };
 
 export default function InsuranceCompanyManager() {
   const user = useAppSelector((s) => s.auth.user);
@@ -70,19 +74,27 @@ export default function InsuranceCompanyManager() {
   const openCreate = () => { setEditing(null); setForm(emptyForm); setFormOpen(true); };
   const openEdit = (c: CompanyRow) => {
     setEditing(c);
-    setForm({ name: c.name, code: c.code, contactPerson: c.contactName, email: c.email, phone: c.phone, address: c.address });
+    setForm({ name: c.name, licenseNumber: c.licenseNumber || '', contactPerson: c.contactName, email: c.email || '', phone: c.phone || '', address: c.address || '', notes: c.notes || '' });
     setFormOpen(true);
   };
 
   const submitForm = async () => {
     if (!form.name.trim()) return toast.error('اسم الشركة مطلوب');
-    if (!form.code.trim()) return toast.error('كود الشركة مطلوب');
+    const payload = {
+      name: form.name.trim(),
+      licenseNumber: form.licenseNumber.trim() || undefined,
+      contactName: form.contactPerson.trim() || undefined,
+      phone: form.phone.trim() || undefined,
+      email: form.email.trim() || undefined,
+      address: form.address.trim() || undefined,
+      notes: form.notes.trim() || undefined,
+    };
     try {
       if (editing) {
-        await insuranceApi.updateCompany(editing._id, form);
+        await insuranceApi.updateCompany(editing._id, payload);
         toast.success('تم تحديث الشركة');
       } else {
-        await insuranceApi.createCompany(form);
+        await insuranceApi.createCompany(payload);
         toast.success('تم إنشاء الشركة');
       }
       setFormOpen(false);
@@ -129,14 +141,14 @@ export default function InsuranceCompanyManager() {
           <div className="flex flex-col sm:flex-row gap-3 mb-4">
             <div className="relative flex-1">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="بحث بالاسم أو الكود..." value={search} onChange={(e) => { setSearch(e.target.value); setPageState((p) => ({ ...p, page: 1 })); }} className="pr-9" />
+              <Input placeholder="بحث بالاسم..." value={search} onChange={(e) => { setSearch(e.target.value); setPageState((p) => ({ ...p, page: 1 })); }} className="pr-9" />
             </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-right text-muted-foreground border-b">
-                  <th className="py-2 px-3">الكود</th>
+                  <th className="py-2 px-3">رقم الترخيص</th>
                   <th className="py-2 px-3">اسم الشركة</th>
                   <th className="py-2 px-3">جهة الاتصال</th>
                   <th className="py-2 px-3">البريد / الهاتف</th>
@@ -151,7 +163,7 @@ export default function InsuranceCompanyManager() {
                   <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">لا توجد شركات تأمين</td></tr>
                 ) : rows.map((row) => (
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
-                    <td className="py-2 px-3 font-mono text-xs">{row.code}</td>
+                    <td className="py-2 px-3 font-mono text-xs">{row.licenseNumber || '-'}</td>
                     <td className="py-2 px-3 font-medium">{row.name}</td>
                     <td className="py-2 px-3">{row.contactName || '-'}</td>
                     <td className="py-2 px-3 text-xs">{row.email}{row.phone ? <span className="block">{row.phone}</span> : null}</td>
@@ -180,11 +192,12 @@ export default function InsuranceCompanyManager() {
       <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'تعديل الشركة' : 'إضافة شركة جديدة'}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="اسم الشركة *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <Input label="الكود *" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+          <Input label="رقم الترخيص" value={form.licenseNumber} onChange={(e) => setForm({ ...form, licenseNumber: e.target.value })} />
           <Input label="جهة الاتصال" value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} />
           <Input label="البريد الإلكتروني" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           <Input label="الهاتف" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <Input label="العنوان" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+          <Input label="ملاحظات" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
         </div>
         <div className="flex justify-end gap-2 mt-4">
           <Button variant="outline" onClick={() => setFormOpen(false)}>إلغاء</Button>

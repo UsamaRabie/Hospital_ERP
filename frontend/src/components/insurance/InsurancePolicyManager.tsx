@@ -22,14 +22,24 @@ interface PolicyRow {
   plan?: { _id: string; name?: string };
   effectiveFrom?: string;
   effectiveTo?: string;
+  memberNumber?: string;
+  holderName?: string;
+  relationship?: string;
+  coveragePercent?: number;
+  copay?: number;
   status: string;
 }
 
 interface SelectOption { _id: string; name: string; value: string; label: string; }
 
+/* POST/PUT /insurance/policies take patient, insurer, plan, memberNumber,
+   policyNumber, holderName, holderNationalId, relationship, effectiveFrom,
+   effectiveTo, coveragePercent, copay, priority and notes. Status is not part
+   of that contract, so the form does not offer it. */
 const emptyForm = {
-  patientId: '', patientSearch: '', companyId: '', planId: '',
-  policyNumber: '', memberId: '', startDate: '', endDate: '', status: 'active',
+  patientId: '', patientSearch: '', insurerId: '', planId: '',
+  policyNumber: '', memberNumber: '', holderName: '', relationship: 'self',
+  effectiveFrom: '', effectiveTo: '', coveragePercent: '80', copay: '',
 };
 
 const statusBadge = (s: string) => {
@@ -80,14 +90,15 @@ export default function InsurancePolicyManager() {
   }, []);
 
   useEffect(() => {
-    if (form.companyId) {
-      insuranceApi.listPlans({ company: form.companyId, limit: 500 })
+    if (form.insurerId) {
+      /* the plans list filters on `insurer`, not `company` */
+      insuranceApi.listPlans({ insurer: form.insurerId, limit: 500 })
         .then((r) => { setPlanOptions((r.data as { data?: SelectOption[] }).data?.map((p) => ({ _id: p._id, name: p.name, value: p._id, label: p.name })) || []); })
         .catch(() => undefined);
     } else {
       setPlanOptions([]);
     }
-  }, [form.companyId]);
+  }, [form.insurerId]);
 
   const searchPatients = async (q: string) => {
     if (q.length < 2) { setPatientResults([]); return; }
@@ -103,20 +114,38 @@ export default function InsurancePolicyManager() {
     setEditing(p);
     setForm({
       patientId: p.patient?._id || '', patientSearch: p.patient?.user?.name || '',
-      companyId: p.insurer?._id || '', planId: p.plan?._id || '',
-      policyNumber: p.policyNumber, memberId: '', startDate: p.effectiveFrom?.slice(0, 10) || '',
-      endDate: p.effectiveTo?.slice(0, 10) || '', status: p.status,
+      insurerId: p.insurer?._id || '', planId: p.plan?._id || '',
+      policyNumber: p.policyNumber || '', memberNumber: p.memberNumber || '',
+      holderName: p.holderName || '', relationship: p.relationship || 'self',
+      effectiveFrom: p.effectiveFrom?.slice(0, 10) || '', effectiveTo: p.effectiveTo?.slice(0, 10) || '',
+      coveragePercent: String(p.coveragePercent ?? ''), copay: String(p.copay ?? ''),
     });
     setFormOpen(true);
   };
 
   const submitForm = async () => {
     if (!form.patientId) return toast.error('يجب اختيار المريض');
-    if (!form.companyId) return toast.error('يجب اختيار شركة التأمين');
+    if (!form.insurerId) return toast.error('يجب اختيار شركة التأمين');
     if (!form.planId) return toast.error('يجب اختيار الخطة التأمينية');
-    if (!form.policyNumber.trim()) return toast.error('رقم البوليصة مطلوب');
+    if (!form.memberNumber.trim()) return toast.error('رقم العضوية مطلوب');
+    if (!form.holderName.trim()) return toast.error('اسم حامل البوليصة مطلوب');
+    if (!form.effectiveFrom) return toast.error('تاريخ بداية السريان مطلوب');
+    if (!form.effectiveTo) return toast.error('تاريخ انتهاء السريان مطلوب');
+    const num = (v: string) => (v.trim() === '' ? undefined : Number(v));
     try {
-      const payload = { patientId: form.patientId, company: form.companyId, plan: form.planId, policyNumber: form.policyNumber, memberId: form.memberId, startDate: form.startDate, endDate: form.endDate, status: form.status };
+      const payload = {
+        patient: form.patientId,
+        insurer: form.insurerId,
+        plan: form.planId,
+        memberNumber: form.memberNumber.trim(),
+        policyNumber: form.policyNumber.trim() || undefined,
+        holderName: form.holderName.trim(),
+        relationship: form.relationship,
+        effectiveFrom: form.effectiveFrom,
+        effectiveTo: form.effectiveTo,
+        coveragePercent: num(form.coveragePercent),
+        copay: num(form.copay),
+      };
       if (editing) {
         await insuranceApi.updatePolicy(editing._id, payload);
         toast.success('تم تحديث البوليصة');
@@ -198,18 +227,21 @@ export default function InsurancePolicyManager() {
             {patientResults.length > 0 && !form.patientId && (
               <div className="absolute z-50 top-full mt-1 w-full bg-background border rounded-lg shadow-lg max-h-40 overflow-y-auto">
                 {patientResults.map((p) => (
-                  <button key={p.value} className="w-full text-right px-3 py-2 text-sm hover:bg-muted" onClick={() => { setForm({ ...form, patientId: p.value, patientSearch: p.label }); setPatientResults([]); }}>{p.label}</button>
+                  <button key={p.value} className="w-full text-right px-3 py-2 text-sm hover:bg-muted" onClick={() => { setForm((f) => ({ ...f, patientId: p.value, patientSearch: p.label, holderName: f.holderName || p.label })); setPatientResults([]); }}>{p.label}</button>
                 ))}
               </div>
             )}
           </div>
-          <Select label="شركة التأمين *" value={form.companyId} onChange={(e) => setForm({ ...form, companyId: e.target.value, planId: '' })} options={[{ value: '', label: 'اختر الشركة...' }, ...companyOptions]} />
+          <Select label="شركة التأمين *" value={form.insurerId} onChange={(e) => setForm({ ...form, insurerId: e.target.value, planId: '' })} options={[{ value: '', label: 'اختر الشركة...' }, ...companyOptions]} />
           <Select label="الخطة التأمينية *" value={form.planId} onChange={(e) => setForm({ ...form, planId: e.target.value })} options={[{ value: '', label: 'اختر الخطة...' }, ...planOptions]} />
-          <Input label="رقم البوليصة *" value={form.policyNumber} onChange={(e) => setForm({ ...form, policyNumber: e.target.value })} />
-          <Input label="رقم العضوية" value={form.memberId} onChange={(e) => setForm({ ...form, memberId: e.target.value })} />
-          <Input label="تاريخ البداية" type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
-          <Input label="تاريخ النهاية" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
-          <Select label="الحالة" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} options={[{ value: 'active', label: 'نشط' }, { value: 'expired', label: 'منتهي' }, { value: 'cancelled', label: 'ملغي' }]} />
+          <Input label="رقم العضوية *" value={form.memberNumber} onChange={(e) => setForm({ ...form, memberNumber: e.target.value })} />
+          <Input label="رقم البوليصة" value={form.policyNumber} onChange={(e) => setForm({ ...form, policyNumber: e.target.value })} />
+          <Input label="اسم حامل البوليصة *" value={form.holderName} onChange={(e) => setForm({ ...form, holderName: e.target.value })} />
+          <Select label="صلة القرابة" value={form.relationship} onChange={(e) => setForm({ ...form, relationship: e.target.value })} options={[{ value: 'self', label: 'نفسه' }, { value: 'spouse', label: 'زوج/زوجة' }, { value: 'child', label: 'ابن/ابنة' }, { value: 'parent', label: 'والد/والدة' }, { value: 'other', label: 'أخرى' }]} />
+          <Input label="بداية السريان *" type="date" value={form.effectiveFrom} onChange={(e) => setForm({ ...form, effectiveFrom: e.target.value })} />
+          <Input label="انتهاء السريان *" type="date" value={form.effectiveTo} onChange={(e) => setForm({ ...form, effectiveTo: e.target.value })} />
+          <Input label="نسبة التغطية %" type="number" value={form.coveragePercent} onChange={(e) => setForm({ ...form, coveragePercent: e.target.value })} />
+          <Input label="المساهمة" type="number" value={form.copay} onChange={(e) => setForm({ ...form, copay: e.target.value })} />
         </div>
         <div className="flex justify-end gap-2 mt-4">
           <Button variant="outline" onClick={() => setFormOpen(false)}>إلغاء</Button>

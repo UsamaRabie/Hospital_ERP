@@ -22,7 +22,9 @@ interface PlanRow {
   planType: string;
   coveragePercent: number;
   annualLimit?: number;
+  visitLimit?: number;
   deductible?: number;
+  copay?: number;
   isActive: boolean;
 }
 
@@ -33,7 +35,9 @@ interface CompanyOption {
   label: string;
 }
 
-const emptyForm = { name: '', code: '', companyId: '', coverageType: 'percentage', coveragePercent: '80', maxCoverage: '', deductible: '' };
+/* POST/PUT /insurance/plans take insurer, name, code, planType,
+   coveragePercent, annualLimit, visitLimit, deductible, copay, notes. */
+const emptyForm = { name: '', code: '', insurerId: '', planType: 'basic', coveragePercent: '80', annualLimit: '', visitLimit: '', deductible: '', copay: '' };
 
 export default function InsurancePlanManager() {
   const user = useAppSelector((s) => s.auth.user);
@@ -78,14 +82,26 @@ export default function InsurancePlanManager() {
   const openCreate = () => { setEditing(null); setForm(emptyForm); setFormOpen(true); };
   const openEdit = (p: PlanRow) => {
     setEditing(p);
-    setForm({ name: p.name, code: p.code, companyId: p.insurer?._id || '', coverageType: p.planType, coveragePercent: String(p.coveragePercent), maxCoverage: String(p.annualLimit ?? ''), deductible: String(p.deductible ?? '') });
+    setForm({ name: p.name, code: p.code, insurerId: p.insurer?._id || '', planType: p.planType, coveragePercent: String(p.coveragePercent), annualLimit: String(p.annualLimit ?? ''), visitLimit: String(p.visitLimit ?? ''), deductible: String(p.deductible ?? ''), copay: String(p.copay ?? '') });
     setFormOpen(true);
   };
 
   const submitForm = async () => {
     if (!form.name.trim()) return toast.error('اسم الخطة مطلوب');
-    if (!form.companyId) return toast.error('ي اختيار شركة التأمين');
-    const payload = { ...form, coveragePercent: Number(form.coveragePercent), maxCoverage: Number(form.maxCoverage), deductible: Number(form.deductible) };
+    if (!form.code.trim()) return toast.error('رمز الخطة مطلوب');
+    if (!form.insurerId) return toast.error('يجب اختيار شركة التأمين');
+    const num = (v: string) => (v.trim() === '' ? undefined : Number(v));
+    const payload = {
+      insurer: form.insurerId,
+      name: form.name.trim(),
+      code: form.code.trim(),
+      planType: form.planType,
+      coveragePercent: num(form.coveragePercent),
+      annualLimit: num(form.annualLimit),
+      visitLimit: num(form.visitLimit),
+      deductible: num(form.deductible),
+      copay: num(form.copay),
+    };
     try {
       if (editing) {
         await insuranceApi.updatePlan(editing._id, payload);
@@ -185,11 +201,13 @@ export default function InsurancePlanManager() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="اسم الخطة *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <Input label="الكود *" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
-          <Select label="شركة التأمين *" value={form.companyId} onChange={(e) => setForm({ ...form, companyId: e.target.value })} options={[{ value: '', label: 'اختر الشركة...' }, ...companyOptions]} />
-          <Select label="نوع التغطية" value={form.coverageType} onChange={(e) => setForm({ ...form, coverageType: e.target.value })} options={[{ value: 'percentage', label: 'نسبة مئوية' }, { value: 'fixed', label: 'مبلغ ثابت' }]} />
+          <Select label="شركة التأمين *" value={form.insurerId} onChange={(e) => setForm({ ...form, insurerId: e.target.value })} options={[{ value: '', label: 'اختر الشركة...' }, ...companyOptions]} />
+          <Select label="نوع الخطة" value={form.planType} onChange={(e) => setForm({ ...form, planType: e.target.value })} options={[{ value: 'basic', label: 'أساسية' }, { value: 'standard', label: 'قياسية' }, { value: 'premium', label: 'مميزة' }, { value: 'corporate', label: 'شركات' }]} />
           <Input label="نسبة التغطية %" type="number" value={form.coveragePercent} onChange={(e) => setForm({ ...form, coveragePercent: e.target.value })} />
-          <Input label="الحد الأقصى للتغطية" type="number" value={form.maxCoverage} onChange={(e) => setForm({ ...form, maxCoverage: e.target.value })} />
-          <Input label="ال Deductible" type="number" value={form.deductible} onChange={(e) => setForm({ ...form, deductible: e.target.value })} />
+          <Input label="الحد السنوي" type="number" value={form.annualLimit} onChange={(e) => setForm({ ...form, annualLimit: e.target.value })} />
+          <Input label="حد الزيارات" type="number" value={form.visitLimit} onChange={(e) => setForm({ ...form, visitLimit: e.target.value })} />
+          <Input label="المبلغ المدفوع مسبقاً" type="number" value={form.deductible} onChange={(e) => setForm({ ...form, deductible: e.target.value })} />
+          <Input label="المساهمة" type="number" value={form.copay} onChange={(e) => setForm({ ...form, copay: e.target.value })} />
         </div>
         <div className="flex justify-end gap-2 mt-4">
           <Button variant="outline" onClick={() => setFormOpen(false)}>إلغاء</Button>
