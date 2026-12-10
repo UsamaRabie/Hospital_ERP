@@ -19,6 +19,7 @@ import Employee from './models/Employee';
 import InsurancePolicy from './models/InsurancePolicy';
 import Appointment from './models/Appointment';
 import Visit from './models/Visit';
+import FinancialTransaction from './models/FinancialTransaction';
 import LeaveType from './models/LeaveType';
 import LeaveBalance from './models/LeaveBalance';
 import Invoice from './models/Invoice';
@@ -468,6 +469,63 @@ async function seed() {
             completedAt: a.date,
           }));
         await Visit.insertMany(visitDocs);
+      }
+
+      /* Revenue rows carry the doctor, department and branch, which is what the
+         performance tables sum for their money column. Without them those
+         columns read zero even when the visits are there. */
+      const completedAppointments = createdAppointments.filter(
+        (_: unknown, idx: number) => plan[idx % plan.length].status === 'completed'
+      );
+      if (completedAppointments.length && consultServiceDoc) {
+        /* Each paid visit gets its own invoice, and the revenue row hangs off
+           that invoice: the unique index allows one revenue row per invoice, so
+           an invoice is also what keeps the rows distinct. */
+        const visitInvoices = await Invoice.insertMany(
+          completedAppointments.map((a: any, i: number) => ({
+            invoiceNumber: `INV-APT-${String(i + 1).padStart(3, '0')}`,
+            patient: demoPatient._id,
+            items: [
+              {
+                service: consultServiceDoc._id,
+                serviceCode: consultServiceDoc.code,
+                serviceName: consultServiceDoc.name,
+                quantity: 1,
+                unitPrice: 350,
+                discount: 0,
+                tax: 0,
+                total: 350,
+              },
+            ],
+            subtotal: 350,
+            discount: 0,
+            tax: 0,
+            total: 350,
+            amountPaid: 350,
+            balance: 0,
+            status: 'paid',
+            paymentStatus: 'paid',
+            currency: 'EGP',
+            createdBy: admin._id,
+            issuedAt: a.date,
+          }))
+        );
+        await FinancialTransaction.insertMany(
+          visitInvoices.map((inv: any, i: number) => ({
+            type: 'revenue',
+            source: 'invoice',
+            invoice: inv._id,
+            patient: demoPatient._id,
+            doctor: doctor._id,
+            department: department._id,
+            specialty: specialty._id,
+            branch: branch._id,
+            amount: 350,
+            transactionDate: completedAppointments[i].date,
+            description: 'إيراد كشف',
+            createdBy: admin._id,
+          }))
+        );
       }
     }
 
