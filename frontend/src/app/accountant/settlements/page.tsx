@@ -9,8 +9,8 @@ export default function SettlementsPage() {
     <DashboardLayout allowedRoles={['hospital_admin', 'accountant']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Handshake className="h-6 w-6 text-primary" /> ØªØ³ÙˆÙŠØ§Øª Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ†</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Ø¥Ø¯Ø§Ø±Ø© Ù…Ø¯ÙÙˆØ¹Ø§Øª ÙˆØªØ³ÙˆÙŠØ§Øª Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ†</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Handshake className="h-6 w-6 text-primary" /> تسويات الموردين</h1>
+          <p className="text-muted-foreground mt-1 text-sm">إدارة مدفوعات وتسويات الموردين</p>
         </div>
         <SettlementManager />
       </div>

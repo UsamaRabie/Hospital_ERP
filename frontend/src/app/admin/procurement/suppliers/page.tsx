@@ -9,8 +9,8 @@ export default function SuppliersPage() {
     <DashboardLayout allowedRoles={['hospital_admin', 'procurement_officer', 'accountant']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Truck className="h-6 w-6 text-primary" /> Ø§Ù„Ù…ÙˆØ±Ø¯ÙˆÙ†</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Ø¥Ø¯Ø§Ø±Ø© Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ† ÙˆØ§Ù„ØªÙ‚ÙŠÙŠÙ…</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Truck className="h-6 w-6 text-primary" /> الموردون</h1>
+          <p className="text-muted-foreground mt-1 text-sm">إدارة الموردين والتقييم</p>
         </div>
         <SupplierManager />
       </div>

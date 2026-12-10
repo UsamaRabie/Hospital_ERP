@@ -37,24 +37,24 @@ export default function ReceptionDashboardPage() {
   }, []);
 
   const cards = [
-    { label: 'Ù…ÙˆØ§Ø¹ÙŠØ¯ Ø§Ù„ÙŠÙˆÙ…', value: summary?.today?.appointments ?? 0, icon: <CalendarClock className="h-5 w-5" />, href: '/reception/appointments' },
-    { label: 'Ø¨Ø§Ù†ØªØ¸Ø§Ø± Ø§Ù„Ø§Ø¹ØªÙ…Ø§Ø¯', value: summary?.today?.awaitingApproval ?? 0, icon: <Hourglass className="h-5 w-5" />, href: '/reception/appointments?status=pending' },
-    { label: 'Ø­Ø¶ÙˆØ± Ù…Ø³Ø¬Ù„', value: summary?.today?.checkedIn ?? 0, icon: <DoorOpen className="h-5 w-5" /> },
-    { label: 'Ù‚ÙŠØ¯ Ø§Ù„ÙƒØ´Ù', value: summary?.today?.waiting ?? 0, icon: <InConsultation className="h-5 w-5" /> },
-    { label: 'Ø²ÙŠØ§Ø±Ø§Øª Ù…ÙƒØªÙ…Ù„Ø©', value: summary?.today?.completed ?? 0, icon: <CheckCircle2 className="h-5 w-5" />, href: '/reception/appointments?status=completed' },
-    { label: 'Ù„Ù… ÙŠØ­Ø¶Ø±', value: summary?.today?.noShow ?? 0, icon: <UserX className="h-5 w-5" />, href: '/reception/appointments?status=no_show' },
-    { label: 'Ù…Ù„ØºØ§Ø© Ø§Ù„ÙŠÙˆÙ…', value: summary?.today?.cancelled ?? 0, icon: <XCircle className="h-5 w-5" />, href: '/reception/appointments?status=cancelled' },
-    { label: 'Ø­Ø¬ÙˆØ²Ø§Øª Ø£ÙˆÙ†Ù„Ø§ÙŠÙ†', value: summary?.today?.onlineBookings ?? 0, icon: <Globe2 className="h-5 w-5" /> },
-    { label: 'Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„Ù…Ø±Ø¶Ù‰', value: summary?.totals?.patients ?? 0, icon: <Users className="h-5 w-5" />, href: '/reception/patients' },
-    { label: 'Ø£Ø·Ø¨Ø§Ø¡ Ù†Ø´Ø·ÙˆÙ†', value: summary?.totals?.activeDoctors ?? 0, icon: <Stethoscope className="h-5 w-5" />, href: '/admin/doctors' },
+    { label: 'مواعيد اليوم', value: summary?.today?.appointments ?? 0, icon: <CalendarClock className="h-5 w-5" />, href: '/reception/appointments' },
+    { label: 'بانتظار الاعتماد', value: summary?.today?.awaitingApproval ?? 0, icon: <Hourglass className="h-5 w-5" />, href: '/reception/appointments?status=pending' },
+    { label: 'حضور مسجل', value: summary?.today?.checkedIn ?? 0, icon: <DoorOpen className="h-5 w-5" /> },
+    { label: 'قيد الكشف', value: summary?.today?.waiting ?? 0, icon: <InConsultation className="h-5 w-5" /> },
+    { label: 'زيارات مكتملة', value: summary?.today?.completed ?? 0, icon: <CheckCircle2 className="h-5 w-5" />, href: '/reception/appointments?status=completed' },
+    { label: 'لم يحضر', value: summary?.today?.noShow ?? 0, icon: <UserX className="h-5 w-5" />, href: '/reception/appointments?status=no_show' },
+    { label: 'ملغاة اليوم', value: summary?.today?.cancelled ?? 0, icon: <XCircle className="h-5 w-5" />, href: '/reception/appointments?status=cancelled' },
+    { label: 'حجوزات أونلاين', value: summary?.today?.onlineBookings ?? 0, icon: <Globe2 className="h-5 w-5" /> },
+    { label: 'إجمالي المرضى', value: summary?.totals?.patients ?? 0, icon: <Users className="h-5 w-5" />, href: '/reception/patients' },
+    { label: 'أطباء نشطون', value: summary?.totals?.activeDoctors ?? 0, icon: <Stethoscope className="h-5 w-5" />, href: '/admin/doctors' },
   ];
 
   return (
     <DashboardLayout allowedRoles={['receptionist', 'nurse']}>
       <div className="space-y-8">
         <div>
-          <h1 className="text-2xl font-bold">Ù„ÙˆØ­Ø© Ø§Ù„Ø§Ø³ØªÙ‚Ø¨Ø§Ù„</h1>
-          <p className="text-muted-foreground mt-1">Ø¥Ø¯Ø§Ø±Ø© Ø§Ù„Ø­Ø¬ÙˆØ²Ø§Øª ÙˆØ­Ø¶ÙˆØ± Ø§Ù„Ù…Ø±Ø¶Ù‰</p>
+          <h1 className="text-2xl font-bold">لوحة الاستقبال</h1>
+          <p className="text-muted-foreground mt-1">إدارة الحجوزات وحضور المرضى</p>
         </div>
 
         {loading ? (
@@ -84,8 +84,8 @@ export default function ReceptionDashboardPage() {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <Link href="/reception/book"><Button>Ø­Ø¬Ø² Ù…ÙˆØ¹Ø¯ Ø¬Ø¯ÙŠØ¯</Button></Link>
-              <Link href="/reception/patients"><Button variant="outline">ØªØ³Ø¬ÙŠÙ„ Ù…Ø±ÙŠØ¶ Ø¬Ø¯ÙŠØ¯</Button></Link>
+              <Link href="/reception/book"><Button>حجز موعد جديد</Button></Link>
+              <Link href="/reception/patients"><Button variant="outline">تسجيل مريض جديد</Button></Link>
             </div>
           </>
         )}

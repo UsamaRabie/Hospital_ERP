@@ -9,8 +9,8 @@ export default function AccountantPaymentsPage() {
     <DashboardLayout allowedRoles={['accountant', 'hospital_admin']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Banknote className="h-6 w-6 text-primary" /> Ø§Ù„Ù…Ø¯ÙÙˆØ¹Ø§Øª Ø§Ù„Ù…Ø­ØµÙ„Ø©</h1>
-          <p className="text-muted-foreground mt-1 text-sm">ÙƒÙ„ Ø¯ÙØ¹Ø© Ù‡Ù†Ø§ Ù…Ø±ØªØ¨Ø·Ø© Ø¨Ù‚ÙŠØ¯ ÙÙŠ Ø§Ù„Ù‚ÙŠÙˆØ¯ Ø§Ù„Ù…Ø§Ù„ÙŠØ©</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Banknote className="h-6 w-6 text-primary" /> المدفوعات المحصلة</h1>
+          <p className="text-muted-foreground mt-1 text-sm">كل دفعة هنا مرتبطة بقيد في القيود المالية</p>
         </div>
         <PaymentsManager canReverse />
       </div>

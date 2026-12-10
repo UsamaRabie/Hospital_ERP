@@ -71,7 +71,7 @@ export default function HospitalStructurePage() {
 
   const submit = async () => {
     if (!form.name.trim()) {
-      toast.error('Ø§Ù„Ø§Ø³Ù… Ù…Ø·Ù„ÙˆØ¨');
+      toast.error('الاسم مطلوب');
       return;
     }
     setSaving(true);
@@ -89,7 +89,7 @@ export default function HospitalStructurePage() {
         if (editing) await hospitalApi.updateBranch(editing._id, payload);
         else await hospitalApi.createBranch(payload);
       }
-      toast.success('ØªÙ… Ø§Ù„Ø­ÙØ¸');
+      toast.success('تم الحفظ');
       setModalOpen(false);
       load();
     } catch { /* handled */ }
@@ -97,20 +97,20 @@ export default function HospitalStructurePage() {
   };
 
   const remove = async (item: any) => {
-    if (!confirm(`Ù‡Ù„ Ø£Ù†Øª Ù…ØªØ£ÙƒØ¯ Ù…Ù† Ø­Ø°Ù "${item.name}"ØŸ`)) return;
+    if (!confirm(`هل أنت متأكد من حذف "${item.name}"؟`)) return;
     try {
       if (tab === 'departments') await hospitalApi.deleteDepartment(item._id);
       else if (tab === 'specialties') await hospitalApi.deleteSpecialty(item._id);
       else await hospitalApi.deleteBranch(item._id);
-      toast.success('ØªÙ… Ø§Ù„Ø­Ø°Ù');
+      toast.success('تم الحذف');
       load();
     } catch { /* handled */ }
   };
 
   const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
-    { key: 'departments', label: 'Ø§Ù„Ø£Ù‚Ø³Ø§Ù…', icon: <Network className="h-4 w-4" /> },
-    { key: 'specialties', label: 'Ø§Ù„ØªØ®ØµØµØ§Øª', icon: <Building2 className="h-4 w-4" /> },
-    { key: 'branches', label: 'Ø§Ù„ÙØ±ÙˆØ¹', icon: <Building2 className="h-4 w-4" /> },
+    { key: 'departments', label: 'الأقسام', icon: <Network className="h-4 w-4" /> },
+    { key: 'specialties', label: 'التخصصات', icon: <Building2 className="h-4 w-4" /> },
+    { key: 'branches', label: 'الفروع', icon: <Building2 className="h-4 w-4" /> },
   ];
 
   const items = tab === 'departments' ? departments : tab === 'specialties' ? specialties : branches;
@@ -120,10 +120,10 @@ export default function HospitalStructurePage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">Ù‡ÙŠÙƒÙ„ Ø§Ù„Ù…Ø³ØªØ´ÙÙ‰</h1>
-            <p className="text-muted-foreground mt-1 text-sm">Ø¥Ø¯Ø§Ø±Ø© Ø§Ù„Ø£Ù‚Ø³Ø§Ù… ÙˆØ§Ù„ØªØ®ØµØµØ§Øª ÙˆØ§Ù„ÙØ±ÙˆØ¹</p>
+            <h1 className="text-2xl font-bold">هيكل المستشفى</h1>
+            <p className="text-muted-foreground mt-1 text-sm">إدارة الأقسام والتخصصات والفروع</p>
           </div>
-          {canManage && <Button onClick={openCreate}><Plus className="h-4 w-4 ml-1" /> Ø¥Ø¶Ø§ÙØ©</Button>}
+          {canManage && <Button onClick={openCreate}><Plus className="h-4 w-4 ml-1" /> إضافة</Button>}
         </div>
 
         <div className="flex gap-2 border-b pb-1">
@@ -143,7 +143,7 @@ export default function HospitalStructurePage() {
         {loading ? (
           <Card><CardContent className="p-10 text-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" /></CardContent></Card>
         ) : items.length === 0 ? (
-          <Card><CardContent className="p-10 text-center text-muted-foreground">Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¨ÙŠØ§Ù†Ø§Øª</CardContent></Card>
+          <Card><CardContent className="p-10 text-center text-muted-foreground">لا توجد بيانات</CardContent></Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {items.map((item) => (
@@ -154,8 +154,8 @@ export default function HospitalStructurePage() {
                     {item.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{item.description}</p>}
                     {tab === 'specialties' && (
                       <p className="text-xs text-primary mt-1">
-                        {(typeof item.department === 'object' ? item.department?.name : departments.find((d) => d._id === item.department)?.name) || 'Ø¨Ø¯ÙˆÙ† Ù‚Ø³Ù…'}
-                        {item.doctorsCount !== undefined ? ` â€¢ ${item.doctorsCount} Ø·Ø¨ÙŠØ¨` : ''}
+                        {(typeof item.department === 'object' ? item.department?.name : departments.find((d) => d._id === item.department)?.name) || 'بدون قسم'}
+                        {item.doctorsCount !== undefined ? ` • ${item.doctorsCount} طبيب` : ''}
                       </p>
                     )}
                     {tab === 'branches' && item.location && (
@@ -174,27 +174,27 @@ export default function HospitalStructurePage() {
           </div>
         )}
 
-        <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={`${editing ? 'ØªØ¹Ø¯ÙŠÙ„' : 'Ø¥Ø¶Ø§ÙØ©'} ${tabs.find((t) => t.key === tab)?.label}`}>
+        <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={`${editing ? 'تعديل' : 'إضافة'} ${tabs.find((t) => t.key === tab)?.label}`}>
           <div className="space-y-3">
-            <Input label="Ø§Ù„Ø§Ø³Ù… *" value={form.name} onChange={(e: any) => setForm({ ...form, name: e.target.value })} />
+            <Input label="الاسم *" value={form.name} onChange={(e: any) => setForm({ ...form, name: e.target.value })} />
             {tab !== 'branches' && (
-              <Input label="Ø§Ù„ÙˆØµÙ (Ø§Ø®ØªÙŠØ§Ø±ÙŠ)" value={form.description} onChange={(e: any) => setForm({ ...form, description: e.target.value })} />
+              <Input label="الوصف (اختياري)" value={form.description} onChange={(e: any) => setForm({ ...form, description: e.target.value })} />
             )}
             {tab === 'specialties' && (
               <Select
-                label="Ø§Ù„Ù‚Ø³Ù…"
+                label="القسم"
                 value={form.department}
                 onChange={(e: any) => setForm({ ...form, department: e.target.value })}
-                placeholder="Ø§Ø®ØªØ± Ø§Ù„Ù‚Ø³Ù… (Ø§Ø®ØªÙŠØ§Ø±ÙŠ)"
+                placeholder="اختر القسم (اختياري)"
                 options={departments.map((d) => ({ value: d._id, label: d.name }))}
               />
             )}
             {tab === 'branches' && (
-              <Input label="Ø§Ù„Ù…ÙˆÙ‚Ø¹" value={form.location} onChange={(e: any) => setForm({ ...form, location: e.target.value })} />
+              <Input label="الموقع" value={form.location} onChange={(e: any) => setForm({ ...form, location: e.target.value })} />
             )}
             <div className="flex gap-2 justify-end pt-2">
-              <Button variant="outline" onClick={() => setModalOpen(false)}>Ø¥Ù„ØºØ§Ø¡</Button>
-              <Button loading={saving} onClick={submit}>Ø­ÙØ¸</Button>
+              <Button variant="outline" onClick={() => setModalOpen(false)}>إلغاء</Button>
+              <Button loading={saving} onClick={submit}>حفظ</Button>
             </div>
           </div>
         </Modal>

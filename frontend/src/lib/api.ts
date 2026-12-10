@@ -21,7 +21,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const message = error.response?.data?.message || 'Ø­Ø¯Ø« Ø®Ø·Ø£ ØºÙŠØ± Ù…ØªÙˆÙ‚Ø¹';
+    const message = error.response?.data?.message || 'حدث خطأ غير متوقع';
     if (error.response?.status === 401) {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('token');
@@ -118,7 +118,7 @@ export const visitApi = {
   getMyVisits: () => api.get('/visits/my'),
   create: (data: any) => api.post('/visits', data),
   update: (id: string, data: any) => api.put(`/visits/${id}`, data),
-  /* Phase 5 â€” clinical lifecycle */
+  /* Phase 5 — clinical lifecycle */
   get: (id: string) => api.get(`/visits/${id}`),
   getByAppointment: (appointmentId: string) => api.get(`/visits/by-appointment/${appointmentId}`),
   addService: (id: string, serviceId: string, quantity?: number) =>
@@ -304,7 +304,7 @@ export const paymentsApi = {
   myPayments: (params?: Record<string, string | number>) => api.get('/payments/my', { params }),
 };
 
-/* ================= Diagnostics â€” Lab & Radiology (Phase 7) ================= */
+/* ================= Diagnostics — Lab & Radiology (Phase 7) ================= */
 
 export const diagnosticsApi = {
   list: (params?: Record<string, string | number>) => api.get('/diagnostics', { params }),

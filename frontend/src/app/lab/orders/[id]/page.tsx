@@ -9,7 +9,7 @@ export default function LabOrderDetailPage({ params }: { params: Promise<{ id: s
   return (
     <DashboardLayout allowedRoles={['hospital_admin', 'lab_technician', 'doctor']}>
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold">ØªÙØ§ØµÙŠÙ„ Ø·Ù„Ø¨ Ø§Ù„Ù…Ø®ØªØ¨Ø±</h1>
+        <h1 className="text-2xl font-bold">تفاصيل طلب المختبر</h1>
         <OrderWorkArea orderId={id} />
       </div>
     </DashboardLayout>

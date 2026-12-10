@@ -9,8 +9,8 @@ export default function PeriodsPage() {
     <DashboardLayout allowedRoles={['hospital_admin', 'accountant']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Calendar className="h-6 w-6 text-primary" /> Ø§Ù„ÙØªØ±Ø§Øª Ø§Ù„Ù…Ø­Ø§Ø³Ø¨ÙŠØ©</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Ø¥Ø¯Ø§Ø±Ø© Ø§Ù„ÙØªØ±Ø§Øª Ø§Ù„Ù…Ø­Ø§Ø³Ø¨ÙŠØ© ÙˆØ¥ØºÙ„Ø§Ù‚Ù‡Ø§</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Calendar className="h-6 w-6 text-primary" /> الفترات المحاسبية</h1>
+          <p className="text-muted-foreground mt-1 text-sm">إدارة الفترات المحاسبية وإغلاقها</p>
         </div>
         <PeriodManager />
       </div>

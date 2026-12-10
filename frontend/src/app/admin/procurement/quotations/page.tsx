@@ -9,8 +9,8 @@ export default function QuotationsPage() {
     <DashboardLayout allowedRoles={['hospital_admin', 'procurement_officer', 'accountant']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><FileCheck className="h-6 w-6 text-primary" /> Ø¹Ø±ÙˆØ¶ Ø§Ù„Ø£Ø³Ø¹Ø§Ø±</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Ø¥Ø¯Ø§Ø±Ø© ÙˆÙ…Ù‚Ø§Ø±Ù†Ø© Ø¹Ø±ÙˆØ¶ Ø§Ù„Ø£Ø³Ø¹Ø§Ø± Ø§Ù„Ù…Ù‚Ø¯Ù…Ø© Ù…Ù† Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ†</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><FileCheck className="h-6 w-6 text-primary" /> عروض الأسعار</h1>
+          <p className="text-muted-foreground mt-1 text-sm">إدارة ومقارنة عروض الأسعار المقدمة من الموردين</p>
         </div>
         <QuotationManager />
       </div>

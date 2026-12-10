@@ -9,8 +9,8 @@ export default function ExpenseDashboardPage() {
     <DashboardLayout allowedRoles={['hospital_admin', 'accountant']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Wallet className="h-6 w-6 text-primary" /> Ù„ÙˆØ­Ø© Ø§Ù„Ù…ØµØ±ÙˆÙØ§Øª</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Ù†Ø¸Ø±Ø© Ø¹Ø§Ù…Ø© Ø¹Ù„Ù‰ Ø­Ø§Ù„Ø© Ø§Ù„Ù…ØµØ±ÙˆÙØ§Øª ÙˆØ§Ù„Ø¥Ù†ÙØ§Ù‚</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Wallet className="h-6 w-6 text-primary" /> لوحة المصروفات</h1>
+          <p className="text-muted-foreground mt-1 text-sm">نظرة عامة على حالة المصروفات والإنفاق</p>
         </div>
         <ExpenseDashboard />
       </div>

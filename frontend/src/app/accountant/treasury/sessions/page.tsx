@@ -9,8 +9,8 @@ export default function SessionsPage() {
     <DashboardLayout allowedRoles={['hospital_admin', 'accountant', 'cashier']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Wallet className="h-6 w-6 text-primary" /> Ø¬Ù„Ø³Ø§Øª Ø§Ù„Ø®Ø²ÙŠÙ†Ø©</h1>
-          <p className="text-muted-foreground mt-1 text-sm">ÙØªØ­ ÙˆØ¥ØºÙ„Ø§Ù‚ Ø¬Ù„Ø³Ø§Øª Ø§Ù„Ø®Ø²ÙŠÙ†Ø© Ù„Ù„Ù…Ø­Ø§Ø³Ø¨ÙŠÙ†</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><Wallet className="h-6 w-6 text-primary" /> جلسات الخزينة</h1>
+          <p className="text-muted-foreground mt-1 text-sm">فتح وإغلاق جلسات الخزينة للمحاسبين</p>
         </div>
         <SessionManager />
       </div>

@@ -9,8 +9,8 @@ export default function AccountsReceivablePage() {
     <DashboardLayout allowedRoles={['hospital_admin', 'accountant']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><UserCheck className="h-6 w-6 text-primary" /> Ø­Ø³Ø§Ø¨Ø§Øª Ø§Ù„Ù…Ø¯ÙŠÙ†ÙŠÙ†</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Ø§Ù„Ù…Ø¨Ø§Ù„Øº Ø§Ù„Ù…Ø³ØªØ­Ù‚Ø© Ù…Ù† Ø§Ù„Ù…Ø±Ø¶Ù‰ ÙˆØ´Ø±ÙƒØ§Øª Ø§Ù„ØªØ£Ù…ÙŠÙ†</p>
+          <h1 className="text-2xl font-bold flex items-center gap-2"><UserCheck className="h-6 w-6 text-primary" /> حسابات المدينين</h1>
+          <p className="text-muted-foreground mt-1 text-sm">المبالغ المستحقة من المرضى وشركات التأمين</p>
         </div>
         <AccountsReceivableReport />
       </div>
