@@ -66,16 +66,6 @@ router.get(
   }
 );
 
-router.get(
-  '/:id',
-  requirePermission(PERMISSIONS.ACCOUNTING_VIEW),
-  validate([idParam]),
-  async (req: Request, res: Response) => {
-    const account = await accountingService.getAccount(req.params.id);
-    res.json({ data: account });
-  }
-);
-
 router.put(
   '/:id',
   requirePermission(PERMISSIONS.ACCOUNTING_MANAGE_ACCOUNTS),
@@ -345,6 +335,23 @@ router.get(
       dateTo: req.query.dateTo as string,
     });
     res.json({ data: result });
+  }
+);
+
+/* ═══════════════════════════════════════════════════════════════
+   ACCOUNT BY ID
+   ═══════════════════════════════════════════════════════════════ */
+
+// Keep this route last: a bare '/:id' also matches the static single-segment
+// paths above ('/journals', '/periods'), so registering it earlier swallowed
+// them and made both list endpoints answer 400 "معرف غير صالح".
+router.get(
+  '/:id',
+  requirePermission(PERMISSIONS.ACCOUNTING_VIEW),
+  validate([idParam]),
+  async (req: Request, res: Response) => {
+    const account = await accountingService.getAccount(req.params.id);
+    res.json({ data: account });
   }
 );
 
