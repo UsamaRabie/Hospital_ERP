@@ -107,6 +107,11 @@ async function main() {
     const out = toPlainNumbers(a) as any;
     return out.name === 'a';
   })());
+  check('the same object in two rows is kept in both', (() => {
+    const shared = { name: 'x' };
+    const out = toPlainNumbers({ rows: [{ patient: shared }, { patient: shared }] }) as any;
+    return out.rows[0].patient?.name === 'x' && out.rows[1].patient?.name === 'x';
+  })());
   check('dates stay dates', toPlainNumbers({ at: new Date('2026-01-02T00:00:00Z') }).at instanceof Date);
 
   await mongoose.disconnect();

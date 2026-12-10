@@ -16,6 +16,7 @@ import {
   validateDecisionMath,
   type ClaimLineInput,
 } from './insuranceMath';
+import { attachPatientNames } from '../utils/patientNames';
 
 interface AuditContext {
   userId: string;
@@ -334,7 +335,7 @@ export async function listPolicies(filters: {
        record, so populate through it instead of selecting fields that do not
        exist on Patient (which returned a bare _id and left every insurance
        screen's patient column blank). */
-      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
+      .populate({ path: 'patient', select: 'user mrn', populate: { path: 'user', select: 'name phone' } })
       .populate('insurer', 'name code')
       .populate('plan', 'name code planType')
       .sort({ priority: 1, createdAt: -1 })
@@ -353,7 +354,7 @@ export async function getPolicy(id: string): Promise<IInsurancePolicyDocument> {
        record, so populate through it instead of selecting fields that do not
        exist on Patient (which returned a bare _id and left every insurance
        screen's patient column blank). */
-      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
+      .populate({ path: 'patient', select: 'user mrn', populate: { path: 'user', select: 'name phone' } })
     .populate('insurer', 'name code')
     .populate('plan', 'name code planType coveragePercent');
   if (!policy) throw new AppError(404, 'بوليصة التأمين غير موجودة', 'POLICY_NOT_FOUND');
@@ -486,7 +487,7 @@ export async function listEligibilities(filters: {
        record, so populate through it instead of selecting fields that do not
        exist on Patient (which returned a bare _id and left every insurance
        screen's patient column blank). */
-      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
+      .populate({ path: 'patient', select: 'user mrn', populate: { path: 'user', select: 'name phone' } })
       .populate('policy', 'memberNumber')
       .sort({ checkedAt: -1 })
       .skip(skip)
@@ -850,7 +851,7 @@ export async function getClaim(id: string): Promise<IInsuranceClaimDocument> {
        record, so populate through it instead of selecting fields that do not
        exist on Patient (which returned a bare _id and left every insurance
        screen's patient column blank). */
-      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
+      .populate({ path: 'patient', select: 'user mrn', populate: { path: 'user', select: 'name phone' } })
     .populate({
       path: 'policy',
       populate: [{ path: 'insurer', select: 'name code' }, { path: 'plan', select: 'name code planType' }],
@@ -898,7 +899,7 @@ export async function listClaims(filters: {
        record, so populate through it instead of selecting fields that do not
        exist on Patient (which returned a bare _id and left every insurance
        screen's patient column blank). */
-      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
+      .populate({ path: 'patient', select: 'user mrn', populate: { path: 'user', select: 'name phone' } })
       .populate({ path: 'policy', populate: [{ path: 'insurer', select: 'name code' }] })
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -978,6 +979,7 @@ export async function getClaimsByInsurer(insurerId: string, filters: { from?: st
     InsuranceClaim.find(match).populate('patient', 'name').populate({ path: 'policy', populate: { path: 'insurer', select: 'name' } }).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
     InsuranceClaim.countDocuments(match),
   ]);
+  await attachPatientNames(data as Array<{ patient?: unknown }>);
   return { data, pagination: paginationMeta({ page, limit, skip }, total) };
 }
 

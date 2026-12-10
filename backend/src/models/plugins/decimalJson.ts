@@ -27,26 +27,32 @@ function convert(value: unknown, seen?: WeakSet<object>): unknown {
      Walking them would turn an ObjectId into its raw buffer. */
   if (typeof (value as { _bsontype?: unknown })._bsontype === 'string') return value;
 
+  /* `guard` holds only the objects on the path being walked right now. A cycle
+     (an object reaching itself) is cut, but the same object appearing twice in
+     different places is converted both times: mongoose hands the same populated
+     document to every row that references it (one patient on many claims), and
+     dropping the later copies blanked those fields in list responses. */
   const guard = seen ?? new WeakSet<object>();
-  /* a payload can hold the same object twice, and a mongoose document holds
-     circular internals; neither may be walked twice */
   if (guard.has(value)) return undefined;
   guard.add(value);
+  try {
+    /* Mongoose documents and subdocuments: take their JSON form, which applies
+       the schema transforms (hidden fields, virtuals) and already converts the
+       model's own decimal paths. Walking the instance itself recurses forever
+       through its internal state. */
+    const asDoc = value as { toJSON?: unknown; _doc?: unknown };
+    if (typeof asDoc.toJSON === 'function' && typeof asDoc._doc === 'object' && asDoc._doc !== null) {
+      return convert((asDoc as { toJSON: () => unknown }).toJSON(), guard);
+    }
 
-  /* Mongoose documents and subdocuments: take their JSON form, which applies
-     the schema transforms (hidden fields, virtuals) and already converts the
-     model's own decimal paths. Walking the instance itself recurses forever
-     through its internal state. */
-  const asDoc = value as { toJSON?: unknown; _doc?: unknown };
-  if (typeof asDoc.toJSON === 'function' && typeof asDoc._doc === 'object' && asDoc._doc !== null) {
-    return convert((asDoc as { toJSON: () => unknown }).toJSON(), guard);
+    if (Array.isArray(value)) return value.map((item) => convert(item, guard));
+
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = convert(v, guard);
+    return out;
+  } finally {
+    guard.delete(value);
   }
-
-  if (Array.isArray(value)) return value.map((item) => convert(item, guard));
-
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = convert(v, guard);
-  return out;
 }
 
 export function decimalJson(schema: Schema): void {

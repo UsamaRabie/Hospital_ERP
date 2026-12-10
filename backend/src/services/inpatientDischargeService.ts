@@ -8,6 +8,7 @@ import { AppError } from './invoiceService';
 import { ActorContext, canSeeInpatientMoney, sanitizeBillingForActor } from './inpatientDto';
 import { isValidId } from './inpatientWardService';
 import type { AuthRequest } from '../types';
+import { attachPatientNames } from '../utils/patientNames';
 
 const DISPOSITIONS: DischargeDisposition[] = ['home', 'transfer_to_hospital', 'transfer_to_icu', 'against_medical_advice', 'deceased', 'other'];
 const READINESS: DischargeReadiness[] = ['not_ready', 'planned', 'ready'];
@@ -54,6 +55,7 @@ export async function upsertDischargePlan(req: AuthRequest, actor: ActorContext,
 export async function getDischargePlan(admissionId: string) {
   if (!isValidId(admissionId)) throw new AppError(400, 'معرف غير صالح', 'INVALID_ID');
   const doc = await DischargePlan.findOne({ admission: admissionId }).lean();
+  if (doc) await attachPatientNames([doc as { patient?: unknown }]);
   return doc ?? null;
 }
 

@@ -319,6 +319,7 @@ export async function listAdmissions(query: Record<string, unknown>, filters: { 
       .lean(),
     InpatientAdmission.countDocuments(filter),
   ]);
+  await attachPatientNames(docs as Array<{ patient?: unknown }>);
   return { items: docs, pagination: paginationMeta(pagination, total) };
 }
 
@@ -573,6 +574,7 @@ export async function listTransfers(query: Record<string, unknown>, filters: { a
       .lean(),
     BedTransfer.countDocuments(filter),
   ]);
+  await attachPatientNames(docs as Array<{ patient?: unknown }>);
   return { items: docs, pagination: paginationMeta(pagination, total) };
 }
 

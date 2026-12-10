@@ -25,6 +25,7 @@ import { nextLabOrderNumber, nextRadiologyOrderNumber, nextAccessionNumber } fro
 import { assertDoctorPatientAccess } from './careAccess';
 import { logAudit } from './auditService';
 import type { AuthRequest } from '../types';
+import { attachPatientNames } from '../utils/patientNames';
 
 /* ============================================================
    Diagnostics service — Laboratory & Radiology lifecycle rules.
@@ -677,6 +678,7 @@ export async function listOrders(query: Record<string, unknown>, page: number, l
       .lean(),
     DiagnosticOrder.countDocuments(query),
   ]);
+  await attachPatientNames(orders as Array<{ patient?: unknown }>);
   return { orders, total, page, limit };
 }
 
