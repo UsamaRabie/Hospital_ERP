@@ -31,7 +31,7 @@
 | استقبال | `receptionist` | حجز المواعيد وتشيك إن، تسجيل المرضى، الفواتير والمدفوعات، بوليصات التأمين، جداول الأطباء، الحضور | `/reception/dashboard` |
 | محاسب | `accountant` | المحاسبة (دليل، قيود، فترات، تقارير)، الخزينة، المصروفات، تسويات الموردين، الرواتب، الفواتير والمدفوعات، التحليلات المالية | `/accountant/dashboard` |
 | أمين الخزينة | `cashier` | حسابات الخزينة والدرج والورديات والحركات النقدية، تحصيل مدفوعات، مصروفات، تسويات، تحليلات الخزينة | `/accountant/treasury` |
-| صيدلي | `pharmacist` | كتالوج الأدوية، طابور الصرف وخصم المخزون، استلام المشتريات (واجهة برمجية فقط حاليًا، انظر «الحالة الحالية») | — |
+| صيدلي | `pharmacist` | كتالوج الأدوية، طابور الصرف وخصم المخزون (واجهة برمجية فقط حاليًا)، أرصدة المخزون وتنبيهاته، استلام المشتريات | `/admin/inventory` |
 | فني مختبر | `lab_technician` | طابور طلبات المختبر، تنفيذ الطلب وتسجيل النتيجة | `/lab/queue` |
 | فني أشعة | `radiology_technician` | طابور طلبات الأشعة، تنفيذ الطلب وتسجيل النتيجة | `/radiology/queue` |
 | مسؤول التأمين | `insurance_officer` | شركات التأمين وخططها وبوليصات المرضى، المطالبات وبنودها وقراراتها، تحليلات التأمين | `/admin/insurance` |
@@ -240,8 +240,6 @@ docs/                  دليل اختبار يدوي وتقرير اختبار
 حاجات موجودة في الكود لكن ناقصة على مستوى الواجهة أو التشغيل، مذكورة هنا عشان محدش يفترض إنها جاهزة:
 
 - **الصيدلية**: كتالوج الأدوية وطابور الصرف وخصم المخزون موجودين كـ API ومغطّيين بصلاحيات، لكن مفيش شاشات ليهم في الفرونت.
-- **الشريط الجانبي** مبني لخمس مجموعات: مريض، طبيب، مدير/تأمين، محاسب، استقبال/تمريض. أدوار الصيدلي وفني المختبر وفني الأشعة وأمين الخزينة ومدير المخزون ومسؤول المشتريات عندها صفحات مسموحة في الكود لكن مفيش روابط ليها في القائمة، فبتتفتح بالمسار مباشرة.
-- **صفحة الجذر** (`frontend/src/app/page.tsx`) لسه فيها نصوص تعريفية عن حجز المواعيد أونلاين، لكن `next.config.mjs` بيعمل redirect من `/` لـ `/login` فالصفحة مش بتظهر.
 - **`reminderScheduler.autoCompletePastAppointments`** بيقفل المواعيد اللي وقتها عدّى تلقائيًا.
 - **اسم المستشفى** الافتراضي placeholder لحد ما يتحدد الاسم الحقيقي.
 
@@ -284,4 +282,4 @@ npm run test:decimal   # money serialisation and populated documents
 
 There is no CI; these run locally. Manual per-role test steps live in `docs/UAT-TESTING-GUIDE-AR.md`.
 
-**Known gaps.** The pharmacy module (medication catalog, dispensing queue, stock deduction) is API only, with no screens yet. The sidebar is built for five role groups, so pharmacist, lab and radiology technicians, cashier, inventory manager and procurement officer have permitted pages but no menu links. The root page still carries appointment-marketing copy even though `next.config.mjs` redirects `/` to `/login`. The default hospital name is a placeholder.
+**Known gaps.** The pharmacy module (medication catalog, dispensing queue, stock deduction) is API only, with no screens yet. The default hospital name is a placeholder.
