@@ -13,6 +13,7 @@ Accounts: admin@example.com / ChangeMe@12345 (from .env), the rest @test.com wit
 - `node backend/tests/csrf.js` (cookie writes must carry the double-submit token; fail closed)
 - `node backend/tests/flow-reception-to-billing.js`, `flow-diagnostics.js`, `flow-pharmacy.js`, `flow-procurement.js` (cross-role flows, need a running backend)
 - `backend/tests/crawl-pages-by-role.js` (puppeteer-core + Chrome; logs in as each role, opens every menu page)
+- `node backend/tests/ui-check.js` with TARGETS set (page check per role and viewport)
 
 ## Matrix
 | Batch | Status |
@@ -26,5 +27,5 @@ Accounts: admin@example.com / ChangeMe@12345 (from .env), the rest @test.com wit
 | Inpatient admit / transfer / discharge | done, part of 25 checks (backend/tests/flow-insurance-inpatient.js) |
 | Procurement PO to receipt to supplier invoice | done, 23 checks (backend/tests/flow-procurement.js) |
 | HR leave request and approval | done, part of 21 checks (backend/tests/flow-hr-treasury-accounting.js) |
-| Mobile layouts | partial (no overflow on 2 reception screens) |
+| Mobile layouts | 14 pages checked at 390px, no overflow, no bad text (backend/tests/ui-check.js) |
 | Auth controller / CSRF / rate limit static review | done (static); CSRF fail-closed verified by test, 8 checks |
