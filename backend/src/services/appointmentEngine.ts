@@ -148,7 +148,7 @@ export async function getDayAvailability(doctorId: string, dateInput: Date | str
   const bookings = await Appointment.find({
     doctor: doctorId,
     date,
-    ...SLOT_BLOCKING_STATUS_FILTER,
+    status: SLOT_BLOCKING_STATUS_FILTER,
   })
     .select('startTime endTime status')
     .lean();
