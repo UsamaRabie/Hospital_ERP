@@ -16,12 +16,10 @@ import { CheckCircle, XCircle, Search, ClipboardCheck } from 'lucide-react';
 
 interface EligibilityRow {
   _id: string;
-  patient: { _id: string; name: string };
-  company: { _id: string; name: string };
-  policy: { policyNumber: string };
+  patient?: { _id: string; user?: { name?: string } };
+  policy?: { memberNumber?: string };
   status: string;
   checkedAt: string;
-  notes: string;
 }
 
 interface CompanyOption { _id: string; name: string; value: string; label: string; }
@@ -52,8 +50,8 @@ export default function EligibilityChecker() {
     setLoading(true);
     try {
       const res = await insuranceApi.listEligibility({ page: pageState.page, limit: 15 });
-      const d = res.data as { records?: EligibilityRow[]; pagination?: PaginationState };
-      setRows(d.records || []);
+      const d = res.data as { data?: EligibilityRow[]; pagination?: PaginationState };
+      setRows(d.data || []);
       if (d.pagination) setPageState(d.pagination);
     } catch {
       toast.error('تعذر تحميل سجل التأهيل');
@@ -66,7 +64,7 @@ export default function EligibilityChecker() {
 
   useEffect(() => {
     insuranceApi.listCompanies({ limit: 500 })
-      .then((r) => { setCompanyOptions((r.data as { companies?: CompanyOption[] }).companies?.map((c) => ({ _id: c._id, name: c.name, value: c._id, label: c.name })) || []); })
+      .then((r) => { setCompanyOptions((r.data as { data?: CompanyOption[] }).data?.map((c) => ({ _id: c._id, name: c.name, value: c._id, label: c.name })) || []); })
       .catch(() => undefined);
   }, []);
 
@@ -78,7 +76,7 @@ export default function EligibilityChecker() {
     setCheckResult(null);
     try {
       const res = await insuranceApi.checkEligibility(checkForm);
-      const d = res.data as { eligible: boolean; message: string };
+      const d = (res.data as { data: { eligible: boolean; message: string } }).data;
       setCheckResult(d);
       void load();
     } catch (err: unknown) {
@@ -104,26 +102,22 @@ export default function EligibilityChecker() {
               <thead>
                 <tr className="text-right text-muted-foreground border-b">
                   <th className="py-2 px-3">المريض</th>
-                  <th className="py-2 px-3">الشركة</th>
-                  <th className="py-2 px-3">رقم البوليصة</th>
+                  <th className="py-2 px-3">رقم العضوية</th>
                   <th className="py-2 px-3">النتيجة</th>
                   <th className="py-2 px-3">التاريخ</th>
-                  <th className="py-2 px-3">ملاحظات</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">جارٍ التحميل...</td></tr>
+                  <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">جارٍ التحميل...</td></tr>
                 ) : rows.length === 0 ? (
-                  <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">لا يوجد سجل تأهيل</td></tr>
+                  <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">لا يوجد سجل تأهيل</td></tr>
                 ) : rows.map((row) => (
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
-                    <td className="py-2 px-3">{row.patient?.name || '-'}</td>
-                    <td className="py-2 px-3">{row.company?.name || '-'}</td>
-                    <td className="py-2 px-3 font-mono text-xs">{row.policy?.policyNumber || '-'}</td>
+                    <td className="py-2 px-3">{row.patient?.user?.name || '-'}</td>
+                    <td className="py-2 px-3 font-mono text-xs">{row.policy?.memberNumber || '-'}</td>
                     <td className="py-2 px-3">{statusBadge(row.status)}</td>
                     <td className="py-2 px-3 text-xs">{row.checkedAt ? new Date(row.checkedAt).toLocaleDateString('ar-EG') : '-'}</td>
-                    <td className="py-2 px-3 text-xs">{row.notes || '-'}</td>
                   </tr>
                 ))}
               </tbody>

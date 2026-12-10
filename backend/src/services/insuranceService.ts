@@ -330,7 +330,11 @@ export async function listPolicies(filters: {
 
   const [data, total] = await Promise.all([
     InsurancePolicy.find(query)
-      .populate('patient', 'firstName lastName')
+      /* Patient carries no name of its own: the name lives on the linked user
+       record, so populate through it instead of selecting fields that do not
+       exist on Patient (which returned a bare _id and left every insurance
+       screen's patient column blank). */
+      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
       .populate('insurer', 'name code')
       .populate('plan', 'name code planType')
       .sort({ priority: 1, createdAt: -1 })
@@ -345,7 +349,11 @@ export async function listPolicies(filters: {
 
 export async function getPolicy(id: string): Promise<IInsurancePolicyDocument> {
   const policy = await InsurancePolicy.findById(id)
-    .populate('patient', 'firstName lastName')
+    /* Patient carries no name of its own: the name lives on the linked user
+       record, so populate through it instead of selecting fields that do not
+       exist on Patient (which returned a bare _id and left every insurance
+       screen's patient column blank). */
+      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
     .populate('insurer', 'name code')
     .populate('plan', 'name code planType coveragePercent');
   if (!policy) throw new AppError(404, 'بوليصة التأمين غير موجودة', 'POLICY_NOT_FOUND');
@@ -474,7 +482,11 @@ export async function listEligibilities(filters: {
 
   const [data, total] = await Promise.all([
     Eligibility.find(query)
-      .populate('patient', 'firstName lastName')
+      /* Patient carries no name of its own: the name lives on the linked user
+       record, so populate through it instead of selecting fields that do not
+       exist on Patient (which returned a bare _id and left every insurance
+       screen's patient column blank). */
+      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
       .populate('policy', 'memberNumber')
       .sort({ checkedAt: -1 })
       .skip(skip)
@@ -834,7 +846,11 @@ export async function cancelClaim(id: string, reason: string, audit: AuditContex
 
 export async function getClaim(id: string): Promise<IInsuranceClaimDocument> {
   const claim = await InsuranceClaim.findById(id)
-    .populate('patient', 'firstName lastName')
+    /* Patient carries no name of its own: the name lives on the linked user
+       record, so populate through it instead of selecting fields that do not
+       exist on Patient (which returned a bare _id and left every insurance
+       screen's patient column blank). */
+      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
     .populate({
       path: 'policy',
       populate: [{ path: 'insurer', select: 'name code' }, { path: 'plan', select: 'name code planType' }],
@@ -878,7 +894,11 @@ export async function listClaims(filters: {
 
   const [data, total] = await Promise.all([
     InsuranceClaim.find(query)
-      .populate('patient', 'firstName lastName')
+      /* Patient carries no name of its own: the name lives on the linked user
+       record, so populate through it instead of selecting fields that do not
+       exist on Patient (which returned a bare _id and left every insurance
+       screen's patient column blank). */
+      .populate({ path: 'patient', populate: { path: 'user', select: 'name phone' } })
       .populate({ path: 'policy', populate: [{ path: 'insurer', select: 'name code' }] })
       .sort({ createdAt: -1 })
       .skip(skip)

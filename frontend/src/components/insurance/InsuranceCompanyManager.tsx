@@ -18,18 +18,19 @@ interface CompanyRow {
   _id: string;
   name: string;
   code: string;
-  contactPerson: string;
+  contactName: string;
   email: string;
   phone: string;
   address: string;
   isActive: boolean;
 }
 
+/* GET /insurance/companies/:id/stats answers { data: { company, stats } } */
 interface CompanyStats {
-  totalPolicies: number;
+  activePlans: number;
   activePolicies: number;
-  totalClaims: number;
-  paidAmount: number;
+  submittedClaims: number;
+  totalClaimedAmount: number;
 }
 
 const emptyForm = { name: '', code: '', contactPerson: '', email: '', phone: '', address: '' };
@@ -54,8 +55,8 @@ export default function InsuranceCompanyManager() {
     setLoading(true);
     try {
       const res = await insuranceApi.listCompanies({ search: search || undefined, page: pageState.page, limit: 10 });
-      const d = res.data as { companies?: CompanyRow[]; pagination?: PaginationState };
-      setRows(d.companies || []);
+      const d = res.data as { data?: CompanyRow[]; pagination?: PaginationState };
+      setRows(d.data || []);
       if (d.pagination) setPageState(d.pagination);
     } catch {
       toast.error('تعذر تحميل شركات التأمين');
@@ -69,7 +70,7 @@ export default function InsuranceCompanyManager() {
   const openCreate = () => { setEditing(null); setForm(emptyForm); setFormOpen(true); };
   const openEdit = (c: CompanyRow) => {
     setEditing(c);
-    setForm({ name: c.name, code: c.code, contactPerson: c.contactPerson, email: c.email, phone: c.phone, address: c.address });
+    setForm({ name: c.name, code: c.code, contactPerson: c.contactName, email: c.email, phone: c.phone, address: c.address });
     setFormOpen(true);
   };
 
@@ -109,7 +110,7 @@ export default function InsuranceCompanyManager() {
     setStatsData(null);
     try {
       const res = await insuranceApi.getCompanyStats(c._id);
-      setStatsData(res.data as CompanyStats);
+      setStatsData((res.data as { data: { stats: CompanyStats } }).data.stats);
     } catch {
       toast.error('تعذر تحميل إحصائيات الشركة');
     }
@@ -152,7 +153,7 @@ export default function InsuranceCompanyManager() {
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.code}</td>
                     <td className="py-2 px-3 font-medium">{row.name}</td>
-                    <td className="py-2 px-3">{row.contactPerson || '-'}</td>
+                    <td className="py-2 px-3">{row.contactName || '-'}</td>
                     <td className="py-2 px-3 text-xs">{row.email}{row.phone ? <span className="block">{row.phone}</span> : null}</td>
                     <td className="py-2 px-3"><Badge variant={row.isActive ? 'default' : 'destructive'}>{row.isActive ? 'نشط' : 'معطل'}</Badge></td>
                     <td className="py-2 px-3">
@@ -194,10 +195,10 @@ export default function InsuranceCompanyManager() {
       <Modal isOpen={!!statsCompany} onClose={() => setStatsCompany(null)} title={`إحصائيات - ${statsCompany?.name ?? ''}`}>
         {statsData ? (
           <div className="grid grid-cols-2 gap-4 text-sm">
-            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">إجمالي البوليصات</p><p className="text-xl font-bold">{statsData.totalPolicies}</p></div>
+            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">الخطط النشطة</p><p className="text-xl font-bold">{statsData.activePlans}</p></div>
             <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">البوليصات النشطة</p><p className="text-xl font-bold">{statsData.activePolicies}</p></div>
-            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">إجمالي المطالبات</p><p className="text-xl font-bold">{statsData.totalClaims}</p></div>
-            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">المبلغ المدفوع</p><p className="text-xl font-bold">{statsData.paidAmount.toLocaleString('ar-EG')}</p></div>
+            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">المطالبات المرسلة</p><p className="text-xl font-bold">{statsData.submittedClaims}</p></div>
+            <div className="rounded-lg border p-3 text-center"><p className="text-muted-foreground">إجمالي المطالَب به</p><p className="text-xl font-bold">{Number(statsData.totalClaimedAmount ?? 0).toLocaleString('ar-EG')}</p></div>
           </div>
         ) : (
           <p className="text-center text-muted-foreground py-4">جارٍ التحميل...</p>

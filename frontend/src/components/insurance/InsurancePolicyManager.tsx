@@ -17,11 +17,11 @@ import { CreditCard, PlusCircle, Search } from 'lucide-react';
 interface PolicyRow {
   _id: string;
   policyNumber: string;
-  patient: { _id: string; name: string };
-  company: { _id: string; name: string };
-  plan: { _id: string; name: string };
-  startDate: string;
-  endDate: string;
+  patient?: { _id: string; user?: { name?: string } };
+  insurer?: { _id: string; name?: string };
+  plan?: { _id: string; name?: string };
+  effectiveFrom?: string;
+  effectiveTo?: string;
   status: string;
 }
 
@@ -61,8 +61,8 @@ export default function InsurancePolicyManager() {
     setLoading(true);
     try {
       const res = await insuranceApi.listPolicies({ search: search || undefined, status: statusFilter || undefined, page: pageState.page, limit: 10 });
-      const d = res.data as { policies?: PolicyRow[]; pagination?: PaginationState };
-      setRows(d.policies || []);
+      const d = res.data as { data?: PolicyRow[]; pagination?: PaginationState };
+      setRows(d.data || []);
       if (d.pagination) setPageState(d.pagination);
     } catch {
       toast.error('تعذر تحميل البوليصات');
@@ -75,14 +75,14 @@ export default function InsurancePolicyManager() {
 
   useEffect(() => {
     insuranceApi.listCompanies({ limit: 500 })
-      .then((r) => { setCompanyOptions((r.data as { companies?: SelectOption[] }).companies?.map((c) => ({ _id: c._id, name: c.name, value: c._id, label: c.name })) || []); })
+      .then((r) => { setCompanyOptions((r.data as { data?: SelectOption[] }).data?.map((c) => ({ _id: c._id, name: c.name, value: c._id, label: c.name })) || []); })
       .catch(() => undefined);
   }, []);
 
   useEffect(() => {
     if (form.companyId) {
       insuranceApi.listPlans({ company: form.companyId, limit: 500 })
-        .then((r) => { setPlanOptions((r.data as { plans?: SelectOption[] }).plans?.map((p) => ({ _id: p._id, name: p.name, value: p._id, label: p.name })) || []); })
+        .then((r) => { setPlanOptions((r.data as { data?: SelectOption[] }).data?.map((p) => ({ _id: p._id, name: p.name, value: p._id, label: p.name })) || []); })
         .catch(() => undefined);
     } else {
       setPlanOptions([]);
@@ -102,10 +102,10 @@ export default function InsurancePolicyManager() {
   const openEdit = (p: PolicyRow) => {
     setEditing(p);
     setForm({
-      patientId: p.patient?._id || '', patientSearch: p.patient?.name || '',
-      companyId: p.company?._id || '', planId: p.plan?._id || '',
-      policyNumber: p.policyNumber, memberId: '', startDate: p.startDate?.slice(0, 10) || '',
-      endDate: p.endDate?.slice(0, 10) || '', status: p.status,
+      patientId: p.patient?._id || '', patientSearch: p.patient?.user?.name || '',
+      companyId: p.insurer?._id || '', planId: p.plan?._id || '',
+      policyNumber: p.policyNumber, memberId: '', startDate: p.effectiveFrom?.slice(0, 10) || '',
+      endDate: p.effectiveTo?.slice(0, 10) || '', status: p.status,
     });
     setFormOpen(true);
   };
@@ -173,11 +173,11 @@ export default function InsurancePolicyManager() {
                 ) : rows.map((row) => (
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.policyNumber}</td>
-                    <td className="py-2 px-3">{row.patient?.name || '-'}</td>
-                    <td className="py-2 px-3">{row.company?.name || '-'}</td>
+                    <td className="py-2 px-3">{row.patient?.user?.name || '-'}</td>
+                    <td className="py-2 px-3">{row.insurer?.name || '-'}</td>
                     <td className="py-2 px-3">{row.plan?.name || '-'}</td>
-                    <td className="py-2 px-3 text-xs">{row.startDate?.slice(0, 10)}</td>
-                    <td className="py-2 px-3 text-xs">{row.endDate?.slice(0, 10)}</td>
+                    <td className="py-2 px-3 text-xs">{row.effectiveFrom?.slice(0, 10) || '-'}</td>
+                    <td className="py-2 px-3 text-xs">{row.effectiveTo?.slice(0, 10) || '-'}</td>
                     <td className="py-2 px-3">{statusBadge(row.status)}</td>
                     <td className="py-2 px-3">
                       {canManage && <Button variant="outline" size="sm" onClick={() => openEdit(row)}>تعديل</Button>}

@@ -18,11 +18,11 @@ interface PlanRow {
   _id: string;
   name: string;
   code: string;
-  company: { _id: string; name: string };
-  coverageType: string;
+  insurer: { _id: string; name: string };
+  planType: string;
   coveragePercent: number;
-  maxCoverage: number;
-  deductible: number;
+  annualLimit?: number;
+  deductible?: number;
   isActive: boolean;
 }
 
@@ -54,8 +54,8 @@ export default function InsurancePlanManager() {
     setLoading(true);
     try {
       const res = await insuranceApi.listPlans({ search: search || undefined, company: companyFilter || undefined, page: pageState.page, limit: 10 });
-      const d = res.data as { plans?: PlanRow[]; pagination?: PaginationState };
-      setRows(d.plans || []);
+      const d = res.data as { data?: PlanRow[]; pagination?: PaginationState };
+      setRows(d.data || []);
       if (d.pagination) setPageState(d.pagination);
     } catch {
       toast.error('تعذر تحميل الخطط التأمينية');
@@ -69,8 +69,8 @@ export default function InsurancePlanManager() {
   useEffect(() => {
     insuranceApi.listCompanies({ limit: 500 })
       .then((r) => {
-        const d = r.data as { companies?: CompanyOption[] };
-        setCompanyOptions((d.companies || []).map((c) => ({ _id: c._id, name: c.name, value: c._id, label: c.name })));
+        const d = r.data as { data?: CompanyOption[] };
+        setCompanyOptions((d.data || []).map((c) => ({ _id: c._id, name: c.name, value: c._id, label: c.name })));
       })
       .catch(() => undefined);
   }, []);
@@ -78,7 +78,7 @@ export default function InsurancePlanManager() {
   const openCreate = () => { setEditing(null); setForm(emptyForm); setFormOpen(true); };
   const openEdit = (p: PlanRow) => {
     setEditing(p);
-    setForm({ name: p.name, code: p.code, companyId: p.company?._id || '', coverageType: p.coverageType, coveragePercent: String(p.coveragePercent), maxCoverage: String(p.maxCoverage), deductible: String(p.deductible) });
+    setForm({ name: p.name, code: p.code, companyId: p.insurer?._id || '', coverageType: p.planType, coveragePercent: String(p.coveragePercent), maxCoverage: String(p.annualLimit ?? ''), deductible: String(p.deductible ?? '') });
     setFormOpen(true);
   };
 
@@ -156,10 +156,10 @@ export default function InsurancePlanManager() {
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.code}</td>
                     <td className="py-2 px-3 font-medium">{row.name}</td>
-                    <td className="py-2 px-3">{row.company?.name || '-'}</td>
-                    <td className="py-2 px-3"><Badge variant="secondary">{coverageLabel(row.coverageType)}</Badge></td>
+                    <td className="py-2 px-3">{row.insurer?.name || '-'}</td>
+                    <td className="py-2 px-3"><Badge variant="secondary">{coverageLabel(row.planType)}</Badge></td>
                     <td className="py-2 px-3">{row.coveragePercent}%</td>
-                    <td className="py-2 px-3">{row.maxCoverage.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{(row.annualLimit ?? 0).toLocaleString('ar-EG')}</td>
                     <td className="py-2 px-3"><Badge variant={row.isActive ? 'default' : 'destructive'}>{row.isActive ? 'نشط' : 'معطل'}</Badge></td>
                     <td className="py-2 px-3">
                       <div className="flex items-center gap-1.5">

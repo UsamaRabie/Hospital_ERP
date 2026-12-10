@@ -15,29 +15,35 @@ import toast from 'react-hot-toast';
 import { FileText, PlusCircle, Search, Send, CheckCircle, XCircle, Ban } from 'lucide-react';
 import Link from 'next/link';
 
+/* GET /insurance/claims answers { data: [...], pagination }. A claim carries
+   its patient, its policy (insurer + plan) and the amounts under totals. */
 interface ClaimRow {
   _id: string;
   claimNumber: string;
-  patient: { _id: string; name: string };
-  company: { _id: string; name: string };
-  plan: { _id: string; name: string };
-  visit: { _id: string };
-  totalAmount: number;
-  claimedAmount: number;
-  paidAmount: number;
+  patient?: { _id: string; user?: { name?: string } };
+  policy?: { _id: string; insurer?: { _id: string; name?: string }; plan?: { _id: string; name?: string } };
+  totals?: {
+    totalBilled?: number;
+    totalApproved?: number;
+    totalRejected?: number;
+    patientResponsibility?: number;
+    insurerResponsibility?: number;
+  };
   status: string;
   createdAt: string;
 }
+
+const patientName = (p?: ClaimRow['patient']) => p?.user?.name || '-';
 
 const statusBadge = (s: string) => {
   const map: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
     draft: { label: 'مسودة', variant: 'secondary' },
     ready: { label: 'جاهز للإرسال', variant: 'outline' },
     submitted: { label: 'مرسل', variant: 'default' },
-    under_review: { label: 'قيد المراجعة', variant: 'default' },
+    accepted: { label: 'مقبول من الشركة', variant: 'default' },
+    partially_approved: { label: 'مقبول جزئياً', variant: 'default' },
     approved: { label: 'مقبول', variant: 'default' },
     rejected: { label: 'مرفوض', variant: 'destructive' },
-    paid: { label: 'مدفوع', variant: 'default' },
     cancelled: { label: 'ملغي', variant: 'destructive' },
   };
   const info = map[s] || { label: s, variant: 'secondary' as const };
@@ -70,8 +76,8 @@ export default function ClaimsBoard() {
     setLoading(true);
     try {
       const res = await insuranceApi.listClaims({ search: search || undefined, status: statusFilter || undefined, page: pageState.page, limit: 15 });
-      const d = res.data as { claims?: ClaimRow[]; pagination?: PaginationState };
-      setRows(d.claims || []);
+      const d = res.data as { data?: ClaimRow[]; pagination?: PaginationState };
+      setRows(d.data || []);
       if (d.pagination) setPageState(d.pagination);
     } catch {
       toast.error('تعذر تحميل المطالبات');
@@ -150,7 +156,7 @@ export default function ClaimsBoard() {
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input placeholder="بحث برقم المطالبة أو اسم المريض..." value={search} onChange={(e) => { setSearch(e.target.value); setPageState((p) => ({ ...p, page: 1 })); }} className="pr-9" />
             </div>
-            <Select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPageState((p) => ({ ...p, page: 1 })); }} options={[{ value: '', label: 'جميع الحالات' }, { value: 'draft', label: 'مسودة' }, { value: 'ready', label: 'جاهز' }, { value: 'submitted', label: 'مرسل' }, { value: 'under_review', label: 'قيد المراجعة' }, { value: 'approved', label: 'مقبول' }, { value: 'rejected', label: 'مرفوض' }, { value: 'paid', label: 'مدفوع' }]} className="w-full sm:w-48" />
+            <Select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPageState((p) => ({ ...p, page: 1 })); }} options={[{ value: '', label: 'جميع الحالات' }, { value: 'draft', label: 'مسودة' }, { value: 'ready', label: 'جاهز' }, { value: 'submitted', label: 'مرسل' }, { value: 'accepted', label: 'مقبول من الشركة' }, { value: 'partially_approved', label: 'مقبول جزئياً' }, { value: 'approved', label: 'مقبول' }, { value: 'rejected', label: 'مرفوض' }, { value: 'cancelled', label: 'ملغي' }]} className="w-full sm:w-48" />
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -174,10 +180,10 @@ export default function ClaimsBoard() {
                 ) : rows.map((row) => (
                   <tr key={row._id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="py-2 px-3 font-mono text-xs">{row.claimNumber}</td>
-                    <td className="py-2 px-3">{row.patient?.name || '-'}</td>
-                    <td className="py-2 px-3">{row.company?.name || '-'}</td>
-                    <td className="py-2 px-3">{row.claimedAmount.toLocaleString('ar-EG')}</td>
-                    <td className="py-2 px-3">{row.paidAmount.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{patientName(row.patient)}</td>
+                    <td className="py-2 px-3">{row.policy?.insurer?.name || '-'}</td>
+                    <td className="py-2 px-3">{(row.totals?.totalBilled ?? 0).toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{(row.totals?.totalApproved ?? 0).toLocaleString('ar-EG')}</td>
                     <td className="py-2 px-3">{statusBadge(row.status)}</td>
                     <td className="py-2 px-3 text-xs">{row.createdAt ? new Date(row.createdAt).toLocaleDateString('ar-EG') : '-'}</td>
                     <td className="py-2 px-3">
@@ -189,7 +195,7 @@ export default function ClaimsBoard() {
                           <Button size="sm" onClick={() => void submitClaim(row._id)}><Send className="h-3.5 w-3.5 ml-1" /> إرسال</Button>
                         )}
                         {canDecide && row.status === 'submitted' && (
-                          <Button variant="outline" size="sm" onClick={() => { setDecideModal(row); setDecideForm({ decision: 'approved', approvedAmount: String(row.claimedAmount), reason: '' }); }}>
+                          <Button variant="outline" size="sm" onClick={() => { setDecideModal(row); setDecideForm({ decision: 'approved', approvedAmount: String(row.totals?.totalBilled ?? 0), reason: '' }); }}>
                             <CheckCircle className="h-3.5 w-3.5 ml-1" /> قرار
                           </Button>
                         )}

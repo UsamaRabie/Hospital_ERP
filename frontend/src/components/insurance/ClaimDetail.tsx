@@ -13,42 +13,50 @@ import toast from 'react-hot-toast';
 import { FileText, ArrowRight, CheckCircle, XCircle, Ban, Send } from 'lucide-react';
 import Link from 'next/link';
 
+/* GET /insurance/claims/:id answers { data: claim }. A claim carries its
+   patient, its policy (insurer + plan) and the amounts under totals; each line
+   keeps a snapshot of what was billed. */
 interface ClaimLine {
   _id: string;
-  service: { name: string; code?: string };
+  lineType: string;
+  descriptionSnapshot: string;
+  codeSnapshot?: string;
   quantity: number;
   unitPrice: number;
-  total: number;
+  grossAmount: number;
 }
 
 interface ClaimDetailData {
   _id: string;
   claimNumber: string;
-  patient: { _id: string; name: string; phone?: string };
-  company: { _id: string; name: string };
-  plan: { _id: string; name: string; coveragePercent?: number };
-  visit: { _id: string };
+  patient?: { _id: string; user?: { name?: string } };
+  policy?: { _id: string; insurer?: { _id: string; name?: string }; plan?: { _id: string; name?: string; coveragePercent?: number } };
+  visit?: { _id: string };
   lines: ClaimLine[];
-  totalAmount: number;
-  claimedAmount: number;
-  approvedAmount: number;
-  paidAmount: number;
+  totals?: {
+    totalBilled?: number;
+    totalApproved?: number;
+    totalRejected?: number;
+    patientResponsibility?: number;
+    insurerResponsibility?: number;
+  };
   status: string;
-  decision?: { decision: string; approvedAmount: number; reason: string; decidedBy: string; decidedAt: string };
-  cancelReason?: string;
+  notes?: string;
   createdAt: string;
   updatedAt: string;
 }
+
+const patientName = (p?: ClaimDetailData['patient']) => p?.user?.name || '-';
 
 const statusBadge = (s: string) => {
   const map: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
     draft: { label: 'مسودة', variant: 'secondary' },
     ready: { label: 'جاهز للإرسال', variant: 'outline' },
     submitted: { label: 'مرسل', variant: 'default' },
-    under_review: { label: 'قيد المراجعة', variant: 'default' },
+    accepted: { label: 'مقبول من الشركة', variant: 'default' },
+    partially_approved: { label: 'مقبول جزئياً', variant: 'default' },
     approved: { label: 'مقبول', variant: 'default' },
     rejected: { label: 'مرفوض', variant: 'destructive' },
-    paid: { label: 'مدفوع', variant: 'default' },
     cancelled: { label: 'ملغي', variant: 'destructive' },
   };
   const info = map[s] || { label: s, variant: 'secondary' as const };
@@ -78,7 +86,7 @@ export default function ClaimDetail({ claimId }: Props) {
     setLoading(true);
     try {
       const res = await insuranceApi.getClaim(claimId);
-      setClaim(res.data as ClaimDetailData);
+      setClaim((res.data as { data: ClaimDetailData }).data);
     } catch {
       toast.error('تعذر تحميل تفاصيل المطالبة');
     } finally {
@@ -149,17 +157,16 @@ export default function ClaimDetail({ claimId }: Props) {
           <CardHeader><CardTitle className="text-base">بيانات المطالبة</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-muted-foreground">رقم المطالبة</span><span className="font-mono">{claim.claimNumber}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">المريض</span><span>{claim.patient?.name || '-'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">الهاتف</span><span>{claim.patient?.phone || '-'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">المريض</span><span>{patientName(claim.patient)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">تاريخ الإنشاء</span><span>{new Date(claim.createdAt).toLocaleDateString('ar-EG')}</span></div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle className="text-base">بيانات التأمين</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">شركة التأمين</span><span>{claim.company?.name || '-'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">الخطة</span><span>{claim.plan?.name || '-'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">نسبة التغطية</span><span>{claim.plan?.coveragePercent || '-'}%</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">شركة التأمين</span><span>{claim.policy?.insurer?.name || '-'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">الخطة</span><span>{claim.policy?.plan?.name || '-'}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">نسبة التغطية</span><span>{claim.policy?.plan?.coveragePercent ?? '-'}%</span></div>
           </CardContent>
         </Card>
       </div>
@@ -180,49 +187,35 @@ export default function ClaimDetail({ claimId }: Props) {
               <tbody>
                 {(claim.lines || []).map((line) => (
                   <tr key={line._id} className="border-b last:border-0">
-                    <td className="py-2 px-3">{line.service?.name || '-'}{line.service?.code ? <span className="text-xs text-muted-foreground mr-1">({line.service.code})</span> : null}</td>
+                    <td className="py-2 px-3">{line.descriptionSnapshot || '-'}{line.codeSnapshot ? <span className="text-xs text-muted-foreground mr-1">({line.codeSnapshot})</span> : null}</td>
                     <td className="py-2 px-3">{line.quantity}</td>
-                    <td className="py-2 px-3">{line.unitPrice.toLocaleString('ar-EG')}</td>
-                    <td className="py-2 px-3 font-medium">{line.total.toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3">{Number(line.unitPrice ?? 0).toLocaleString('ar-EG')}</td>
+                    <td className="py-2 px-3 font-medium">{Number(line.grossAmount ?? 0).toLocaleString('ar-EG')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="flex flex-col items-end gap-1 mt-4 pt-4 border-t text-sm">
-            <div className="flex justify-between w-64"><span className="text-muted-foreground">الإجمالي</span><span>{claim.totalAmount.toLocaleString('ar-EG')}</span></div>
-            <div className="flex justify-between w-64"><span className="text-muted-foreground">المبلغ المطالب</span><span className="font-bold">{claim.claimedAmount.toLocaleString('ar-EG')}</span></div>
-            <div className="flex justify-between w-64"><span className="text-muted-foreground">المبلغ المعتمد</span><span className="font-bold text-emerald-600">{claim.approvedAmount.toLocaleString('ar-EG')}</span></div>
-            <div className="flex justify-between w-64"><span className="text-muted-foreground">المبلغ المدفوع</span><span className="font-bold text-primary">{claim.paidAmount.toLocaleString('ar-EG')}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">إجمالي المطالَب به</span><span>{Number(claim.totals?.totalBilled ?? 0).toLocaleString('ar-EG')}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">المبلغ المعتمد</span><span className="font-bold text-emerald-600">{Number(claim.totals?.totalApproved ?? 0).toLocaleString('ar-EG')}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">المبلغ المرفوض</span><span className="font-bold text-red-600">{Number(claim.totals?.totalRejected ?? 0).toLocaleString('ar-EG')}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">حصة المريض</span><span>{Number(claim.totals?.patientResponsibility ?? 0).toLocaleString('ar-EG')}</span></div>
+            <div className="flex justify-between w-64"><span className="text-muted-foreground">حصة شركة التأمين</span><span className="font-bold text-primary">{Number(claim.totals?.insurerResponsibility ?? 0).toLocaleString('ar-EG')}</span></div>
           </div>
         </CardContent>
       </Card>
 
-      {claim.decision && (
-        <Card className={claim.decision.decision === 'approved' ? 'border-emerald-300' : 'border-red-300'}>
-          <CardHeader><CardTitle className="text-base">قرار التأمين</CardTitle></CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">القرار</span><span className="font-bold">{claim.decision.decision === 'approved' ? 'مقبول' : claim.decision.decision === 'rejected' ? 'مرفوض' : 'مقبول جزئياً'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">المبلغ المعتمد</span><span>{claim.decision.approvedAmount.toLocaleString('ar-EG')}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">السبب</span><span>{claim.decision.reason || '-'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">بتاريخ</span><span>{claim.decision.decidedAt ? new Date(claim.decision.decidedAt).toLocaleDateString('ar-EG') : '-'}</span></div>
-          </CardContent>
-        </Card>
-      )}
-
-      {claim.cancelReason && (
-        <Card className="border-red-300">
-          <CardHeader><CardTitle className="text-base">سبب الإلغاء</CardTitle></CardHeader>
-          <CardContent><p className="text-sm">{claim.cancelReason}</p></CardContent>
-        </Card>
-      )}
+      {/* The claim schema keeps a decision per line (lineStatus + approvedAmount)
+         and the cancellation reason in notes, so there is no claim-level decision
+         or cancelReason block to render here. */}
 
       <div className="flex items-center gap-2">
         {canSubmit && (claim.status === 'draft' || claim.status === 'ready') && (
           <Button onClick={() => void submitClaim()}><Send className="h-4 w-4 ml-1" /> إرسال المطالبة</Button>
         )}
         {canDecide && claim.status === 'submitted' && (
-          <Button onClick={() => { setDecideModal(true); setDecideForm({ decision: 'approved', approvedAmount: String(claim.claimedAmount), reason: '' }); }}>
+          <Button onClick={() => { setDecideModal(true); setDecideForm({ decision: 'approved', approvedAmount: String(claim.totals?.totalBilled ?? 0), reason: '' }); }}>
             <CheckCircle className="h-4 w-4 ml-1" /> اتخاذ قرار
           </Button>
         )}
