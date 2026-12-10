@@ -12,6 +12,7 @@ import { procurementApi } from '@/lib/api';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
+import { round2HalfUp } from '@/lib/money';
 import { ShoppingCart, PlusCircle, Search, Send, XCircle, CheckCircle, Trash2 } from 'lucide-react';
 
 interface PORow {
@@ -102,7 +103,12 @@ export default function PurchaseOrderManager() {
       subtotal += line;
       gstTotal += line * gst / 100;
     });
-    return { subtotal, gstTotal, grandTotal: subtotal + gstTotal };
+    /* preview only: procurementService recomputes and stores these */
+    return {
+      subtotal: round2HalfUp(subtotal),
+      gstTotal: round2HalfUp(gstTotal),
+      grandTotal: round2HalfUp(subtotal + gstTotal),
+    };
   };
   const totals = calcTotals();
 

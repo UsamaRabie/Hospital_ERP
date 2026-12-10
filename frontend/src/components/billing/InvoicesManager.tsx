@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui/modal';
 import Pagination, { PaginationState } from '@/components/shared/Pagination';
 import { invoicesApi, paymentsApi, servicesApi, patientsAdminApi } from '@/lib/api';
 import toast from 'react-hot-toast';
+import { round2HalfUp } from '@/lib/money';
 import {
   FileText,
   Plus,
@@ -254,12 +255,18 @@ export default function InvoicesManager({ perms }: { perms: BillingPermissions }
 
   const catalogPrice = (serviceId: string) => services.find((s) => s._id === serviceId)?.defaultPrice ?? 0;
 
+  /* Preview only. The invoice the server stores carries its own recomputed
+     subtotal and total (invoiceService), and the list below shows those. This
+     mirrors the server's rounding so the preview cannot drift from them. */
   const wizardTotals = () => {
     let subtotal = 0;
     for (const l of lines) subtotal += catalogPrice(l.serviceId) * (l.quantity || 0);
     const discount = Number(levelDiscount) || 0;
-    const total = Math.max(subtotal - discount, 0);
-    return { subtotal, discount, total };
+    return {
+      subtotal: round2HalfUp(subtotal),
+      discount,
+      total: round2HalfUp(Math.max(subtotal - discount, 0)),
+    };
   };
 
   const submitInvoice = async () => {

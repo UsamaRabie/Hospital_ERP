@@ -9,6 +9,7 @@ import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { useAppSelector } from '@/hooks/redux';
 import toast from 'react-hot-toast';
 import { Landmark } from 'lucide-react';
+import { round2HalfUp } from '@/lib/money';
 
 interface BSSection {
   name: string;
@@ -20,7 +21,9 @@ interface BSSection {
 interface BSData {
   assets: BSSection;
   liabilities: BSSection;
-  equity: BSSection;
+  equity: BSSection & { netIncome?: number };
+  /* the server decides balance, with a half-piaster tolerance */
+  isBalanced?: boolean;
 }
 
 export default function BalanceSheetReport() {
@@ -47,6 +50,14 @@ export default function BalanceSheetReport() {
   useEffect(() => { void load(); }, [load]);
 
   if (!canView) return <div className="py-12 text-center text-muted-foreground">غير مصرح بالعرض</div>;
+
+  /* Balance is decided by the API (isBalanced, half-piaster tolerance). The
+     difference shown is the same arithmetic, rounded, so the number and the
+     verdict cannot disagree. */
+  const netIncome = data?.equity.netIncome ?? 0;
+  const liabilitiesAndEquity = round2HalfUp((data?.liabilities.total ?? 0) + (data?.equity.total ?? 0) + netIncome);
+  const difference = round2HalfUp((data?.assets.total ?? 0) - liabilitiesAndEquity);
+  const balanced = data?.isBalanced ?? Math.abs(difference) < 0.005;
 
   const renderSection = (title: string, section: BSSection, color: string) => (
     <div>
@@ -97,20 +108,16 @@ export default function BalanceSheetReport() {
               </div>
               <div className="flex justify-between items-center">
                 <span className="font-bold">إجمالي الخصوم + حقوق الملكية</span>
-                <span className="font-mono font-bold">{(data.liabilities.total + data.equity.total).toLocaleString('ar-EG')}</span>
+                <span className="font-mono font-bold">{liabilitiesAndEquity.toLocaleString('ar-EG')}</span>
               </div>
               <div className="flex justify-between items-center border-t pt-2">
                 <span className="text-lg font-bold">الفرق</span>
-                <span className={`text-lg font-bold ${(data.assets.total - data.liabilities.total - data.equity.total) === 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                  {(data.assets.total - data.liabilities.total - data.equity.total).toLocaleString('ar-EG')}
+                <span className={`text-lg font-bold ${balanced ? 'text-emerald-600' : 'text-red-600'}`}>
+                  {difference.toLocaleString('ar-EG')}
                 </span>
               </div>
-              {(data.assets.total - data.liabilities.total - data.equity.total) !== 0 && (
-                <p className="text-destructive text-sm">تنبيه: الميزانية غير متوازنة!</p>
-              )}
-              {(data.assets.total - data.liabilities.total - data.equity.total) === 0 && (
-                <p className="text-emerald-600 text-sm">الميزانية متوازنة</p>
-              )}
+              {!balanced && <p className="text-destructive text-sm">تنبيه: الميزانية غير متوازنة!</p>}
+              {balanced && <p className="text-emerald-600 text-sm">الميزانية متوازنة</p>}
             </div>
           </div>
         )}
