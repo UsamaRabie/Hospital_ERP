@@ -521,6 +521,12 @@ const pharmacistPermissions: Permission[] = [
   /* Phase 9: stock visibility + receiving into pharmacy warehouse */
   PERMISSIONS.PHARMACY_STOCK_VIEW,
   PERMISSIONS.INVENTORY_RECEIVE,
+  /* The pharmacy receiving screen (/admin/procurement/receipts) is open to the
+     pharmacist, and it lists purchase orders and goods receipts to receive
+     against; both endpoints are guarded by procurement.view. Read-only: the
+     pharmacist still cannot create a PO, approve one, or receive without
+     procurement.receive. */
+  PERMISSIONS.PROCUREMENT_VIEW,
   /* Phase 17: the pharmacy stock and low-stock screens read /inventory/*
      endpoints guarded by inventory.view */
   PERMISSIONS.INVENTORY_VIEW,

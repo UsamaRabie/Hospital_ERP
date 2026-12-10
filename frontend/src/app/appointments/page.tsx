@@ -143,7 +143,7 @@ export default function AppointmentsPage() {
 
   if (isDoctor) {
     return (
-      <DashboardLayout>
+      <DashboardLayout allowedRoles={['patient']}>
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div>

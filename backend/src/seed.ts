@@ -15,6 +15,7 @@ import Account from './models/Account';
 import AccountingPeriod from './models/AccountingPeriod';
 import InsuranceCompany from './models/InsuranceCompany';
 import InsurancePlan from './models/InsurancePlan';
+import Employee from './models/Employee';
 
 dotenv.config();
 
@@ -166,6 +167,25 @@ async function seed() {
       isActive: true,
     });
 
+    /* ── ملفات الموظفين ──
+       The self-service HR screens (/my-hr) read /hr/me/*, which resolve the
+       caller's own Employee record and answer 403 without one, so every seeded
+       staff account gets a linked file. */
+    let employeeSeq = 0;
+    const linkEmployee = async (user: { _id: mongoose.Types.ObjectId; name: string; email: string }, employeeName: string) =>
+      Employee.create({
+        user: user._id,
+        employeeCode: `EMP-${String(++employeeSeq).padStart(3, '0')}`,
+        name: employeeName,
+        email: user.email,
+        department: department._id,
+        branch: branch._id,
+        employmentStatus: 'active',
+        contractType: 'full_time',
+        joiningDate: new Date(),
+        createdBy: user._id,
+      });
+
     /* ── مدير المستشفى ── */
     const adminEmail = process.env.ADMIN_EMAIL;
     const adminPassword = process.env.ADMIN_PASSWORD;
@@ -182,6 +202,7 @@ async function seed() {
       isActive: true,
     });
     accounts.push({ role: 'hospital_admin', email: adminEmail, password: adminPassword });
+    await linkEmployee(admin, admin.name);
 
     /* ── الطبيب ── */
     const doctorUser = await User.create({
@@ -224,6 +245,7 @@ async function seed() {
       createdBy: doctorUser._id,
     });
     accounts.push({ role: 'doctor', email: 'doctor@test.com', password: SEED_PASSWORD });
+    await linkEmployee(doctorUser, doctorUser.name);
 
     /* ── المريض ── */
     const patientUser = await User.create({
@@ -249,7 +271,7 @@ async function seed() {
 
     /* ── حسابات الموظفين (دور واحد لكل حساب) ── */
     for (const s of STAFF_ACCOUNTS) {
-      await User.create({
+      const staffUser = await User.create({
         name: s.name,
         email: s.email,
         password: SEED_PASSWORD,
@@ -257,6 +279,7 @@ async function seed() {
         isVerified: true,
         isActive: true,
       });
+      await linkEmployee(staffUser, staffUser.name);
       accounts.push({ role: s.role, email: s.email, password: SEED_PASSWORD });
     }
 

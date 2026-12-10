@@ -57,6 +57,13 @@ export default function MyHrPortal() {
   const [requestOpen, setRequestOpen] = useState(false);
   const [requestForm, setRequestForm] = useState({ leaveTypeId: '', startDate: '', endDate: '', reason: '' });
   const [checking, setChecking] = useState(false);
+  /* A staff account with no linked employee file answers 403 on every /hr/me
+     route. Swallowing that left a blank portal, so the reason is shown. */
+  const [selfServiceError, setSelfServiceError] = useState<string | null>(null);
+  const serverMessage = (err: unknown) => {
+    const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+    return typeof msg === 'string' && msg ? msg : 'تعذر تحميل بيانات الموظف';
+  };
 
   const loadToday = useCallback(async () => {
     if (!canViewAttendance) return;
@@ -64,8 +71,8 @@ export default function MyHrPortal() {
       const res = await hrSelfApi.myAttendance({ date: new Date().toISOString().slice(0, 10) });
       const items = ((res.data as { items?: MyAttendanceRow[] }).items) || [];
       setTodayRow(items[0] || null);
-    } catch {
-      /* no employee link yet */
+    } catch (err: unknown) {
+      setSelfServiceError(serverMessage(err));
     }
   }, [canViewAttendance]);
 
@@ -76,8 +83,8 @@ export default function MyHrPortal() {
       const d = res.data as { items?: MyAttendanceRow[]; pagination?: PaginationState };
       setHistory(d.items || []);
       if (d.pagination) setPageState(d.pagination);
-    } catch {
-      /* ignore */
+    } catch (err: unknown) {
+      setSelfServiceError(serverMessage(err));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageState.page, canViewAttendance]);
@@ -93,8 +100,8 @@ export default function MyHrPortal() {
       setBalances(((b.data as { items?: typeof balances }).items) || []);
       setRequests(((r.data as { items?: MyLeaveRequestRow[] }).items) || []);
       setLeaveTypes(((t.data as { leaveTypes?: Array<{ _id: string; name: string; paid?: boolean }> }).leaveTypes) || []);
-    } catch {
-      /* ignore */
+    } catch (err: unknown) {
+      setSelfServiceError(serverMessage(err));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canRequestLeave]);
@@ -144,6 +151,11 @@ export default function MyHrPortal() {
 
   return (
     <div className="space-y-4">
+      {selfServiceError && (
+        <Card className="border-destructive/40">
+          <CardContent className="p-4 text-sm text-destructive">{selfServiceError}</CardContent>
+        </Card>
+      )}
       {/* check in / out card */}
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Wallet className="h-5 w-5 text-primary" /> بصمة اليوم</CardTitle></CardHeader>
