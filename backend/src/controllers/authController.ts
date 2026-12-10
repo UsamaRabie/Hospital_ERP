@@ -507,10 +507,16 @@ export const verifyEmail = async (req: AuthRequest, res: Response, next: NextFun
       return;
     }
 
-    user.emailVerified = true;
-    user.emailVerificationTokenHash = undefined;
-    user.emailVerificationExpires = undefined;
-    await user.save();
+    /* Assigning `undefined` to a path is a no-op in Mongoose, so the token hash
+       stayed in the document and the same confirmation link kept working a
+       second time. Unset it explicitly to make the link single-use. */
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: { emailVerified: true },
+        $unset: { emailVerificationTokenHash: 1, emailVerificationExpires: 1 },
+      }
+    );
 
     await logAudit(req, { action: 'auth.email_verified', resource: 'User', resourceId: user._id.toString() });
     res.json({ success: true, message: 'تم تأكيد البريد الإلكتروني. يمكنك تسجيل الدخول الآن.' });

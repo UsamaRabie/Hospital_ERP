@@ -377,7 +377,34 @@ export async function calculatePeriod(req: AuthRequest, actor: ActorContext, per
       );
     }
 
-    await flipPeriod(String(period._id), ['processing'], 'calculated');
+    /* The period's totals were never filled in, so the payroll list showed a
+       zero head-count and zero money for a period that had just produced
+       slips. Derive them from the slips themselves. */
+    const [totalsAgg] = await PayrollRecord.aggregate<{
+      employeeCount: number;
+      grossTotal: number;
+      deductionTotal: number;
+      netTotal: number;
+    }>([
+      { $match: { payrollPeriod: period._id } },
+      {
+        $group: {
+          _id: null,
+          employeeCount: { $sum: 1 },
+          grossTotal: { $sum: { $toDouble: '$grossSalary' } },
+          deductionTotal: { $sum: { $toDouble: '$totalDeductions' } },
+          netTotal: { $sum: { $toDouble: '$netSalary' } },
+        },
+      },
+    ]);
+    const periodTotals = {
+      employeeCount: totalsAgg?.employeeCount ?? 0,
+      grossTotal: round2(totalsAgg?.grossTotal ?? 0),
+      deductionTotal: round2(totalsAgg?.deductionTotal ?? 0),
+      netTotal: round2(totalsAgg?.netTotal ?? 0),
+    };
+
+    await flipPeriod(String(period._id), ['processing'], 'calculated', { totals: periodTotals });
     await logAudit(req, {
       action: 'hr.payroll_calculated',
       resource: 'PayrollPeriod',

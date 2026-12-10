@@ -1907,6 +1907,8 @@ export async function getOperationalAnalytics(params: AnalyticsParams): Promise<
     averageWaitTime: number | null;
     checkInToConsultation: number | null;
     utilizationRate: number;
+    totalAppointments: number;
+    appointmentsSeen: number;
   };
   services: {
     totalServices: number;
@@ -1916,7 +1918,7 @@ export async function getOperationalAnalytics(params: AnalyticsParams): Promise<
 }> {
   const period = resolvePeriod(params);
 
-  const [diagStats, serviceStats] = await Promise.all([
+  const [diagStats, serviceStats, appointmentStats] = await Promise.all([
     DiagnosticOrder.aggregate([
       { $match: buildDateRangeMatch(period.startDate, period.endDate, 'orderedAt') },
       {
@@ -1951,16 +1953,36 @@ export async function getOperationalAnalytics(params: AnalyticsParams): Promise<
     Service.aggregate([
       {
         $group: {
-          _id: null,
+          _id: '$category',
           total: { $sum: 1 },
           active: { $sum: { $cond: ['$active', 1, 0] } },
+        },
+      },
+      { $sort: { total: -1 } },
+    ]),
+    Appointment.aggregate([
+      { $match: buildDateRangeMatch(period.startDate, period.endDate, 'date') },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          seen: {
+            $sum: {
+              $cond: [{ $in: ['$status', ['completed', 'in_consultation', 'checked_in']] }, 1, 0],
+            },
+          },
         },
       },
     ]),
   ]);
 
   const d = diagStats[0] || { total: 0, lab: 0, radiology: 0, completed: 0, cancelled: 0, turnaroundSum: 0, turnaroundCount: 0 };
-  const s = serviceStats[0] || { total: 0, active: 0 };
+  const serviceRows = (serviceStats || []) as Array<{ _id: string; total: number; active: number }>;
+  const s = serviceRows.reduce(
+    (acc, row) => ({ total: acc.total + (row.total || 0), active: acc.active + (row.active || 0) }),
+    { total: 0, active: 0 }
+  );
+  const appt = (appointmentStats[0] || { total: 0, seen: 0 }) as { total: number; seen: number };
 
   return {
     period,
@@ -1972,16 +1994,138 @@ export async function getOperationalAnalytics(params: AnalyticsParams): Promise<
       cancelled: d.cancelled,
       averageTurnaroundHours: d.turnaroundCount > 0 ? round2(d.turnaroundSum / d.turnaroundCount) : null,
     },
+    /* No check-in or consultation-start timestamps exist on an appointment, so
+       a wait time cannot be derived — the field is reported as unavailable
+       rather than as a made-up zero. Utilisation is real: the share of the
+       period's appointments that actually reached the clinic. */
     appointments: {
       averageWaitTime: null,
       checkInToConsultation: null,
-      utilizationRate: 0,
+      utilizationRate: appt.total > 0 ? round2((appt.seen / appt.total) * 100) : 0,
+      totalAppointments: appt.total,
+      appointmentsSeen: appt.seen,
     },
     services: {
       totalServices: s.total,
       activeServices: s.active,
-      servicesByCategory: [],
+      servicesByCategory: serviceRows.map((row) => ({ category: row._id || 'other', count: row.total })),
     },
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DIAGNOSTIC DOMAIN ANALYTICS (laboratory / radiology)
+   The lab and radiology pages used to share one generic operations payload,
+   so each page showed the other department's numbers and an empty breakdown.
+   These are domain-scoped, derived only from the diagnostic orders themselves.
+   ═══════════════════════════════════════════════════════════════ */
+
+export async function getDiagnosticDomainAnalytics(
+  domain: 'lab' | 'radiology',
+  params: AnalyticsParams
+): Promise<{
+  period: PeriodRange;
+  domain: 'lab' | 'radiology';
+  totals: {
+    orders: number;
+    completed: number;
+    cancelled: number;
+    inProgress: number;
+    awaitingWork: number;
+    averageTurnaroundHours: number | null;
+  };
+  byTest: Array<{ serviceCode: string; serviceName: string; orders: number; completed: number }>;
+  dailyVolume: Array<{ date: string; orders: number; completed: number }>;
+  byPriority: Array<{ priority: string; orders: number }>;
+}> {
+  const period = resolvePeriod(params);
+  const match = { ...buildDateRangeMatch(period.startDate, period.endDate, 'orderedAt'), domain };
+
+  const [totalsAgg, byTest, dailyVolume, byPriority] = await Promise.all([
+    DiagnosticOrder.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: null,
+          orders: { $sum: 1 },
+          completed: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] } },
+          cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
+          inProgress: { $sum: { $cond: [{ $in: ['$status', ['in_progress', 'performed']] }, 1, 0] } },
+          awaitingWork: { $sum: { $cond: [{ $in: ['$status', ['ordered', 'accepted', 'collected']] }, 1, 0] } },
+          turnaroundSum: {
+            $sum: {
+              $cond: [
+                { $and: [{ $ne: ['$completedAt', null] }, { $ne: ['$orderedAt', null] }] },
+                { $divide: [{ $subtract: ['$completedAt', '$orderedAt'] }, 3600000] },
+                0,
+              ],
+            },
+          },
+          turnaroundCount: {
+            $sum: {
+              $cond: [{ $and: [{ $ne: ['$completedAt', null] }, { $ne: ['$orderedAt', null] }] }, 1, 0],
+            },
+          },
+        },
+      },
+    ]),
+    DiagnosticOrder.aggregate([
+      { $match: match },
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: '$items.serviceCode',
+          serviceName: { $first: '$items.serviceName' },
+          orders: { $sum: 1 },
+          completed: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] } },
+        },
+      },
+      { $sort: { orders: -1, serviceName: 1 } },
+    ]),
+    DiagnosticOrder.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$orderedAt' } },
+          orders: { $sum: 1 },
+          completed: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] } },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
+    DiagnosticOrder.aggregate([
+      { $match: match },
+      { $group: { _id: '$priority', orders: { $sum: 1 } } },
+      { $sort: { orders: -1 } },
+    ]),
+  ]);
+
+  const t = (totalsAgg[0] || {}) as any;
+
+  return {
+    period,
+    domain,
+    totals: {
+      orders: t.orders || 0,
+      completed: t.completed || 0,
+      cancelled: t.cancelled || 0,
+      inProgress: t.inProgress || 0,
+      awaitingWork: t.awaitingWork || 0,
+      averageTurnaroundHours:
+        t.turnaroundCount > 0 ? round2(t.turnaroundSum / t.turnaroundCount) : null,
+    },
+    byTest: (byTest as any[]).map((r) => ({
+      serviceCode: r._id || '',
+      serviceName: r.serviceName || r._id || '',
+      orders: r.orders || 0,
+      completed: r.completed || 0,
+    })),
+    dailyVolume: (dailyVolume as any[]).map((r) => ({
+      date: r._id,
+      orders: r.orders || 0,
+      completed: r.completed || 0,
+    })),
+    byPriority: (byPriority as any[]).map((r) => ({ priority: r._id || 'routine', orders: r.orders || 0 })),
   };
 }
 

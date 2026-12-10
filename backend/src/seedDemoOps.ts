@@ -50,6 +50,9 @@ import { createContract, activateContract } from './services/hrEmployeeService';
 import { createAdvance, approveAdvance } from './services/hrAdvanceService';
 import { createOvertime, approveOvertime } from './services/hrOvertimeService';
 import { calculatePeriod } from './services/hrPayrollService';
+import { requestCorrection } from './services/hrAttendanceService';
+import { createAdjustment } from './services/payrollAdjustmentService';
+import PayrollRecord from './models/PayrollRecord';
 import * as supplierSettlements from './services/supplierSettlementService';
 import { getPermissionsForRole } from './constants/permissions';
 
@@ -765,6 +768,29 @@ async function seedHrAndComms(ctx: DemoOpsContext, patients: DemoPatient[]) {
     } as any);
   }
 
+  /* the manager's own inbox and notifications: a hospital admin has no
+     patients of his own, so without these two the messages and notification
+     screens open empty for that role */
+  await Message.create([
+    { sender: ctx.doctorUserId, receiver: ctx.adminUserId, content: 'مديرنا العزيز، محتاجين اعتماد طلب شراء أدوية قبل نهاية الأسبوع.', isRead: true, createdAt: daysAgo(2, 12) },
+    { sender: ctx.adminUserId, receiver: ctx.doctorUserId, content: 'تم الاعتماد، والمخزون هيتحدث مع الاستلام.', isRead: true, createdAt: daysAgo(2, 13) },
+    { sender: ctx.nurseUserId, receiver: ctx.adminUserId, content: 'جناح الباطنة محتاج ممرضة إضافية في الوردية الليلية.', isRead: false, createdAt: daysAgo(1, 20) },
+    { sender: ctx.cashierUserId, receiver: ctx.adminUserId, content: 'تم إيداع نقدية أمس وإغلاق اليوم بدون فرق.', isRead: false, createdAt: daysAgo(1, 18) },
+  ] as any);
+
+  await notify({
+    userIds: [ctx.adminUserId],
+    type: 'system',
+    title: 'دورة رواتب بانتظار الاعتماد',
+    message: 'تم حساب دورة الرواتب الشهرية وهي جاهزة للمراجعة والاعتماد.',
+  });
+  await notify({
+    userIds: [ctx.adminUserId],
+    type: 'review',
+    title: 'طلبات شراء معلقة',
+    message: 'يوجد طلب شراء بانتظار الاعتماد من إدارة المشتريات.',
+  });
+
   const patientUser = patients[0].userId;
   await Message.create([
     { sender: patientUser, receiver: ctx.doctorUserId, content: 'دكتور، الجرعة اللي وصفتها تتعارض مع دواء الضغط؟', isRead: true, createdAt: daysAgo(2, 9) },
@@ -1271,6 +1297,32 @@ async function seedHrExtras(ctx: DemoOpsContext) {
   const period = await mongoose.model('PayrollPeriod').findOne({}).sort({ createdAt: -1 });
   if (period) {
     await calculatePeriod(adminReq, adminActor, String((period as any)._id));
+  }
+
+  /* one late arrival with a correction request: the employee says he arrived
+     on time and the device was slow, which is exactly the dispute the
+     attendance-corrections screen exists for */
+  const lateRecord = await AttendanceRecord.findOne({ attendanceStatus: 'late' });
+  if (lateRecord) {
+    const proposedIn = new Date(lateRecord.attendanceDate);
+    proposedIn.setHours(8, 1, 0, 0);
+    await requestCorrection(adminReq, adminActor, String(lateRecord._id), {
+      reason: 'جهاز البصمة كان معطلاً وتم تسجيل الحضور متأخراً',
+      proposedValues: { checkInAt: proposedIn, attendanceStatus: 'present' },
+    } as any);
+  }
+
+  /* a payroll adjustment on the newest slip, so the adjustments screen shows a
+     real bonus tied to a real record */
+  const slip = await PayrollRecord.findOne({}).sort({ createdAt: -1 });
+  if (slip) {
+    await createAdjustment(adminReq, adminActor, {
+      payrollRecord: String(slip._id),
+      type: 'bonus',
+      amount: 500,
+      label: 'مكافأة تغطية وردية',
+      reason: 'تغطية وردية إضافية معتمدة',
+    } as any);
   }
 
   /* a doctor leave so the doctors-admin leave screen shows a row */

@@ -251,7 +251,7 @@ router.get('/pharmacy', requirePermission(PERMISSIONS.ANALYTICS_VIEW_INVENTORY),
 router.get('/laboratory', requirePermission(PERMISSIONS.ANALYTICS_VIEW_OPERATIONS), async (req: Request, res: Response) => {
   try {
     const params = parseQuery(req);
-    const result = await analyticsService.getOperationalAnalytics(params);
+    const result = await analyticsService.getDiagnosticDomainAnalytics('lab', params);
     res.json({ success: true, data: result });
   } catch (error: any) {
     res.status(error.statusCode || 500).json({ success: false, message: error.message });
@@ -261,7 +261,7 @@ router.get('/laboratory', requirePermission(PERMISSIONS.ANALYTICS_VIEW_OPERATION
 router.get('/radiology', requirePermission(PERMISSIONS.ANALYTICS_VIEW_OPERATIONS), async (req: Request, res: Response) => {
   try {
     const params = parseQuery(req);
-    const result = await analyticsService.getOperationalAnalytics(params);
+    const result = await analyticsService.getDiagnosticDomainAnalytics('radiology', params);
     res.json({ success: true, data: result });
   } catch (error: any) {
     res.status(error.statusCode || 500).json({ success: false, message: error.message });
