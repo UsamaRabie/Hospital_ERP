@@ -16,6 +16,13 @@ import AccountingPeriod from './models/AccountingPeriod';
 import InsuranceCompany from './models/InsuranceCompany';
 import InsurancePlan from './models/InsurancePlan';
 import Employee from './models/Employee';
+import InsurancePolicy from './models/InsurancePolicy';
+import LeaveType from './models/LeaveType';
+import LeaveBalance from './models/LeaveBalance';
+import Invoice from './models/Invoice';
+import Payment from './models/Payment';
+import Expense from './models/Expense';
+import JournalEntry from './models/JournalEntry';
 
 dotenv.config();
 
@@ -346,6 +353,212 @@ async function seed() {
           isActive: true,
         });
       }
+    }
+
+    /* ── بوليصة تأمين للمريض التجريبي ──
+       Without one the claim form's policy picker has nothing to offer, so a
+       claim could never be created from the interface. */
+    const demoPatient = await Patient.findOne({ user: patientUser._id });
+    const demoCompany = await InsuranceCompany.findOne({ code: 'DEMO-INS-1' });
+    const demoPlan = demoCompany ? await InsurancePlan.findOne({ code: 'DEMO-INS-1-STANDARD' }) : null;
+    if (demoPatient && demoCompany && demoPlan) {
+      const from = new Date();
+      from.setDate(from.getDate() - 30);
+      const to = new Date();
+      to.setDate(to.getDate() + 335);
+      await InsurancePolicy.create({
+        patient: demoPatient._id,
+        insurer: demoCompany._id,
+        plan: demoPlan._id,
+        memberNumber: 'MEM-1001',
+        policyNumber: 'POL-2026-0001',
+        holderName: patientUser.name,
+        relationship: 'self',
+        effectiveFrom: from,
+        effectiveTo: to,
+        coveragePercent: demoPlan.coveragePercent,
+        copay: demoPlan.copay,
+        status: 'active',
+        priority: 1,
+      });
+    }
+
+    /* ── أنواع الإجازات وأرصدتها ──
+       The self-service page reads /hr/me/balances; with no balances every
+       employee saw an empty card. */
+    const annualLeave = await LeaveType.create({ code: 'annual', name: 'إجازة سنوية', paid: true, requiresApproval: true, active: true });
+    const sickLeave = await LeaveType.create({ code: 'sick', name: 'إجازة مرضية', paid: true, requiresApproval: true, active: true });
+    const allEmployees = await Employee.find({}).select('_id');
+    const leaveYear = new Date().getFullYear();
+    await LeaveBalance.insertMany(
+      allEmployees.flatMap((emp) => [
+        { employee: emp._id, leaveType: annualLeave._id, year: leaveYear, allocatedDays: 21, usedDays: 0, pendingDays: 0, carryOverDays: 0 },
+        { employee: emp._id, leaveType: sickLeave._id, year: leaveYear, allocatedDays: 14, usedDays: 0, pendingDays: 0, carryOverDays: 0 },
+      ])
+    );
+
+    /* ── حركة مالية تجريبية ──
+       An empty ledger makes every accounting and analytics screen read zero,
+       which looks broken even when it is correct. These are two invoices with
+       payments, one paid expense, and the journal entries that carry them, all
+       balanced, so the trial balance, the balance sheet and the financial
+       analytics show real money. */
+    const cashAccount = await Account.findOne({ code: '1100' });
+    const bankAccount = await Account.findOne({ code: '1120' });
+    const arAccount = await Account.findOne({ code: '1200' });
+    const equityAccount = await Account.findOne({ code: '3000' });
+    const consultationRevenue = await Account.findOne({ code: '4100' });
+    const salaryExpense = await Account.findOne({ code: '5200' });
+    const labService = await Service.findOne({ code: 'LAB_CBC' });
+    const consultService = await Service.findOne({ code: 'CONSULTATION' });
+    const adminUser = admin;
+
+    if (demoPatient && cashAccount && bankAccount && arAccount && equityAccount && consultationRevenue && salaryExpense && consultService && labService) {
+      const invoiceItems = [
+        { service: consultService._id, serviceCode: consultService.code, serviceName: consultService.name, quantity: 1, unitPrice: 350, discount: 0, tax: 0, total: 350 },
+        { service: labService._id, serviceCode: labService.code, serviceName: labService.name, quantity: 1, unitPrice: 120, discount: 0, tax: 0, total: 120 },
+      ];
+      const paidInvoice = await Invoice.create({
+        invoiceNumber: 'INV-2026-0001',
+        patient: demoPatient._id,
+        items: invoiceItems,
+        subtotal: 470,
+        discount: 0,
+        tax: 0,
+        total: 470,
+        amountPaid: 470,
+        balance: 0,
+        status: 'paid',
+        paymentStatus: 'paid',
+        currency: 'EGP',
+        createdBy: adminUser._id,
+        issuedAt: new Date(),
+      });
+
+      const openInvoice = await Invoice.create({
+        invoiceNumber: 'INV-2026-0002',
+        patient: demoPatient._id,
+        items: [{ service: consultService._id, serviceCode: consultService.code, serviceName: consultService.name, quantity: 1, unitPrice: 350, discount: 0, tax: 0, total: 350 }],
+        subtotal: 350,
+        discount: 0,
+        tax: 0,
+        total: 350,
+        amountPaid: 100,
+        balance: 250,
+        status: 'partially_paid',
+        paymentStatus: 'partial',
+        currency: 'EGP',
+        createdBy: adminUser._id,
+        issuedAt: new Date(),
+      });
+
+      await Payment.create({
+        paymentNumber: 'PAY-2026-0001',
+        receiptNumber: 'RCP-2026-0001',
+        invoice: paidInvoice._id,
+        patient: demoPatient._id,
+        amount: 470,
+        method: 'cash',
+        receivedBy: adminUser._id,
+        receivedAt: new Date(),
+        status: 'completed',
+        currency: 'EGP',
+      });
+      await Payment.create({
+        paymentNumber: 'PAY-2026-0002',
+        receiptNumber: 'RCP-2026-0002',
+        invoice: openInvoice._id,
+        patient: demoPatient._id,
+        amount: 100,
+        method: 'card',
+        receivedBy: adminUser._id,
+        receivedAt: new Date(),
+        status: 'completed',
+        currency: 'EGP',
+      });
+
+      await Expense.create({
+        expenseNumber: 'EXP-2026-0001',
+        title: 'مستلزمات تشغيل',
+        category: 'operational',
+        amount: 500,
+        taxAmount: 0,
+        totalAmount: 500,
+        currency: 'EGP',
+        expenseDate: new Date(),
+        paymentMethod: 'bank_transfer',
+        status: 'paid',
+        priority: 'medium',
+        requestedBy: adminUser._id,
+        description: 'مستلزمات تشغيل شهرية للتجربة',
+      });
+
+      const posted = [
+        {
+          journalNumber: 'JE-2026-0001',
+          description: 'رأس مال افتتاحي',
+          lines: [
+            { account: bankAccount._id, debit: 50000, credit: 0, description: 'إيداع رأس المال' },
+            { account: equityAccount._id, debit: 0, credit: 50000, description: 'رأس المال' },
+          ],
+        },
+        {
+          journalNumber: 'JE-2026-0002',
+          description: 'فاتورة خدمات INV-2026-0001',
+          lines: [
+            { account: arAccount._id, debit: 470, credit: 0, description: 'مدينون' },
+            { account: consultationRevenue._id, debit: 0, credit: 470, description: 'إيراد خدمات' },
+          ],
+        },
+        {
+          journalNumber: 'JE-2026-0003',
+          description: 'تحصيل PAY-2026-0001',
+          lines: [
+            { account: cashAccount._id, debit: 470, credit: 0, description: 'صندوق' },
+            { account: arAccount._id, debit: 0, credit: 470, description: 'مدينون' },
+          ],
+        },
+        {
+          journalNumber: 'JE-2026-0004',
+          description: 'فاتورة خدمات INV-2026-0002',
+          lines: [
+            { account: arAccount._id, debit: 350, credit: 0, description: 'مدينون' },
+            { account: consultationRevenue._id, debit: 0, credit: 350, description: 'إيراد خدمات' },
+          ],
+        },
+        {
+          journalNumber: 'JE-2026-0005',
+          description: 'تحصيل PAY-2026-0002',
+          lines: [
+            { account: cashAccount._id, debit: 100, credit: 0, description: 'صندوق' },
+            { account: arAccount._id, debit: 0, credit: 100, description: 'مدينون' },
+          ],
+        },
+        {
+          journalNumber: 'JE-2026-0006',
+          description: 'مصروفات تشغيل EXP-2026-0001',
+          lines: [
+            { account: salaryExpense._id, debit: 500, credit: 0, description: 'مصروفات تشغيل' },
+            { account: bankAccount._id, debit: 0, credit: 500, description: 'بنك' },
+          ],
+        },
+      ];
+      await JournalEntry.insertMany(
+        posted.map((entry) => ({
+          ...entry,
+          entryDate: new Date(),
+          postingDate: new Date(),
+          sourceType: 'manual' as const,
+          /* the unique index is (sourceType, sourceId, eventType), so each seeded
+             manual entry needs its own source id */
+          sourceId: new mongoose.Types.ObjectId(),
+          status: 'posted' as const,
+          totalDebit: entry.lines.reduce((sum, line) => sum + line.debit, 0),
+          totalCredit: entry.lines.reduce((sum, line) => sum + line.credit, 0),
+          postedAt: new Date(),
+          postedBy: adminUser._id,
+        }))
+      );
     }
 
     /* ── التقرير النهائي ── */
