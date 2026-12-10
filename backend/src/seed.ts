@@ -418,7 +418,9 @@ async function seed() {
       ];
       const appointmentDocs = Array.from({ length: 24 }, (_, i) => {
         const day = new Date();
-        day.setDate(day.getDate() - (i % 26) - 1);
+        /* The first appointment is today, so a report filtered to today has
+           something to show. */
+        day.setDate(day.getDate() - (i % 26));
         day.setHours(0, 0, 0, 0);
         const startHour = 9 + (i % 6);
         const hh = String(startHour).padStart(2, '0');

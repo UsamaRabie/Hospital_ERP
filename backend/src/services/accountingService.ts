@@ -878,7 +878,16 @@ export async function getBalanceSheet(params: {
 }) {
   const match: Record<string, any> = { status: 'posted' };
   if (params.asOfDate) {
-    match.entryDate = { $lte: new Date(params.asOfDate) };
+    /* A calendar date means "as of the end of that day". Comparing against
+       midnight dropped every posting made during the day itself, so the screen
+       showed an empty balance sheet whenever the date was today. */
+    const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(params.asOfDate);
+    const asOf = parts
+      ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]), 23, 59, 59, 999)
+      : new Date(params.asOfDate);
+    if (!Number.isNaN(asOf.getTime())) {
+      match.entryDate = { $lte: asOf };
+    }
   }
 
   // Get asset/liability/equity accounts

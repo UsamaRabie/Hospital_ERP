@@ -16,6 +16,7 @@ interface DoctorPerformance {
   name?: string;
   doctor?: string;
   department?: string;
+  departmentName?: string;
   specialty?: string;
   appointments?: number;
   completed?: number;
@@ -123,7 +124,7 @@ export default function DoctorPerformanceTable({ data: propData }: DoctorPerform
                   <tr key={doc._id} className="border-b border-border/30 hover:bg-muted/50">
                     <td className="py-2 px-3 font-medium">{doc.name}</td>
                     <td className="py-2 px-3">
-                      <Badge variant="info">{doc.department}</Badge>
+                      <Badge variant="info">{doc.departmentName || doc.department || '-'}</Badge>
                     </td>
                     <td className="py-2 px-3">{doc.appointments}</td>
                     <td className="py-2 px-3">

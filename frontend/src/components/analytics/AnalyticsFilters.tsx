@@ -23,10 +23,11 @@ export default function AnalyticsFilters({ onChange, showBranch = false, showDep
 
   useEffect(() => {
     if (showBranch) {
-      hospitalApi.getBranches().then((res) => setBranches(res.data.data || res.data)).catch(() => {});
+      /* /hospital/branches answers {success, branches}, with no `data` key. */
+      hospitalApi.getBranches().then((res) => setBranches(res.data.branches ?? [])).catch(() => {});
     }
     if (showDepartment) {
-      hospitalApi.listDepartments().then((res) => setDepartments(res.data.data || res.data)).catch(() => {});
+      hospitalApi.listDepartments().then((res) => setDepartments(res.data.departments ?? [])).catch(() => {});
     }
   }, [showBranch, showDepartment]);
 

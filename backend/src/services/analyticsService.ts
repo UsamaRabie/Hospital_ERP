@@ -60,6 +60,18 @@ interface PeriodRange {
    INTERNAL TREND ENGINE HELPERS
    ═══════════════════════════════════════════════════════════════ */
 
+/* A bare calendar date means the whole day. Comparing an end date against
+   midnight dropped everything recorded during that day, so a report filtered to
+   a single day came back empty. */
+function parseDayBoundary(value: string, edge: 'start' | 'end'): Date {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!parts) return new Date(value);
+  const [year, month, day] = [Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])];
+  return edge === 'start'
+    ? new Date(year, month, day, 0, 0, 0, 0)
+    : new Date(year, month, day, 23, 59, 59, 999);
+}
+
 function buildDateRangeMatch(
   startDate?: string,
   endDate?: string,
@@ -67,8 +79,8 @@ function buildDateRangeMatch(
 ): Record<string, unknown> {
   if (!startDate && !endDate) return {};
   const range: Record<string, unknown> = {};
-  if (startDate) range.$gte = new Date(startDate);
-  if (endDate) range.$lte = new Date(endDate);
+  if (startDate) range.$gte = parseDayBoundary(startDate, 'start');
+  if (endDate) range.$lte = parseDayBoundary(endDate, 'end');
   return { [dateField]: range };
 }
 
@@ -747,6 +759,7 @@ export async function getDoctorPerformance(params: AnalyticsParams): Promise<{
         doctor: a._id,
         name: (doc?.user as { name?: string } | undefined)?.name || '',
         department: doc?.department?._id || doc?.department || null,
+        departmentName: (doc?.department as { name?: string } | undefined)?.name || '',
         specialty: doc?.specialty || '',
         appointments: a.total,
         completedVisits: visitMap[String(a._id)] || 0,

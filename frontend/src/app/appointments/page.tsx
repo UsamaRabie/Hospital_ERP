@@ -35,6 +35,7 @@ interface WeeklyDay {
 export default function AppointmentsPage() {
   const { user } = useAppSelector((state) => state.auth);
   const isDoctor = user?.role === 'doctor';
+  const isPatient = user?.role === 'patient';
   const router = useRouter();
 
   // --- Patient state ---
@@ -59,8 +60,11 @@ export default function AppointmentsPage() {
   }, []);
 
   useEffect(() => {
-    if (!isDoctor) loadAppointments();
-  }, [filter, page]);
+    /* Only a patient has a "my appointments" list. Staff who land here were
+       still firing the patient endpoint and getting a 403 before the layout
+       redirected them. */
+    if (isPatient) loadAppointments();
+  }, [isPatient, filter, page]);
 
   useEffect(() => {
     const socket = connectSocket(user?._id || '') || getSocket();
@@ -88,7 +92,7 @@ export default function AppointmentsPage() {
     setLoading(true);
     try {
       const { doctorApi } = await import('@/lib/api');
-      if (user?.role === 'doctor') {
+      if (isDoctor) {
         const params: Record<string, string | number> = { page, limit: 10 };
         if (filter) params.status = filter;
         const res = await doctorApi.getAppointments(params);

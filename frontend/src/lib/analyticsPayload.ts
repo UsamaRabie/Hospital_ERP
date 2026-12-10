@@ -207,9 +207,15 @@ export function executiveData(body: Any) {
 /** Rows for the three performance tables: { period, data: [...] } where each row
  *  carries the referenced id and, where the service resolved it, a name. */
 export function performanceRows(body: Any, idKey: 'branch' | 'doctor' | 'department'): Any[] {
-  return arr<Any>(body.data).map((row) => ({
-    ...row,
-    _id: String(row?._id ?? row?.[idKey] ?? ''),
-    name: String(row?.name ?? row?.[idKey] ?? ''),
-  }));
+  return arr<Any>(body.data).map((row) => {
+    /* Rows that carry no branch (money and visits with nothing to attribute
+       them to) come back with an empty name; a blank cell reads as a bug, so
+       they get an explicit label instead. */
+    const label = String(row?.name ?? row?.[idKey] ?? '').trim();
+    return {
+      ...row,
+      _id: String(row?._id ?? row?.[idKey] ?? ''),
+      name: label || 'غير موزّع على فرع',
+    };
+  });
 }

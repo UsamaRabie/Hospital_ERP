@@ -15,7 +15,14 @@ interface BSSection {
   name: string;
   nameAr?: string;
   total: number;
-  accounts: Array<{ code: string; name: string; nameAr?: string; balance: number }>;
+  /* The API nests the account document: {account: {code, name, nameAr}, balance} */
+  accounts: Array<{
+    account?: { code?: string; name?: string; nameAr?: string };
+    code?: string;
+    name?: string;
+    nameAr?: string;
+    balance: number;
+  }>;
 }
 
 interface BSData {
@@ -68,7 +75,10 @@ export default function BalanceSheetReport() {
           <tbody>
             {section.accounts.map((a, i) => (
               <tr key={i} className="border-b hover:bg-muted/20">
-                <td className="py-2 px-3"><span className="font-mono text-xs text-muted-foreground">{a.code}</span> {a.nameAr || a.name}</td>
+                <td className="py-2 px-3">
+                  <span className="font-mono text-xs text-muted-foreground">{a.account?.code ?? a.code ?? ''}</span>{' '}
+                  {a.account?.nameAr || a.account?.name || a.nameAr || a.name || ''}
+                </td>
                 <td className="py-2 px-3 font-mono">{a.balance.toLocaleString('ar-EG')}</td>
               </tr>
             ))}
