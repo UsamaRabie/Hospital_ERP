@@ -28,8 +28,8 @@ import { PERMISSIONS } from '../constants/permissions';
 const router = Router();
 
 /* Public availability — browsing requires no authentication */
-router.get('/availability', getAvailability);
-router.get('/range-availability', getRangeAvailabilityEndpoint);
+router.get('/availability', rateLimiters.publicRead, getAvailability);
+router.get('/range-availability', rateLimiters.publicRead, getRangeAvailabilityEndpoint);
 
 /* Patient booking */
 const bookingRules = [

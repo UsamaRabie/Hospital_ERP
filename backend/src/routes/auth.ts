@@ -4,6 +4,7 @@ import { register, login, googleAuth, getMe, updateProfile } from '../controller
 import { protect } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { uploadSingleImage } from '../middleware/upload';
+import { rateLimiters } from '../middleware/rateLimiter';
 
 const router = Router();
 
@@ -22,7 +23,7 @@ const loginRules = [
 
 router.post('/register', validate(registerRules), register);
 router.post('/login', validate(loginRules), login);
-router.post('/google', googleAuth);
+router.post('/google', rateLimiters.googleAuth, googleAuth);
 router.get('/me', protect, getMe);
 router.put('/profile', protect, uploadSingleImage, updateProfile);
 
