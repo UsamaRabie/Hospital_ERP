@@ -151,7 +151,7 @@ export default function AdminDashboardPage() {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="text-base">آخر النشاط</CardTitle>
-                  <Link href="/admin/audit-logs"><Button variant="ghost" size="sm">سجل التدقيق <ArrowLeft className="h-4 w-4 mr-1" /></Button></Link>
+                  <Link href="/admin/audit"><Button variant="ghost" size="sm">سجل التدقيق <ArrowLeft className="h-4 w-4 mr-1" /></Button></Link>
                 </CardHeader>
                 <CardContent className="p-0">
                   <table className="w-full text-sm">
