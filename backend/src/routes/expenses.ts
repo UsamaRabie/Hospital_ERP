@@ -5,7 +5,10 @@ import { validate } from '../middleware/validate';
 import { PERMISSIONS } from '../constants/permissions';
 import * as expenseService from '../services/expenseService';
 
+import { auditMutations } from '../middleware/auditTrail';
+
 const router = Router();
+router.use(auditMutations);
 router.use(protect);
 
 const idParam = param('id').isMongoId().withMessage('معرف غير صالح');
