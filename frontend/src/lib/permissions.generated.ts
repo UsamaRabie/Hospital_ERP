@@ -58,6 +58,7 @@ export const PERMISSIONS = {
   INVOICES_CREATE: 'invoices.create',
   INVOICES_ISSUE: 'invoices.issue',
   INVOICES_CANCEL: 'invoices.cancel',
+  INVOICES_DISCOUNT_OVERRIDE: 'invoices.discount_override',
   PAYMENTS_VIEW: 'payments.view',
   PAYMENTS_RECORD: 'payments.record',
   PAYMENTS_REVERSE: 'payments.reverse',
