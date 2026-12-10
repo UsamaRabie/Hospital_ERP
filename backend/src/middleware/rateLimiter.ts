@@ -24,6 +24,44 @@ export const rateLimiters = {
     legacyHeaders: false,
     message: { message: 'تم تجاوز الحد المسموح للتسجيل، حاول لاحقاً' },
   }),
+  /* Public browsing: doctor availability + the doctor directory. Kept
+     generous because a booking page reads several slots in a row. */
+  publicRead: rateLimit({
+    windowMs: 10 * 60 * 1000,
+    max: 40,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'عدد كبير من الطلبات، يرجى المحاولة لاحقاً' },
+  }),
+  /* Doctor smart-search calls Gemini on every request: tighter on purpose. */
+  smartSearch: rateLimit({
+    windowMs: 10 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'عدد كبير من محاولات البحث، انتظر قليلاً' },
+  }),
+  googleAuth: rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'محاولات دخول كثيرة جداً، يرجى المحاولة بعد 15 دقيقة' },
+  }),
+  messages: rateLimit({
+    windowMs: 10 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'أرسلت رسائل كثيرة في وقت قصير، انتظر قليلاً' },
+  }),
+  telegramTest: rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'محاولات كثيرة لإرسال رسالة اختبار، انتظر 15 دقيقة' },
+  }),
   booking: rateLimit({
     windowMs: 10 * 60 * 1000,
     max: 40,

@@ -27,19 +27,19 @@ router.get('/public/departments', getDepartments as any);
 router.get('/public/specialties', getSpecialties as any);
 
 /* Departments */
-router.get('/departments', getDepartments);
+router.get('/departments', protect, requirePermission(PERMISSIONS.HOSPITAL_STRUCTURE_VIEW), getDepartments);
 router.post('/departments', protect, requirePermission(PERMISSIONS.DEPARTMENTS_MANAGE), createDepartment);
 router.put('/departments/:id', protect, requirePermission(PERMISSIONS.DEPARTMENTS_MANAGE), updateDepartment);
 router.delete('/departments/:id', protect, requirePermission(PERMISSIONS.DEPARTMENTS_MANAGE), deleteDepartment);
 
 /* Specialties */
-router.get('/specialties', getSpecialties);
+router.get('/specialties', protect, requirePermission(PERMISSIONS.HOSPITAL_STRUCTURE_VIEW), getSpecialties);
 router.post('/specialties', protect, requirePermission(PERMISSIONS.SPECIALTIES_MANAGE), createSpecialty);
 router.put('/specialties/:id', protect, requirePermission(PERMISSIONS.SPECIALTIES_MANAGE), updateSpecialty);
 router.delete('/specialties/:id', protect, requirePermission(PERMISSIONS.SPECIALTIES_MANAGE), deleteSpecialty);
 
 /* Branches */
-router.get('/branches', getBranches);
+router.get('/branches', protect, requirePermission(PERMISSIONS.HOSPITAL_STRUCTURE_VIEW), getBranches);
 router.post('/branches', protect, requirePermission(PERMISSIONS.BRANCHES_MANAGE), createBranch);
 router.put('/branches/:id', protect, requirePermission(PERMISSIONS.BRANCHES_MANAGE), updateBranch);
 router.delete('/branches/:id', protect, requirePermission(PERMISSIONS.BRANCHES_MANAGE), deleteBranch);

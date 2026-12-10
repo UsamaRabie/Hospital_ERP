@@ -1,11 +1,90 @@
 import { Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import Message from '../models/Message';
+import User from '../models/User';
+import Patient from '../models/Patient';
+import Doctor from '../models/Doctor';
+import Appointment from '../models/Appointment';
+import Visit from '../models/Visit';
+import Invoice from '../models/Invoice';
 import Notification from '../models/Notification';
 import { AuthRequest } from '../types';
 import { emitNotification, getIO } from '../utils/socket';
 import { parsePagination, paginationMeta } from '../utils/pagination';
 import { logger } from '../utils/logger';
+
+/* Every non-patient role. A user whose role is not in this set is treated as
+   a patient (the patient role is the only self-service role in the system). */
+const STAFF_ROLES = new Set([
+  'hospital_admin',
+  'doctor',
+  'nurse',
+  'receptionist',
+  'pharmacist',
+  'lab_technician',
+  'radiology_technician',
+  'insurance_officer',
+  'accountant',
+  'inventory_manager',
+  'procurement_officer',
+  'cashier',
+]);
+
+/**
+ * Who may message whom.
+ *
+ * The messaging screen lets any user pick a recipient, and until now the
+ * endpoint accepted any receiverId: a patient could open a thread with any
+ * staff account, and staff could open threads with patients they never dealt
+ * with. A message is allowed when the two sides already share a care or
+ * billing relationship, or when a conversation between them already exists:
+ *
+ *   staff <-> staff            always
+ *   patient <-> their doctor   an appointment or a visit links them
+ *   patient <-> other staff    an invoice for that patient exists
+ *   anyone                     a thread between the two already exists
+ *
+ * Patient-to-patient messaging stays closed.
+ */
+const areAllowedToMessage = async (senderId: string, receiverId: string): Promise<boolean> => {
+  if (senderId === receiverId) return false;
+
+  const users = await User.find({ _id: { $in: [senderId, receiverId] } }).select('role');
+  if (users.length !== 2) return false;
+  const roleOf = (id: string) => String(users.find((u) => String(u._id) === id)?.role || '');
+  const senderRole = roleOf(senderId);
+  const receiverRole = roleOf(receiverId);
+  const senderIsPatient = !STAFF_ROLES.has(senderRole);
+  const receiverIsPatient = !STAFF_ROLES.has(receiverRole);
+
+  if (!senderIsPatient && !receiverIsPatient) return true;
+  if (senderIsPatient && receiverIsPatient) return false;
+
+  /* Continuing a conversation that already exists is always allowed, so a
+     patient can still answer a thread the hospital opened with them. */
+  const existingThread = await Message.exists({
+    $or: [
+      { sender: senderId, receiver: receiverId },
+      { sender: receiverId, receiver: senderId },
+    ],
+  });
+  if (existingThread) return true;
+
+  const patientUserId = senderIsPatient ? senderId : receiverId;
+  const staffUserId = senderIsPatient ? receiverId : senderId;
+
+  const patient = await Patient.findOne({ user: patientUserId }).select('_id');
+  if (!patient) return false;
+
+  const doctor = await Doctor.findOne({ user: staffUserId }).select('_id');
+  if (doctor) {
+    const appointment = await Appointment.exists({ patient: patient._id, doctor: doctor._id });
+    if (appointment) return true;
+    return Boolean(await Visit.exists({ patient: patient._id, doctor: doctor._id }));
+  }
+
+  return Boolean(await Invoice.exists({ patient: patient._id }));
+};
 
 export const sendMessage = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -17,6 +96,12 @@ export const sendMessage = async (req: AuthRequest, res: Response, next: NextFun
     }
     if (!mongoose.isValidObjectId(receiverId)) {
       res.status(400).json({ success: false, message: 'معرّف غير صالح' });
+      return;
+    }
+
+    const allowed = await areAllowedToMessage(String(req.user?.id), receiverId);
+    if (!allowed) {
+      res.status(403).json({ success: false, message: 'لا يمكنك مراسلة هذا المستخدم' });
       return;
     }
 
