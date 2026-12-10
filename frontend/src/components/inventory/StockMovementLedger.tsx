@@ -1,5 +1,5 @@
 'use client';
-import { DATE_LOCALE } from '@/lib/format';
+import { DATE_LOCALE, formatAmount, formatNumber } from '@/lib/format';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -171,8 +171,8 @@ export default function StockMovementLedger() {
                         <td className="py-2 px-3">{row.item?.name || '-'}<span className="block text-xs text-muted-foreground">{row.item?.code}</span></td>
                         <td className="py-2 px-3">{row.warehouse?.name || '-'}</td>
                         <td className="py-2 px-3"><Badge variant={typeInfo.variant}>{typeInfo.label}</Badge></td>
-                        <td className="py-2 px-3 font-mono">{row.quantity}</td>
-                        <td className="py-2 px-3 font-mono text-xs">{typeof row.unitCost === 'number' ? row.unitCost.toFixed(2) : '-'}</td>
+                        <td className="py-2 px-3 font-mono">{formatNumber(row.quantity)}</td>
+                        <td className="py-2 px-3 font-mono text-xs">{typeof row.unitCost === 'number' ? formatAmount(row.unitCost) : '-'}</td>
                         <td className="py-2 px-3 text-xs">{row.reference || row.reason || '-'}</td>
                         <td className="py-2 px-3 text-xs">{row.performedBy?.name || '-'}</td>
                       </tr>
