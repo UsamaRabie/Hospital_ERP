@@ -21,8 +21,6 @@ export function Footer() {
             <h3 className="font-semibold mb-4">روابط سريعة</h3>
             <ul className="space-y-2 text-sm">
               <li><Link href="/" className="text-muted-foreground hover:text-foreground transition-colors">الرئيسية</Link></li>
-              <li><Link href="/about" className="text-muted-foreground hover:text-foreground transition-colors">عن المنصة</Link></li>
-              <li><Link href="/doctors" className="text-muted-foreground hover:text-foreground transition-colors">الأطباء</Link></li>
               <li><Link href="/login" className="text-muted-foreground hover:text-foreground transition-colors">تسجيل دخول</Link></li>
               <li><Link href="/register" className="text-muted-foreground hover:text-foreground transition-colors">إنشاء حساب</Link></li>
             </ul>

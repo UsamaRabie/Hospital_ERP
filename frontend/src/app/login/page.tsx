@@ -117,11 +117,6 @@ export default function LoginPage() {
             <Button type="submit" className="w-full h-11" size="lg" loading={loading}>تسجيل الدخول</Button>
           </form>
           <p className="text-center text-sm text-muted-foreground">ليس لديك حساب؟ <Link href="/register" className="text-primary font-medium hover:underline">إنشاء حساب جديد</Link></p>
-          <div className="text-center pt-2">
-            <Link href="/about" className="text-sm text-muted-foreground hover:text-primary transition-colors underline underline-offset-4 decoration-dotted">
-              اعرف أكثر عن المنصة
-            </Link>
-          </div>
         </div>
       </div>
       <div className="hidden lg:flex flex-1 bg-navy items-center justify-center p-8 relative overflow-hidden">

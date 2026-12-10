@@ -93,7 +93,7 @@ export default function DashboardPage() {
                 <div className="text-center py-8 text-muted-foreground">
                   <Calendar className="h-12 w-12 mx-auto mb-3 opacity-50" />
                   <p>لا توجد مواعيد قادمة</p>
-                  <Link href="/doctors"><Button className="mt-4" size="sm">ابحث عن طبيب</Button></Link>
+                  <Link href="/appointments/book"><Button className="mt-4" size="sm">احجز موعد</Button></Link>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -120,7 +120,7 @@ export default function DashboardPage() {
           <Card>
             <CardHeader><CardTitle>نشاط سريع</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <Link href="/doctors"><Button className="w-full justify-start" variant="outline"><User className="h-4 w-4 ml-2" /> ابحث عن طبيب</Button></Link>
+              <Link href="/appointments/book"><Button className="w-full justify-start" variant="outline"><User className="h-4 w-4 ml-2" /> احجز موعد</Button></Link>
               <Link href="/appointments"><Button className="w-full justify-start" variant="outline"><Calendar className="h-4 w-4 ml-2" /> مواعيدي</Button></Link>
               <Link href="/prescriptions"><Button className="w-full justify-start" variant="outline"><FileText className="h-4 w-4 ml-2" /> وصفاتي الطبية</Button></Link>
               <Link href="/profile"><Button className="w-full justify-start" variant="outline"><User className="h-4 w-4 ml-2" /> الملف الشخصي</Button></Link>
