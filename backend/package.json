@@ -34,7 +34,10 @@
   },
   "overrides": {
     "qs": "^6.16.0",
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "multer-storage-cloudinary": {
+      "cloudinary": "^2.11.0"
+    }
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
