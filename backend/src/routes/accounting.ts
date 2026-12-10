@@ -325,7 +325,7 @@ router.get(
    ═══════════════════════════════════════════════════════════════ */
 
 router.get(
-  '/accounts/:id/balance',
+  '/:id/balance',
   requirePermission(PERMISSIONS.ACCOUNTING_VIEW_GL),
   validate([idParam]),
   async (req: Request, res: Response) => {
