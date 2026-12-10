@@ -25,6 +25,6 @@ Accounts: admin@example.com / ChangeMe@12345 (from .env), the rest @test.com wit
 | Insurance claim lifecycle | done, part of 25 checks (backend/tests/flow-insurance-inpatient.js) |
 | Inpatient admit / transfer / discharge | done, part of 25 checks (backend/tests/flow-insurance-inpatient.js) |
 | Procurement PO to receipt to supplier invoice | done, 23 checks (backend/tests/flow-procurement.js) |
-| HR leave request and approval | not started |
+| HR leave request and approval | done, part of 21 checks (backend/tests/flow-hr-treasury-accounting.js) |
 | Mobile layouts | partial (no overflow on 2 reception screens) |
 | Auth controller / CSRF / rate limit static review | done (static); CSRF fail-closed verified by test, 8 checks |
