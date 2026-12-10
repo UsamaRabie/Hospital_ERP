@@ -84,3 +84,27 @@ Password reset (10/hour) and registration (10/hour) are unchanged.
 succeed with no 429, twelve wrong passwords on one account must all be refused, and the correct password
 must be refused while that account is locked.
 
+## Second pass, clean run on the pushed revision
+
+Run against f136921 (the login-budget fix) on freshly seeded demo data. Everything green, nothing new found:
+
+| Suite | Result |
+| --- | --- |
+| reception to billing | 37/37 |
+| diagnostics | 35/35 |
+| pharmacy | 15/15 |
+| procurement | 23/23 |
+| insurance and inpatient | 25/25 |
+| HR treasury accounting | 21/21 |
+| admin nurse portal | 23/23 |
+| booking | 24/24 |
+| decimal serialisation | 16/16 |
+| permission matrix | 534 routes, 13 roles, 6942 calls, 0 problems |
+| login limits (new) | 7/7 |
+| browser: booking, leave, claim, invoice payment, admin user, goods receipt | all reached their 201 / success toast |
+| menu sweep, 13 roles, desktop + mobile | 209 role-pages, 418 checks, 0 flagged |
+
+Running the browser scripts from `backend/tests` needs puppeteer-core, which the backend does not depend on.
+Point NODE_PATH at a puppeteer install, for example `NODE_PATH=/tmp/mongo/node_modules node tests/ui-flow-booking.js`,
+or `npm i -D puppeteer-core` in backend/ first.
+
