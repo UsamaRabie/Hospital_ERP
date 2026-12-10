@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "permissions:sync": "node scripts/sync-permissions.mjs",
+    "permissions:check": "node scripts/sync-permissions.mjs --check",
+    "prebuild": "npm run permissions:sync",
+    "predev": "npm run permissions:sync"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
