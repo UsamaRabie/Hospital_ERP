@@ -49,7 +49,11 @@
 
 ### المتطلبات
 
-- Node.js 20 أو أحدث
+- Node.js **20.9 أو أحدث** (يُفضّل 22 LTS). المشروع بيرفض يقلع بإصدار أقدم وبيطبع رسالة واضحة بدل خطأ غامض:
+  ```bash
+  npm run check:node
+  ```
+  وبيتشاف تلقائياً قبل `npm run dev` و`npm run build` وقبل التثبيت. على ويندوز: نزّل المثبّت من nodejs.org، وبعد التثبيت افتح نافذة أوامر جديدة.
 - MongoDB (نسخة محلية أو Atlas). تشغيل standalone كافٍ: العمليات اللي بتحتاج transaction (تسجيل الدفعة، حركات المخزون) بتكتشف هل الـ deployment replica set وتشتغل جوه session لو متاح، وبتنفّذ نفس الخطوات بشكل متتالي لو مش متاح.
 - اختياري: حساب Cloudinary لو هتجرب رفع المرفقات، وإعداد SMTP لو هتجرب الإيميل.
 
@@ -63,7 +67,10 @@ npm run install:all      # بيثبّت الجذر + backend + frontend
 
 ### متغيرات البيئة
 
-**backend/.env** (مفيش `.env.example` في الريبو، اعمله بنفسك):
+**backend/.env** — انسخه من `backend/.env.example` وعدّل القيم:
+```bash
+cp backend/.env.example backend/.env
+```
 
 | المتغير | مطلوب | الغرض |
 |---|---|---|
@@ -71,17 +78,21 @@ npm run install:all      # بيثبّت الجذر + backend + frontend
 | `JWT_SECRET` | ✅ | توقيع التوكن — ٣٢ حرف على الأقل في الإنتاج وإلا السيرفر بيرفض يقلع |
 | `PORT` | ❌ | افتراضي `5000` |
 | `FRONTEND_URL` | ❌ | CORS وروابط الإيميل، افتراضي `http://localhost:3000` |
-| `JWT_EXPIRE` | ❌ | مدة التوكن، افتراضي `30d` |
+| `JWT_EXPIRE` | ❌ | مدة الجلسة، افتراضي `12h` |
+| `TRUST_PROXY` | ❌ | عدد الوسطاء (Nginx/Cloudflare) أمام الـAPI. افتراضي `0` = لا يثق في أي هيدر |
+| `COOKIE_DOMAIN` | ❌ | اتركه فارغاً لو الواجهة والـAPI على نفس النطاق (أو localhost). حدّده `.example.com` فقط لو الواجهة على `app.example.com` والـAPI على `api.example.com` |
+| `DISCOUNT_CAP_PERCENT` | ❌ | أعلى خصم (%) لمن لا يملك صلاحية `invoices.discount_override`، افتراضي `10` |
+| `RATE_LIMIT_STORE` | ❌ | `mongo` (افتراضي، يعمل مع أكثر من نسخة) أو `memory` للتطوير بنسخة واحدة |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | ✅ للـ seed | حساب مدير المستشفى |
 | `SEED_PASSWORD` | ✅ في الإنتاج | كلمة مرور كل الحسابات التجريبية التانية (٨ أحرف على الأقل) |
 | `HOSPITAL_NAME`, `HOSPITAL_NAME_AR` | ❌ | اسم المستشفى في الإيصالات والإيميلات والواجهة |
 | `HOSPITAL_DISPLAY_NAME` | ❌ | الاسم اللي يطبع على إيصال الدفع |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | ❌ | رفع الملفات |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | ❌ | إرسال الإيميل |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | ❌ | إرسال الإيميل. بدونه: لا رسائل تأكيد ولا استعادة كلمة مرور، ويُسجَّل خطأ صريح في اللوج لكل محاولة إرسال، والحسابات الجديدة تُفعّل مباشرة |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ❌ | تسجيل الدخول بجوجل |
 | `TELEGRAM_BOT_TOKEN` | ❌ | بوت تيليجرام |
 
-**frontend/.env.local**:
+**frontend/.env.local** — انسخه من `frontend/.env.local.example`:
 
 | المتغير | الغرض |
 |---|---|
@@ -113,6 +124,13 @@ cd frontend && npm run dev
 ```
 
 المنافذ: الباك إند `5000` (أو `PORT`)، الفرونت `3000`. الـ API تحت `/api`، والـ Socket.IO على نفس منفذ الباك إند. فيه `GET /api/health` للتأكد إن السيرفر شغال.
+
+### الأمان في التشغيل
+
+- **الجلسة**: كوكي `token` بـ httpOnly + SameSite=Lax، عمرها 12 ساعة. الخروج أو تغيير كلمة المرور أو إعادة تعيينها بيلغي كل الجلسات القديمة.
+- **CSRF**: كوكي `csrf` يقرأه المتصفح، وكل طلب كتابة بالكوكي لازم يبعت هيدر `X-CSRF-Token` بنفس القيمة. طلبات التوكن (Bearer) مستثناة.
+- **تأكيد البريد**: لو SMTP مضبوط، أي حساب جديد لازم يأكد بريده من رابط صالح 24 ساعة قبل أي استخدام؛ وبدون SMTP الحساب يشتغل فوراً (بيئة تطوير). حسابات الـseed كلها مؤكدة.
+- **حدود المعدل**: مخزّنة في Mongo (collection `rate_limits` مع TTL) فتشتغل مع أكثر من نسخة.
 
 ### البناء للإنتاج
 
