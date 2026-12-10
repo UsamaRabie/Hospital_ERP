@@ -22,6 +22,7 @@ import { ActorContext, hasPermission, canSeeInpatientMoney, sanitizeAdmissionFor
 import { isValidId } from './inpatientWardService';
 import type { AuthRequest } from '../types';
 import { PERMISSIONS } from '../constants/permissions';
+import { attachPatientNames } from '../utils/patientNames';
 
 const REQUEST_STATUSES: AdmissionRequestStatus[] = ['requested', 'approved', 'rejected', 'cancelled', 'converted'];
 const ADMISSION_STATUSES: InpatientAdmissionStatus[] = ['admitted', 'on_leave', 'transferred', 'ready_for_discharge', 'discharged', 'cancelled'];
@@ -157,6 +158,7 @@ export async function listAdmissionRequests(query: Record<string, unknown>, filt
       .lean(),
     AdmissionRequest.countDocuments(filter),
   ]);
+  await attachPatientNames(docs as Array<{ patient?: unknown }>);
   return { items: docs, pagination: paginationMeta(pagination, total) };
 }
 
@@ -335,6 +337,7 @@ export async function getAdmission(actor: ActorContext, id: string) {
     .populate('insurancePolicy', 'policyNumber')
     .lean();
   if (!doc) throw new AppError(404, 'التنويم غير موجود', 'ADMISSION_NOT_FOUND');
+  await attachPatientNames([doc as { patient?: unknown }]);
   const dischargePlan = await DischargePlan.findOne({ admission: id }).lean();
   return {
     ...sanitizeAdmissionForActor(doc as Record<string, unknown>, actor),

@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { dashboardApi } from '@/lib/api';
 import Link from 'next/link';
+import { useAppSelector } from '@/hooks/redux';
 import {
   CalendarClock, Hourglass, DoorOpen, Globe2, Users, Stethoscope,
   Stethoscope as InConsultation, CheckCircle2, UserX, XCircle,
@@ -28,6 +29,9 @@ interface ReceptionSummary {
 export default function ReceptionDashboardPage() {
   const [summary, setSummary] = useState<ReceptionSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const role = useAppSelector((s) => s.auth.user?.role);
+  /* Nurses share this dashboard but the booking and doctors pages are closed to them. */
+  const canBook = role === 'receptionist' || role === 'hospital_admin';
 
   useEffect(() => {
     dashboardApi.getSummary()
@@ -46,7 +50,7 @@ export default function ReceptionDashboardPage() {
     { label: 'ملغاة اليوم', value: summary?.today?.cancelled ?? 0, icon: <XCircle className="h-5 w-5" />, href: '/reception/appointments?status=cancelled' },
     { label: 'حجوزات أونلاين', value: summary?.today?.onlineBookings ?? 0, icon: <Globe2 className="h-5 w-5" /> },
     { label: 'إجمالي المرضى', value: summary?.totals?.patients ?? 0, icon: <Users className="h-5 w-5" />, href: '/reception/patients' },
-    { label: 'أطباء نشطون', value: summary?.totals?.activeDoctors ?? 0, icon: <Stethoscope className="h-5 w-5" />, href: '/admin/doctors' },
+    { label: 'أطباء نشطون', value: summary?.totals?.activeDoctors ?? 0, icon: <Stethoscope className="h-5 w-5" />, ...(canBook ? { href: '/admin/doctors' } : {}) },
   ];
 
   return (
@@ -84,7 +88,7 @@ export default function ReceptionDashboardPage() {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <Link href="/reception/book"><Button>حجز موعد جديد</Button></Link>
+              {canBook && <Link href="/reception/book"><Button>حجز موعد جديد</Button></Link>}
               <Link href="/reception/patients"><Button variant="outline">تسجيل مريض جديد</Button></Link>
             </div>
           </>
