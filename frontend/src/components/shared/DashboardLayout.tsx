@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { Footer } from './Footer';
-import { useAppSelector } from '@/hooks/redux';
+import { useAppDispatch, useAppSelector } from '@/hooks/redux';
+import { setUser } from '@/store/slices/authSlice';
+import { ensureSession } from '@/lib/session';
 import { normalizeRole } from '@/lib/permissions';
 
 interface DashboardLayoutProps {
@@ -14,7 +16,11 @@ interface DashboardLayoutProps {
 }
 
 export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps) {
-  const { user, token } = useAppSelector((state) => state.auth);
+  /* The session lives in the API's httpOnly cookie, never in this store, so
+     the profile is what tells us there is a session; an expired cookie is
+     caught by the 401 interceptor, which clears the profile and redirects. */
+  const { user } = useAppSelector((state) => state.auth);
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
 
@@ -26,16 +32,21 @@ export function DashboardLayout({ children, allowedRoles }: DashboardLayoutProps
 
   useEffect(() => {
     if (!mounted) return;
-    if (!token) {
-      router.push('/login');
+    if (!user) {
+      /* the cookie may still hold a session even when the cached profile is
+         gone; restore it instead of bouncing the visitor to /login */
+      ensureSession().then((restored) => {
+        if (restored) dispatch(setUser(restored as never));
+        else router.push('/login');
+      });
       return;
     }
     if (allowedRoles && user && !allowedRoles.includes(normalizedRole)) {
       router.push(getRoleHome(normalizedRole));
     }
-  }, [token, user, allowedRoles, router, mounted, normalizedRole]);
+  }, [user, allowedRoles, router, mounted, normalizedRole, dispatch]);
 
-  if (!mounted || !token || !user) {
+  if (!mounted || !user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />

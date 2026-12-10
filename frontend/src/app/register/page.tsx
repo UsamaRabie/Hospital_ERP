@@ -19,7 +19,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { token, loading } = useAppSelector((state) => state.auth);
+  const { user, loading } = useAppSelector((state) => state.auth);
 
   const { register: reg, handleSubmit, formState: { errors } } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -27,8 +27,8 @@ export default function RegisterPage() {
   });
 
   useEffect(() => {
-    if (token) router.push('/dashboard');
-  }, [token, router]);
+    if (user) router.push('/dashboard');
+  }, [user, router]);
 
   useEffect(() => {
     const script = document.createElement('script');

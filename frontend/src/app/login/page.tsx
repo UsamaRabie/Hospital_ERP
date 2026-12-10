@@ -40,18 +40,18 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { token, loading } = useAppSelector((state) => state.auth);
+  const { user, loading } = useAppSelector((state) => state.auth);
 
   const { register: reg, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
 
   useEffect(() => {
-    if (token) {
+    if (user) {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
       router.push(getHomeRedirect(user.role));
     }
-  }, [token, router]);
+  }, [user, router]);
 
   useEffect(() => {
     const script = document.createElement('script');

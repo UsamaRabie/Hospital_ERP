@@ -10,7 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAppSelector } from '@/hooks/redux';
+import { useAppDispatch, useAppSelector } from '@/hooks/redux';
+import { setUser } from '@/store/slices/authSlice';
+import { ensureSession } from '@/lib/session';
 import { appointmentApi } from '@/lib/api';
 import { formatArabicDate, formatTime12h, translateStatus, getStatusColor } from '@/lib/utils';
 import { IAppointment } from '@/types';
@@ -21,12 +23,20 @@ import { useHospitalNames } from '@/lib/useHospitalName';
 export default function DashboardPage() {
   const { ar: hospitalName } = useHospitalNames();
   const { user } = useAppSelector((state) => state.auth);
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const [appointments, setAppointments] = useState<IAppointment[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) { router.push('/login'); return; }
+    if (!user) {
+      /* restore a cookie session before treating the visitor as signed out */
+      ensureSession().then((restored) => {
+        if (restored) dispatch(setUser(restored as never));
+        else router.push('/login');
+      });
+      return;
+    }
     /* Every role with its own console goes to its own home. Without this a
        role the patient page does not know lands here and is bounced back to
        the same address, which renders nothing. */
@@ -36,7 +46,7 @@ export default function DashboardPage() {
       .then((res) => setAppointments(res.data.appointments || []))
       .catch((error) => console.error(error))
       .finally(() => setLoading(false));
-  }, [user]);
+  }, [user, dispatch, router]);
 
   if (!user || getRoleHome(user.role) !== '/dashboard') {
     return <DashboardLayout allowedRoles={['patient']}><div /></DashboardLayout>;
