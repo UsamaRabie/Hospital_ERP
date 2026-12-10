@@ -1,6 +1,7 @@
 import Appointment from '../models/Appointment';
 import Notification from '../models/Notification';
 import { logger } from './logger';
+import { HOSPITAL_NAME_AR } from '../config/branding';
 import { formatArabicDate, formatTime12h } from './helpers';
 import { sendWhatsAppMessage } from './whatsapp';
 import { sendTelegramMessage, sendAppointmentCompletedMessage } from './telegramBot';
@@ -108,7 +109,7 @@ export async function checkAndSendReminders(): Promise<void> {
 
       // 24-hour reminder
       if (diffHours > 23 && diffHours < 25 && !apt.reminded24h) {
-        const waMsg = `Doctors Zone:\nتذكير بموعدك مع د. ${doctorName}\n📅 ${formattedDate}\n⏰ ${time12h}\n\nيرجى الالتزام بالموعد.`;
+        const waMsg = `${HOSPITAL_NAME_AR}:\nتذكير بموعدك مع د. ${doctorName}\n📅 ${formattedDate}\n⏰ ${time12h}\n\nيرجى الالتزام بالموعد.`;
         if (patientPhone) await sendWhatsAppMessage(patientPhone, waMsg);
         if (tgChatId) await sendTelegramMessage(tgChatId, buildReminderMessage(doctorName, formattedDate, time12h, apt.queueNumber));
         await Notification.create({
@@ -124,7 +125,7 @@ export async function checkAndSendReminders(): Promise<void> {
 
       // 2-hour reminder
       if (diffHours > 1.8 && diffHours < 2.2 && !apt.reminded2h) {
-        const waMsg = `Doctors Zone:\nموعدك مع د. ${doctorName} بعد ساعتين\n⏰ ${time12h}\n📍 رقم دورك: ${apt.queueNumber || '--'}\n\nنتمنى لك زيارة موفقة.`;
+        const waMsg = `${HOSPITAL_NAME_AR}:\nموعدك مع د. ${doctorName} بعد ساعتين\n⏰ ${time12h}\n📍 رقم دورك: ${apt.queueNumber || '--'}\n\nنتمنى لك زيارة موفقة.`;
         if (patientPhone) await sendWhatsAppMessage(patientPhone, waMsg);
         if (tgChatId) {
           const tgMsg = [
@@ -150,7 +151,7 @@ export async function checkAndSendReminders(): Promise<void> {
 
       // 1-hour reminder
       if (diffHours > 0.8 && diffHours < 1.2 && !apt.reminded1h) {
-        const waMsg = `Doctors Zone:\nموعدك مع د. ${doctorName} بعد ساعة!\n⏰ ${time12h}\n🎯 رقم دورك في الكشف: ${apt.queueNumber || '--'}\n\nيرجى التواجد في الموعد.`;
+        const waMsg = `${HOSPITAL_NAME_AR}:\nموعدك مع د. ${doctorName} بعد ساعة!\n⏰ ${time12h}\n🎯 رقم دورك في الكشف: ${apt.queueNumber || '--'}\n\nيرجى التواجد في الموعد.`;
         if (patientPhone) await sendWhatsAppMessage(patientPhone, waMsg);
         if (tgChatId) {
           const tgMsg = [

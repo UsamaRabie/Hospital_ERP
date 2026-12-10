@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { HOSPITAL_NAME_AR } from '../config/branding';
 
 export interface IHospitalWorkingHours {
   day: string; // sunday..saturday
@@ -47,7 +48,7 @@ const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frid
 
 const hospitalSettingsSchema = new Schema<IHospitalSettingsDocument>(
   {
-    name: { type: String, default: 'مستشفى دكتور زون', trim: true },
+    name: { type: String, default: HOSPITAL_NAME_AR, trim: true },
     nameEn: { type: String, default: 'Dr. Zone Hospital', trim: true },
     logo: { type: String },
     phone: { type: String, trim: true },

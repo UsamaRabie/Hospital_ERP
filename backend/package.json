@@ -1,7 +1,7 @@
 {
-  "name": "doctors-zone-backend",
+  "name": "hospital-erp-backend",
   "version": "1.0.0",
-  "description": "Doctors Zone Backend API",
+  "description": "Hospital ERP Backend API",
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",

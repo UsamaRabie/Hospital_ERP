@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { logger } from '../utils/logger';
+import { HOSPITAL_NAME } from './branding';
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
@@ -14,7 +15,7 @@ const transporter = nodemailer.createTransport({
 export const sendEmail = async (to: string, subject: string, html: string): Promise<void> => {
   try {
     await transporter.sendMail({
-      from: `"Doctors Zone" <${process.env.SMTP_USER}>`,
+      from: `"${HOSPITAL_NAME}" <${process.env.SMTP_USER}>`,
       to,
       subject,
       html,

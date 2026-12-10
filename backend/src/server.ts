@@ -130,7 +130,7 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/inpatient', inpatientRoutes);
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'OK', message: 'Doctors Zone API is running' });
+  res.json({ status: 'OK', message: 'Hospital ERP API is running' });
 });
 
 app.use(notFound);

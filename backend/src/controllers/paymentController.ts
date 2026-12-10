@@ -6,6 +6,7 @@ import { AuthRequest } from '../types';
 import { AppError } from '../services/invoiceService';
 import { reverseCollection } from '../services/paymentService';
 import { logAudit } from '../services/auditService';
+import { HOSPITAL_NAME_AR } from '../config/branding';
 
 export const listPayments = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -113,7 +114,7 @@ export const getReceipt = async (req: AuthRequest, res: Response, next: NextFunc
       receipt: {
         receiptNumber: payment.receiptNumber || payment.paymentNumber,
         issuedAt: new Date().toISOString(),
-        hospitalName: process.env.HOSPITAL_DISPLAY_NAME || 'عيادات دكتور زون',
+        hospitalName: process.env.HOSPITAL_DISPLAY_NAME || HOSPITAL_NAME_AR,
         currency: payment.currency,
         invoiceNumber: (payment.invoice as unknown as { invoiceNumber?: string })?.invoiceNumber,
         patientName: patientUser?.name || '',
