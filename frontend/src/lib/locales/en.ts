@@ -7,7 +7,6 @@ const en: Record<string, string> = {
   'nav.appointments': 'My Appointments',
   'nav.messages': 'Messages',
   'nav.profile': 'Profile',
-  'nav.favorites': 'Favorites',
   'nav.schedule': 'Schedule',
   'nav.patients': 'Patients',
   'nav.earnings': 'Earnings',

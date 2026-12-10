@@ -33,14 +33,6 @@ export const rateLimiters = {
     legacyHeaders: false,
     message: { message: 'عدد كبير من الطلبات، يرجى المحاولة لاحقاً' },
   }),
-  /* Doctor smart-search calls Gemini on every request: tighter on purpose. */
-  smartSearch: rateLimit({
-    windowMs: 10 * 60 * 1000,
-    max: 20,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { message: 'عدد كبير من محاولات البحث، انتظر قليلاً' },
-  }),
   googleAuth: rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,

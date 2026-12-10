@@ -79,7 +79,7 @@ export const searchPatients = async (req: AuthRequest, res: Response, next: Next
         /* Directory rows stay lean: embedded clinical arrays (up to caps of
            200 entries each) must never ship inside a 100-row list payload.
            Full detail remains available via GET /staff-patients/:id */
-        .select('-medicalHistory -labResults -chronicDiseases -allergies -familyMembers -favoriteDoctors')
+        .select('-medicalHistory -labResults -chronicDiseases -allergies -familyMembers')
         .sort({ createdAt: -1 })
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum),

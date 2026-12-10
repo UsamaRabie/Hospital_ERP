@@ -35,3 +35,28 @@ What it cannot cover: anything a browser does. Form validation, modal and
 multi-step flows, button ordering, rendering, file upload, and screens that
 depend on one call succeeding before another are not exercised here. It proves
 the API's per-role access, not that a screen works end to end.
+
+## booking-flow.ts
+
+The patient online-booking path, driven through the real controller
+(`bookAppointment`) and the price handler, against in-memory Mongo. It builds a
+patient, a doctor with a Mon-Sat schedule and a lunch break, and a CONSULTATION
+service in the catalog, then checks the flow and the cases that must be refused.
+
+```
+cd backend
+npm i -D mongodb-memory-server   # once
+npm run test:booking
+```
+
+What it covers: the catalog price reaches the booking, the appointment records
+the right patient, source, status and end time, the same slot cannot be booked
+twice, times outside the working hours are refused, the doctor's day off and a
+leave exception are refused, a suspended or unapproved doctor is refused,
+missing fields and a user with no patient profile are refused, and changing the
+catalog price moves the next booking without touching the earlier one.
+
+Why it exists: the availability query spread a bare `{ $nin: [...] }` into the
+`find()` document. Mongo rejects that at runtime, TypeScript accepted it, and
+every booking path answered 500. Run this whenever the engine, the price lookup
+or the booking controller changes.

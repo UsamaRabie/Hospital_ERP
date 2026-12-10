@@ -79,5 +79,5 @@ Every completed visit produces one `FinancialTransaction` (revenue) linked to it
 
 ## Environments
 
-`.env` (backend): `MONGODB_URI`, `JWT_SECRET` (≥32 chars in prod), `PORT`, `FRONTEND_URL`, cloudinary/telegram/gemini credentials. Missing criticals abort boot via `config/env.ts`.
+`.env` (backend): `MONGODB_URI`, `JWT_SECRET` (≥32 chars in prod), `PORT`, `FRONTEND_URL`, cloudinary/telegram credentials. Missing criticals abort boot via `config/env.ts`.
 Scripts: `npm run dev | build | start | test | seed | migrate:erp` (backend); `npm run build` (frontend).

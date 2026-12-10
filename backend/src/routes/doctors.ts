@@ -7,17 +7,14 @@ import {
   getDoctorAppointments,
   getDoctorWeeklyView,
   getDoctorStats,
-  smartSearch,
 } from '../controllers/doctorController';
 import { protect, authorize } from '../middleware/auth';
 import { uploadSingleImage } from '../middleware/upload';
-import { rateLimiters } from '../middleware/rateLimiter';
 
 const router = Router();
 
 /* Public directory (browsing requires no auth) */
 router.get('/', getDoctors);
-router.get('/smart-search', rateLimiters.smartSearch, smartSearch);
 
 /* Doctor self-service — schedule/working-hours management is admin-only
    (handled via /api/doctors-admin/:doctorId/schedule) */

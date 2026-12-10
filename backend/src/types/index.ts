@@ -78,7 +78,6 @@ export interface IPatient {
   bloodGroup?: string;
   allergies?: string[];
   medicalHistory?: string;
-  favoriteDoctors: string[];
 }
 
 export interface IAppointment {

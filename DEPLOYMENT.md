@@ -52,7 +52,6 @@ FRONTEND_URL=https://clinic.example.com
 
 # Optional integrations (app boots fine without them)
 TELEGRAM_BOT_TOKEN=<from @BotFather>       # absent → bot disabled, logged once
-GEMINI_API_KEY=<optional AI triage>        # absent → local fallback used
 CLOUD_NAME=/CLOUD_API_KEY/CLOUD_API_SECRET= # absent → uploads disabled
 SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS     # absent → email failures logged only
 ```

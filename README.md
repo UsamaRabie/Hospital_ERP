@@ -65,7 +65,6 @@ npm run build && npm start
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | ❌ | إرسال الإيميل |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ❌ | تسجيل الدخول بجوجل |
 | `TELEGRAM_BOT_TOKEN` | ❌ | بوت تليجرام |
-| `GEMINI_API_KEY` | ❌ | ميزات الذكاء الاصطناعي |
 
 ### متغيرات البيئة (frontend)
 

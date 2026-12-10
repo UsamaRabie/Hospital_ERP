@@ -58,7 +58,6 @@ export interface IPatientDocument extends Document {
   medicalHistory: IMedicalHistoryEntry[];
   labResults: ILabResult[];
   familyMembers: IFamilyMember[];
-  favoriteDoctors: mongoose.Types.ObjectId[];
   source: 'self_registration' | 'reception' | 'system';
   createdBy?: mongoose.Types.ObjectId;
   notes?: string;
@@ -145,7 +144,6 @@ const patientSchema = new Schema<IPatientDocument>(
     medicalHistory: { type: [medicalHistoryEntrySchema], validate: maxItems(200) },
     labResults: { type: [labResultSchema], validate: maxItems(200) },
     familyMembers: { type: [familyMemberSchema], validate: maxItems(10) },
-    favoriteDoctors: [{ type: Schema.Types.ObjectId, ref: 'Doctor' }],
     source: {
       type: String,
       enum: ['self_registration', 'reception', 'system'],

@@ -14,8 +14,6 @@ import {
   deleteLabResult,
   getChronicDiseases,
   addChronicDisease,
-  getFavorites,
-  toggleFavorite,
   getSharedPatientData,
   getPatientFullHistoryForDoctor,
   getMyTreatments,
@@ -45,9 +43,7 @@ router.delete('/lab-results/:id', protect, requirePermission(PERMISSIONS.PORTAL_
 router.get('/chronic-diseases', protect, requirePermission(PERMISSIONS.PORTAL_RECORDS), getChronicDiseases);
 router.post('/chronic-diseases', protect, requirePermission(PERMISSIONS.PORTAL_RECORDS), addChronicDisease);
 
-router.get('/favorites', protect, requirePermission(PERMISSIONS.PORTAL_RECORDS), getFavorites);
 router.get('/treatments', protect, requirePermission(PERMISSIONS.PORTAL_RECORDS), getMyTreatments);
-router.post('/favorites/:doctorId', protect, requirePermission(PERMISSIONS.PORTAL_RECORDS), toggleFavorite);
 
 router.get('/:patientId/shared', protect, authorize('doctor'), getSharedPatientData);
 router.get('/:patientId/full-history', protect, authorize('doctor'), getPatientFullHistoryForDoctor);

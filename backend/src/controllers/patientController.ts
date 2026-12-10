@@ -8,8 +8,7 @@ import { logAudit } from '../services/auditService';
 export const getMyProfile = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const patient = await Patient.findOne({ user: req.user?.id })
-      .populate('user', '-password')
-      .populate('favoriteDoctors');
+      .populate('user', '-password');
     if (!patient) {
       res.status(404).json({ message: 'ملف المريض غير موجود' });
       return;
@@ -272,36 +271,6 @@ export const getSharedPatientData = async (req: AuthRequest, res: Response, next
         })),
       },
     });
-  } catch (error) { next(error); }
-};
-
-/* Favorites */
-export const getFavorites = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const patient = await Patient.findOne({ user: req.user?.id }).populate({
-      path: 'favoriteDoctors',
-      populate: { path: 'user', select: 'name email avatar' },
-    });
-    if (!patient) { res.status(404).json({ message: 'المريض غير موجود' }); return; }
-    res.json({ success: true, doctors: patient.favoriteDoctors });
-  } catch (error) { next(error); }
-};
-
-export const toggleFavorite = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const patient = await Patient.findOne({ user: req.user?.id });
-    if (!patient) { res.status(404).json({ message: 'المريض غير موجود' }); return; }
-    const doctorId = req.params.doctorId;
-    const idx = patient.favoriteDoctors.findIndex((d: any) => d.toString() === doctorId);
-    let isFavorite = false;
-    if (idx === -1) {
-      patient.favoriteDoctors.push(doctorId as any);
-      isFavorite = true;
-    } else {
-      patient.favoriteDoctors.splice(idx, 1);
-    }
-    await patient.save();
-    res.json({ success: true, isFavorite, message: isFavorite ? 'تمت الإضافة إلى المفضلين' : 'تمت الإزالة من المفضلين' });
   } catch (error) { next(error); }
 };
 

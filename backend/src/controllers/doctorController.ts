@@ -3,7 +3,6 @@ import Doctor from '../models/Doctor';
 import User from '../models/User';
 import Appointment from '../models/Appointment';
 import { AuthRequest } from '../types';
-import { analyzeSymptomsWithAI, SPECIALTY_SYNONYMS } from '../utils/gemini';
 import { resolveDoctorForUser } from '../utils/doctorResolver';
 import { getRangeAvailability } from '../services/appointmentEngine';
 import { escapeRegexSafe } from '../utils/helpers';
@@ -371,72 +370,4 @@ export const getDoctorStats = async (req: AuthRequest, res: Response, next: Next
   }
 };
 
-export const smartSearch = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const { q } = req.query;
-    if (!q || typeof q !== 'string') {
-      res.status(400).json({ message: 'يرجى إدخال الأعراض' });
-      return;
-    }
-
-    const result = await analyzeSymptomsWithAI(q);
-    if (!result) {
-      res.json({
-        success: true,
-        suggestions: [],
-        doctors: [],
-        detectedSpecialty: null,
-        confidence: 'low',
-        disclaimer: 'هذه النتائج للتوعية والمساعدة في اختيار التخصص المناسب، ولا تُعد تشخيصًا طبيًا.',
-        message: 'لم نتمكن من تحديد التخصص من وصف الأعراض. حاول كتابة أعراض более تفصيلية أو استخدم البحث العادي.',
-      });
-      return;
-    }
-
-    const { specialty: detectedSpecialty, confidence, alternatives } = result;
-    const limit = Number(req.query.limit) || 12;
-
-    const specialtyNames = SPECIALTY_SYNONYMS[detectedSpecialty] || [detectedSpecialty];
-    let doctors = await Doctor.find({
-      isApproved: true,
-      $or: specialtyNames.map((s) => ({ specialty: new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })),
-    })
-      .populate('user', 'name avatar')
-      .sort('-rating')
-      .limit(limit);
-
-    if (doctors.length === 0) {
-      doctors = await Doctor.find({ isApproved: true })
-        .populate('user', 'name avatar')
-        .sort('-rating')
-        .limit(6);
-    }
-
-    const confidenceLabel = confidence === 'high' ? 'متأكد' : confidence === 'medium' ? 'متوسط' : 'منخفض';
-    const isAI = !!process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'your-gemini-api-key';
-
-    let message: string;
-    if (doctors.length === 0 || !detectedSpecialty) {
-      message = 'لم نتمكن من العثور على أطباء متاحين. حاول البحث مرة أخرى.';
-    } else if (confidence === 'high') {
-      message = isAI
-        ? `بناءً على تحليل الذكاء الاصطناعي، التخصص المناسب هو: ${detectedSpecialty}`
-        : `بناءً على الأعراض، التخصص المناسب هو: ${detectedSpecialty}`;
-    } else {
-      message = `نعتقد أن التخصص الأنسب هو: ${detectedSpecialty} (دقة التحديد: ${confidenceLabel})`;
-    }
-
-    res.json({
-      success: true,
-      suggestions: alternatives?.map((s) => ({ specialty: s, score: 5 })) || [],
-      detectedSpecialty,
-      confidence,
-      doctors,
-      disclaimer: 'هذه النتائج للتوعية والمساعدة في اختيار التخصص المناسب، ولا تُعد تشخيصًا طبيًا.',
-      message,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
 

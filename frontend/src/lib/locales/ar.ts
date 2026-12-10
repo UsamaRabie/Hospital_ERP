@@ -7,7 +7,6 @@ const ar: Record<string, string> = {
   'nav.appointments': 'مواعيدي',
   'nav.messages': 'الرسائل',
   'nav.profile': 'الملف الشخصي',
-  'nav.favorites': 'المفضلة',
   'nav.schedule': 'جدول المواعيد',
   'nav.patients': 'المرضى',
   'nav.earnings': 'الأرباح',
