@@ -1,4 +1,4 @@
-# Architecture — Doctor Zone ERP
+# Architecture — Hospital ERP
 
 Single-hospital Hospital Management ERP. MERN: Next.js 14 (App Router, TS, Tailwind, shadcn-style UI) + Express/TypeScript + MongoDB/Mongoose + Socket.IO + Telegram bot.
 

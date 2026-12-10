@@ -223,8 +223,8 @@ const handleMessage = async (message: any) => {
     const parts = text.split(' ');
     if (parts.length < 2) {
       await sendTelegramMessage(chatId,
-        `👋 مرحباً! أنا بوت Doctor Zone.\n\n` +
-        `لربط حسابك، افتح رابط الربط من تطبيق Doctor Zone.`
+        `👋 مرحباً! أنا بوت مستشفى النيل التخصصي.\n\n` +
+        `لربط حسابك، افتح رابط الربط من تطبيق مستشفى النيل التخصصي.`
       );
       return;
     }
@@ -249,7 +249,7 @@ const handleMessage = async (message: any) => {
 
     const existingUser = await User.findOne({ telegramChatId: chatId });
     if (existingUser && existingUser._id.toString() !== decoded.userId) {
-      await sendTelegramMessage(chatId, '❌ هذا الحساب Telegram مرتبط بحساب Doctor Zone آخر بالفعل. يرجى إلغاء الربط الحالي أولاً.');
+      await sendTelegramMessage(chatId, '❌ هذا الحساب Telegram مرتبط بحساب مستشفى النيل التخصصي آخر بالفعل. يرجى إلغاء الربط الحالي أولاً.');
       return;
     }
 

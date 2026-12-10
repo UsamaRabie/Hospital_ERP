@@ -1,4 +1,4 @@
-# Scalability — Doctor Zone ERP
+# Scalability — Hospital ERP
 
 Target scale: one hospital, tens of thousands of patients, hundreds of thousands of appointments/messages/audit entries, 2–4 app instances. The stack is deliberately boring: modular monolith + MongoDB + in-process cron. No Redis/Kafka/queues until a measured need exists.
 

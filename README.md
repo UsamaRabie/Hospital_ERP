@@ -2,8 +2,6 @@
 
 نظام إدارة مستشفى متكامل (ERP): Backend بـ Express + TypeScript + MongoDB/Mongoose، و Frontend بـ Next.js 14 (App Router) + TypeScript + Redux Toolkit + Tailwind.
 
-الريبو ده كان في الأصل منتج حجز مواعيد اسمه "Doctors Zone"، وبعدين اتبنى فوقه نظام المستشفى الكامل. الاتنين لسه في نفس الريبو، والمنتج القديم بيتم شيله تدريجيًا.
-
 ---
 
 ## الموديولات

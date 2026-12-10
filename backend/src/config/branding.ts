@@ -1,7 +1,7 @@
 /* Single source for the hospital's display name.
-   The real hospital name has not been decided yet, so it comes from the
-   environment and falls back to a neutral placeholder instead of the retired
-   booking product's brand. Set HOSPITAL_NAME / HOSPITAL_NAME_AR in .env. */
+   The real name has not been decided, so this is the agreed placeholder. Change
+   it here or override HOSPITAL_NAME / HOSPITAL_NAME_AR in .env — nothing else
+   in the backend hardcodes a hospital name. */
 
-export const HOSPITAL_NAME = process.env.HOSPITAL_NAME || 'Hospital ERP';
-export const HOSPITAL_NAME_AR = process.env.HOSPITAL_NAME_AR || 'المستشفى';
+export const HOSPITAL_NAME = process.env.HOSPITAL_NAME || 'Nile Specialized Hospital';
+export const HOSPITAL_NAME_AR = process.env.HOSPITAL_NAME_AR || 'مستشفى النيل التخصصي';

@@ -12,6 +12,7 @@ import { login, googleAuth } from '@/store/slices/authSlice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import toast from 'react-hot-toast';
+import { HOSPITAL_NAME_AR } from '@/lib/brand';
 
 declare global {
   interface Window { google?: any; }
@@ -130,7 +131,7 @@ export default function LoginPage() {
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl">❤️</div>
         </div>
         <div className="text-center text-white relative z-10">
-          <h2 className="text-4xl font-bold mb-4">Doctor Zone ERP</h2>
+          <h2 className="text-4xl font-bold mb-4">{HOSPITAL_NAME_AR}</h2>
           <p className="text-xl text-white/70">نظام إدارة المستشفى المتكامل</p>
           <p className="text-white/50 mt-2 max-w-md">احجز موعدك، تابع كشوفاتك، وأدر مستشفى الكل من مكان واحد</p>
         </div>

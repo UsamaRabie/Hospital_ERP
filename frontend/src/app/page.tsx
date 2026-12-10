@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/shared/Footer';
 import { useAppSelector } from '@/hooks/redux';
 import { useEffect } from 'react';
+import { HOSPITAL_NAME_AR } from '@/lib/brand';
 
 export default function HomePage() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function HomePage() {
             <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
               <span className="text-white text-sm font-bold">DZ</span>
             </div>
-            <span className="text-lg font-bold text-primary">Doctors Zone</span>
+            <span className="text-lg font-bold text-primary">{HOSPITAL_NAME_AR}</span>
           </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
             <Link href="/" className="text-foreground hover:text-primary transition-colors">الرئيسية</Link>
@@ -42,7 +43,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 py-20 md:py-32">
           <div className="max-w-3xl mx-auto text-center">
             <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-              منصة <span className="text-primary">Doctors Zone</span>
+              منصة <span className="text-primary">{HOSPITAL_NAME_AR}</span>
               <br />لحجز المواعيد الطبية
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground mb-10 leading-relaxed">
@@ -82,7 +83,7 @@ export default function HomePage() {
       {/* Features */}
       <section className="max-w-7xl mx-auto px-4 py-16 md:py-24">
         <div className="text-center mb-12 md:mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">لماذا Doctors Zone؟</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">لماذا {HOSPITAL_NAME_AR}؟</h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">نقدم لك أفضل تجربة لحجز المواعيد الطبية أونلاين</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
@@ -107,7 +108,7 @@ export default function HomePage() {
       <section className="bg-primary">
         <div className="max-w-4xl mx-auto px-4 py-16 md:py-24 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-4 text-white">ابدأ رحلة علاجك الآن</h2>
-          <p className="text-white/70 text-lg mb-8">انضم إلى آلاف المرضى الذين وثقوا في Doctors Zone لحجز مواعيدهم</p>
+          <p className="text-white/70 text-lg mb-8">انضم إلى آلاف المرضى الذين وثقوا في {HOSPITAL_NAME_AR} لحجز مواعيدهم</p>
           <Button size="lg" variant="secondary" className="w-48 h-12 text-base" onClick={() => router.push('/register')}>
             إنشاء حساب مجاني
           </Button>

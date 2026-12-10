@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Providers } from '@/components/shared/Providers';
 import { HOSPITAL_NAME } from '@/lib/branding';
+import { HOSPITAL_NAME_AR } from '@/lib/brand';
 
 export const metadata: Metadata = {
   title: `${HOSPITAL_NAME} | نظام إدارة المستشفى`,
-  description: 'نظام إدارة المستشفى: المواعيد، الزيارات، الفواتير، الصيدلية، المخزون، الموارد البشرية والحسابات',
+  description: `${HOSPITAL_NAME_AR} - نظام إدارة المستشفى`,
   keywords: 'مستشفى, إدارة, مواعيد, فواتير, صيدلية, مخزون, موارد بشرية, حسابات',
   icons: {
     icon: '/images/logo.svg',

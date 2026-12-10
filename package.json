@@ -2,7 +2,7 @@
   "name": "doctors-zone",
   "version": "1.0.0",
   "private": true,
-  "description": "Doctors Zone - Medical Appointment Booking Platform",
+  "description": "Hospital ERP - hospital management system",
   "scripts": {
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "cd backend && npm run dev",

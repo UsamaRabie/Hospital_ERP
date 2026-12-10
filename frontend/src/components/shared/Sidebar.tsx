@@ -233,7 +233,7 @@ export function Sidebar() {
             <div className="flex items-center gap-3 py-2">
               <Shield className="h-4 w-4 text-muted-foreground/40" />
               <div className="text-[11px] text-muted-foreground/50 leading-tight">
-                <p>Doctor Zone ERP v2.0</p>
+                <p>ERP v2.0</p>
               </div>
             </div>
           </div>
