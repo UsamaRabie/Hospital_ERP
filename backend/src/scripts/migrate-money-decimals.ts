@@ -13,10 +13,13 @@
  * identical checksum proves the conversion changed the representation and
  * nothing else.
  *
+ * --check runs the consistency checks only, without touching values.
+ *
  * Usage (from backend/):
- *   npm run migrate:money                     # dry run, prints the report
- *   npm run migrate:money -- --apply          # writes
+ *   npm run migrate:money                          # dry run, prints the report
+ *   npm run migrate:money -- --apply               # writes
  *   npm run migrate:money -- --apply --collection=Expense
+ *   npm run migrate:money -- --check               # consistency checks only
  */
 import mongoose from 'mongoose';
 import crypto from 'crypto';
@@ -24,6 +27,8 @@ import crypto from 'crypto';
 import { round2HalfUp } from '../utils/money';
 import FinancialTransaction from '../models/FinancialTransaction';
 import Expense from '../models/Expense';
+import Invoice from '../models/Invoice';
+import Payment from '../models/Payment';
 
 interface Target {
   collection: string;
@@ -34,18 +39,66 @@ interface Target {
 const TARGETS: Target[] = [
   { collection: 'financialtransactions', Model: FinancialTransaction as any, fields: ['amount'] },
   { collection: 'expenses', Model: Expense as any, fields: ['amount', 'taxAmount', 'totalAmount'] },
+  {
+    collection: 'invoices',
+    Model: Invoice as any,
+    fields: [
+      'items.unitPrice',
+      'items.discount',
+      'items.tax',
+      'items.total',
+      'subtotal',
+      'discount',
+      'tax',
+      'total',
+      'amountPaid',
+      'balance',
+      'insuranceCoveredAmount',
+      'patientResponsibility',
+    ],
+  },
+  { collection: 'payments', Model: Payment as any, fields: ['amount'] },
 ];
 
 const args = process.argv.slice(2);
 const apply = args.includes('--apply');
+const checkOnly = args.includes('--check');
 const only = args.find((a) => a.startsWith('--collection='))?.split('=')[1];
+
+/* --- reading values through a dotted path, flattening arrays --- */
+
+function collect(value: unknown, out: unknown[]): void {
+  if (Array.isArray(value)) {
+    for (const v of value) collect(v, out);
+    return;
+  }
+  out.push(value);
+}
+
+function readPath(doc: any, path: string): unknown[] {
+  const parts = path.split('.');
+  const out: unknown[] = [];
+  const walk = (node: any, i: number): void => {
+    if (node === null || node === undefined) return;
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item, i);
+      return;
+    }
+    if (i === parts.length) {
+      collect(node, out);
+      return;
+    }
+    walk(node[parts[i]], i + 1);
+  };
+  walk(doc, 0);
+  return out;
+}
 
 function piasters(value: unknown): number | null {
   if (value === null || value === undefined) return null;
   if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value * 100) : null;
   if (value instanceof mongoose.Types.Decimal128) return Math.round(Number(value.toString()) * 100);
-  // raw BSON decimal from the driver
-  if (typeof value === 'object' && value !== null && '_bsontype' in (value as any)) {
+  if (typeof value === 'object' && '_bsontype' in (value as any)) {
     return Math.round(Number(String(value)) * 100);
   }
   return null;
@@ -55,14 +108,33 @@ function money(value: number): string {
   return (value / 100).toFixed(2);
 }
 
-function checksum(rows: Array<{ _id: unknown; value: unknown }>): string {
+function checksum(rows: Array<{ _id: unknown; values: unknown[] }>): string {
   const lines = rows
     .map((r) => {
-      const p = piasters(r.value);
-      return `${String(r._id)}=${p === null ? 'null' : money(p)}`;
+      const parts = r.values.map((v) => {
+        const p = piasters(v);
+        return p === null ? 'null' : money(p);
+      });
+      return `${String(r._id)}=[${parts.join(',')}]`;
     })
     .sort();
   return crypto.createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 16);
+}
+
+/* set a dotted path, mapping over the array it lands in */
+function writePath(doc: any, path: string, convert: (v: any) => any): any {
+  const parts = path.split('.');
+  const walk = (node: any, i: number): any => {
+    const key = parts[i];
+    if (i === parts.length - 1) {
+      if (Array.isArray(node)) return node.map((item) => ({ ...item, [key]: convert(item[key]) }));
+      return { ...node, [key]: convert(node[key]) };
+    }
+    if (Array.isArray(node)) return node.map((item) => ({ ...item, [key]: walk(item[key], i + 1) }));
+    return { ...node, [key]: walk(node[key], i + 1) };
+  };
+  const root = parts.length === 1 ? { [parts[0]]: convert(doc[parts[0]]) } : walk(doc, 0);
+  return root;
 }
 
 interface FieldReport {
@@ -81,49 +153,57 @@ interface FieldReport {
 
 async function migrateField(target: Target, field: string): Promise<FieldReport> {
   const col = target.Model.collection;
-  const before = await col.find({}, { projection: { [field]: 1 } }).toArray();
-  const rowsBefore = before.map((d: any) => ({ _id: d._id, value: d[field] }));
+  const projection: Record<string, 1> = {};
+  projection[field.split('.')[0]] = 1;
+
+  const before = await col.find({}, { projection }).toArray();
+  const rowsBefore = before.map((d: any) => ({ _id: d._id, values: readPath(d, field) }));
 
   let converted = 0;
   let alreadyDecimal = 0;
   let missing = 0;
   let sumP = 0;
-  const toConvert: Array<{ id: any; value: number }> = [];
+  const toConvert: Array<{ id: any; values: unknown[] }> = [];
 
   for (const row of rowsBefore) {
-    const p = piasters(row.value);
-    if (p === null) {
-      missing += 1;
-      continue;
+    const numeric = row.values.filter((v) => typeof v === 'number' && Number.isFinite(v));
+    for (const v of row.values) {
+      const p = piasters(v);
+      if (p === null) {
+        missing += 1;
+        continue;
+      }
+      sumP += p;
+      if (typeof v !== 'number') alreadyDecimal += 1;
     }
-    sumP += p;
-    if (typeof row.value === 'number') {
-      toConvert.push({ id: row._id, value: row.value });
-    } else {
-      alreadyDecimal += 1;
-    }
+    if (numeric.length > 0) toConvert.push({ id: row._id, values: numeric });
   }
 
   if (apply && toConvert.length > 0) {
     for (const item of toConvert) {
-      const exact = round2HalfUp(item.value).toFixed(2);
-      await col.updateOne(
-        { _id: item.id },
-        { $set: { [field]: mongoose.Types.Decimal128.fromString(exact) } }
+      const doc = before.find((d: any) => String(d._id) === String(item.id));
+      const update = writePath(
+        doc,
+        field,
+        (v: unknown) =>
+          typeof v === 'number' && Number.isFinite(v)
+            ? mongoose.Types.Decimal128.fromString(round2HalfUp(v).toFixed(2))
+            : v
       );
-      converted += 1;
+      await col.updateOne({ _id: item.id }, { $set: update });
+      converted += item.values.length;
     }
   }
 
-  const after = apply
-    ? await col.find({}, { projection: { [field]: 1 } }).toArray()
-    : before;
-  const rowsAfter = after.map((d: any) => ({ _id: d._id, value: d[field] }));
+  const after = apply ? await col.find({}, { projection }).toArray() : before;
+  const rowsAfter = after.map((d: any) => ({ _id: d._id, values: readPath(d, field) }));
 
   let sumAfterP = 0;
   for (const row of rowsAfter) {
-    const p = piasters(row.value);
-    if (p !== null) sumAfterP += p;
+    for (const v of row.values) {
+      const p = piasters(v);
+      if (p !== null) sumAfterP += p;
+    }
   }
 
   const checksumBefore = checksum(rowsBefore);
@@ -133,7 +213,7 @@ async function migrateField(target: Target, field: string): Promise<FieldReport>
     collection: target.collection,
     field,
     docs: rowsBefore.length,
-    converted: apply ? converted : toConvert.length,
+    converted: apply ? converted : toConvert.reduce((s, i) => s + i.values.length, 0),
     alreadyDecimal,
     missing,
     sumBefore: money(sumP),
@@ -144,6 +224,53 @@ async function migrateField(target: Target, field: string): Promise<FieldReport>
   };
 }
 
+/* --- consistency checks --- */
+
+interface CheckReport {
+  name: string;
+  docs: number;
+  mismatches: number;
+  examples: string[];
+}
+
+/* balance must always be total - amountPaid (services/billingMath.ts) */
+async function checkInvoiceBalance(): Promise<CheckReport> {
+  const col = Invoice.collection;
+  const rows = await col
+    .find({}, { projection: { invoiceNumber: 1, total: 1, amountPaid: 1, balance: 1, status: 1 } })
+    .toArray();
+  const examples: string[] = [];
+  let mismatches = 0;
+  for (const row of rows) {
+    const total = piasters(row.total);
+    const paid = piasters(row.amountPaid);
+    const balance = piasters(row.balance);
+    if (total === null || paid === null || balance === null) continue;
+    const expected = total - paid;
+    if (expected !== balance) {
+      mismatches += 1;
+      if (examples.length < 10) {
+        examples.push(
+          `${row.invoiceNumber || row._id} status=${row.status} total=${money(total)} paid=${money(paid)} balance=${money(balance)} expected=${money(expected)}`
+        );
+      }
+    }
+  }
+  return { name: 'invoices: balance == total - amountPaid', docs: rows.length, mismatches, examples };
+}
+
+async function runChecks(): Promise<boolean> {
+  const checks = [await checkInvoiceBalance()];
+  console.log('consistency checks');
+  let ok = true;
+  for (const c of checks) {
+    if (c.mismatches > 0) ok = false;
+    console.log(`  ${c.mismatches === 0 ? 'ok  ' : 'FAIL'} ${c.name} — ${c.docs} docs, ${c.mismatches} mismatched`);
+    for (const e of c.examples) console.log(`         ${e}`);
+  }
+  return ok;
+}
+
 async function main() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
@@ -151,6 +278,13 @@ async function main() {
     process.exit(1);
   }
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
+
+  if (checkOnly) {
+    const ok = await runChecks();
+    await mongoose.disconnect();
+    if (!ok) process.exit(1);
+    return;
+  }
 
   const targets = only ? TARGETS.filter((t) => t.collection === only) : TARGETS;
   if (targets.length === 0) {
@@ -192,10 +326,17 @@ async function main() {
       ? `converted ${pending} value(s). Re-run without --apply: a converted database reports 0 to convert.`
       : `${pending} value(s) would be converted.`
   );
+  console.log('');
+
+  const checksOk = await runChecks();
 
   await mongoose.disconnect();
   if (!ok) {
     console.error('CHECKSUM MISMATCH: values changed during conversion. Do not proceed.');
+    process.exit(1);
+  }
+  if (apply && !checksOk) {
+    console.error('CONSISTENCY CHECK FAILED after conversion. Do not proceed; report the rows above.');
     process.exit(1);
   }
   if (apply && pending === 0) console.log('nothing to do: already converted (idempotent).');

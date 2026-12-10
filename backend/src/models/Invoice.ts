@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { decimalJson } from './plugins/decimalJson';
+import { moneyField } from '../utils/money';
 import type { IServiceItem } from './Service';
 
 export type InvoiceStatus = 'draft' | 'issued' | 'partially_paid' | 'paid' | 'cancelled';
@@ -55,10 +56,10 @@ const itemSubSchema = new Schema<IServiceItem>(
     serviceCode: { type: String, required: true },
     serviceName: { type: String, required: true },
     quantity: { type: Number, required: true, min: 1, max: 1000 },
-    unitPrice: { type: Number, required: true, min: 0 },
-    discount: { type: Number, default: 0, min: 0 },
-    tax: { type: Number, default: 0, min: 0 },
-    total: { type: Number, required: true, min: 0 },
+    unitPrice: moneyField({ required: true, min: 0 }),
+    discount: moneyField({ default: 0, min: 0 }),
+    tax: moneyField({ default: 0, min: 0 }),
+    total: moneyField({ required: true, min: 0 }),
   },
   { _id: true }
 );
@@ -85,15 +86,15 @@ const invoiceSchema = new Schema<IInvoiceDocument>(
     },
 
     /* All monetary values are computed server-side from catalog prices */
-    subtotal: { type: Number, required: true, min: 0 },
-    discount: { type: Number, default: 0, min: 0 },
-    tax: { type: Number, default: 0, min: 0 },
-    total: { type: Number, required: true, min: 0 },
-    amountPaid: { type: Number, default: 0, min: 0 },
-    balance: { type: Number, default: 0, min: 0 },
+    subtotal: moneyField({ required: true, min: 0 }),
+    discount: moneyField({ default: 0, min: 0 }),
+    tax: moneyField({ default: 0, min: 0 }),
+    total: moneyField({ required: true, min: 0 }),
+    amountPaid: moneyField({ default: 0, min: 0 }),
+    balance: moneyField({ default: 0, min: 0 }),
     insuranceClaim: { type: Schema.Types.ObjectId, ref: 'InsuranceClaim' },
-    insuranceCoveredAmount: { type: Number, default: 0, min: 0 },
-    patientResponsibility: { type: Number, default: 0, min: 0 },
+    insuranceCoveredAmount: moneyField({ default: 0, min: 0 }),
+    patientResponsibility: moneyField({ default: 0, min: 0 }),
 
     status: { type: String, enum: INVOICE_STATUSES, default: 'draft', index: true },
     paymentStatus: {

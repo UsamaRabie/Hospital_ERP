@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { decimalJson } from './plugins/decimalJson';
+import { moneyField } from '../utils/money';
 
 /* COLLECTION RECORD — an internal accounting fact:
    "staff member X recorded that amount Y was physically received for invoice Z".
@@ -47,7 +48,7 @@ const paymentSchema = new Schema<IPaymentDocument>(
     invoice: { type: Schema.Types.ObjectId, ref: 'Invoice', required: true },
     patient: { type: Schema.Types.ObjectId, ref: 'Patient', required: true, index: true },
 
-    amount: { type: Number, required: true, min: 0.01 },
+    amount: moneyField({ required: true, min: 0.01 }),
 
     method: { type: String, enum: PAYMENT_METHODS, required: true, index: true },
 
